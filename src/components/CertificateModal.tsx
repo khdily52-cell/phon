@@ -1,0 +1,2229 @@
+import React, { useRef, useState, useEffect, useMemo } from 'react';
+import { 
+  Award, 
+  Download, 
+  Printer, 
+  Share2, 
+  X, 
+  CheckCircle2, 
+  Sparkles, 
+  Lock,
+  Unlock,
+  ArrowRight,
+  BookOpen,
+  HelpCircle,
+  Trophy,
+  GraduationCap,
+  ClipboardCheck,
+  Check,
+  Sliders,
+  Image as ImageIcon,
+  Upload,
+  RotateCcw,
+  Trash2,
+  Palette,
+  ShieldCheck,
+  Eye,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Minimize2,
+  Calendar,
+  Clock,
+  FileText
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { generateCertificateSvg, renderSvgToCanvas, downloadCanvasAsPng, urlToDataUrl } from '../utils/svgPngRenderer';
+import { UserProgress, DifficultyLevel, AppBrandConfig } from '../types';
+import { 
+  areAllLevelsCompleted, 
+  calculateOverallGrade, 
+  isBeginnerLevelFullyCompleted, 
+  isIntermediateLevelFullyCompleted, 
+  isAdvancedLevelFullyCompleted,
+  BEGINNER_LESSONS,
+  INTERMEDIATE_LESSONS,
+  ADVANCED_LESSONS
+} from '../utils/progression';
+import { isDeveloperRole } from '../utils/memberStorage';
+import {
+  CertificateBrandingConfig,
+  CertificateThemeColor as SharedCertificateThemeColor,
+  CERT_BRANDING_UPDATED_EVENT,
+  DEFAULT_CERT_BRANDING,
+  loadCertificateBranding,
+  loadStudentSignature,
+  saveCertificateBranding,
+} from '../utils/certificateBrandingStorage';
+
+export type CertificateCategory = 'all' | 'beginner' | 'intermediate' | 'advanced' | 'placement';
+
+export type CertificateThemeColor = SharedCertificateThemeColor;
+
+export type DevCertificateConfig = CertificateBrandingConfig;
+
+const DEFAULT_DEV_CONFIG: DevCertificateConfig = DEFAULT_CERT_BRANDING;
+
+const THEME_PALETTES: Record<CertificateThemeColor, {
+  name: string;
+  borderColor: string;
+  textColor: string;
+  secondaryColor: string;
+  sealGradient: string;
+  borderClass: string;
+  accentBg: string;
+}> = {
+  gold: {
+    name: 'Royal Gold',
+    borderColor: '#b45309',
+    textColor: '#b45309',
+    secondaryColor: '#047857',
+    sealGradient: 'from-amber-400 via-amber-500 to-amber-600',
+    borderClass: 'border-amber-600',
+    accentBg: 'bg-amber-500',
+  },
+  emerald: {
+    name: 'Imperial Emerald',
+    borderColor: '#047857',
+    textColor: '#047857',
+    secondaryColor: '#b45309',
+    sealGradient: 'from-emerald-500 via-emerald-600 to-teal-700',
+    borderClass: 'border-emerald-600',
+    accentBg: 'bg-emerald-600',
+  },
+  navy: {
+    name: 'Sapphire Navy',
+    borderColor: '#1e3a8a',
+    textColor: '#1e3a8a',
+    secondaryColor: '#b45309',
+    sealGradient: 'from-blue-500 via-indigo-600 to-blue-800',
+    borderClass: 'border-blue-700',
+    accentBg: 'bg-blue-700',
+  },
+  purple: {
+    name: 'Majestic Purple',
+    borderColor: '#6b21a8',
+    textColor: '#6b21a8',
+    secondaryColor: '#d97706',
+    sealGradient: 'from-purple-500 via-fuchsia-600 to-purple-800',
+    borderClass: 'border-purple-700',
+    accentBg: 'bg-purple-700',
+  },
+  ruby: {
+    name: 'Crimson Ruby',
+    borderColor: '#991b1b',
+    textColor: '#991b1b',
+    secondaryColor: '#d97706',
+    sealGradient: 'from-rose-500 via-red-600 to-rose-800',
+    borderClass: 'border-rose-700',
+    accentBg: 'bg-rose-700',
+  },
+};
+
+interface CertificateModalProps {
+  progress: UserProgress;
+  onClose: () => void;
+  brand?: AppBrandConfig;
+  onNavigateToLevel?: (level: DifficultyLevel) => void;
+  initialLevel?: CertificateCategory;
+}
+
+export const CertificateModal: React.FC<CertificateModalProps> = ({
+  progress,
+  onClose,
+  brand,
+  onNavigateToLevel,
+  initialLevel,
+}) => {
+  const [isGeneratingPng, setIsGeneratingPng] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [isDevToolsOpen, setIsDevToolsOpen] = useState(false);
+  const certificateRef = useRef<HTMLDivElement>(null);
+
+  // Hidden File Input Refs for Developer Customization
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const sealInputRef = useRef<HTMLInputElement>(null);
+  const dirSigInputRef = useRef<HTMLInputElement>(null);
+  const watermarkInputRef = useRef<HTMLInputElement>(null);
+
+  // Shared Certificate Branding & Signatures State (Auto-Synced with Profile Settings)
+  const [devConfig, setDevConfig] = useState<DevCertificateConfig>(() => loadCertificateBranding());
+  const [studentSignatureUrl, setStudentSignatureUrl] = useState<string | undefined>(() =>
+    loadStudentSignature(progress.signatureDataUrl)
+  );
+
+  useEffect(() => {
+    setStudentSignatureUrl(loadStudentSignature(progress.signatureDataUrl));
+  }, [progress.signatureDataUrl]);
+
+  useEffect(() => {
+    const syncBranding = () => {
+      setDevConfig(loadCertificateBranding());
+      setStudentSignatureUrl(loadStudentSignature(progress.signatureDataUrl));
+    };
+    window.addEventListener(CERT_BRANDING_UPDATED_EVENT, syncBranding);
+    window.addEventListener('storage', syncBranding);
+    return () => {
+      window.removeEventListener(CERT_BRANDING_UPDATED_EVENT, syncBranding);
+      window.removeEventListener('storage', syncBranding);
+    };
+  }, [progress.signatureDataUrl]);
+
+  const updateDevConfig = (updater: (prev: DevCertificateConfig) => DevCertificateConfig) => {
+    const updated = saveCertificateBranding(updater);
+    setDevConfig(updated);
+  };
+
+  const handleImageFileChange = (field: keyof DevCertificateConfig, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target?.result as string;
+      updateDevConfig(prev => ({
+        ...prev,
+        [field]: dataUrl,
+        ...(field === 'logoUrl' && !prev.watermarkUrl ? { watermarkUrl: dataUrl } : {}),
+      }));
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleRemoveImage = (field: keyof DevCertificateConfig) => {
+    updateDevConfig(prev => ({ ...prev, [field]: undefined }));
+  };
+
+  const handleResetDevDefaults = () => {
+    const reset = saveCertificateBranding(DEFAULT_DEV_CONFIG);
+    setDevConfig(reset);
+  };
+
+  // DEVELOPER ROLE CHECK: Only users with user.role === 'developer' (or Developer Mode)
+  const isDeveloper = Boolean(
+    progress.role === 'Developer' ||
+    (progress.role as string)?.toLowerCase() === 'developer' ||
+    progress.activeViewRole === 'Developer' ||
+    (progress.activeViewRole as string)?.toLowerCase() === 'developer' ||
+    Boolean(progress.isDeveloperMode) ||
+    isDeveloperRole(progress.userIdentifier || progress.email, progress.userName, progress.role)
+  );
+
+  const gradeResult = calculateOverallGrade(progress);
+  const isEn = progress.appLanguage === 'en';
+
+  // Completion status for learning levels
+  // Condition 1: 100% of that learning level's lessons
+  const begDone = isBeginnerLevelFullyCompleted(progress);
+  const intDone = isIntermediateLevelFullyCompleted(progress);
+  const advDone = isAdvancedLevelFullyCompleted(progress);
+  const allLevelsDone = areAllLevelsCompleted(progress);
+  // Condition 2: Placement test completed and submitted
+  const placementDone = !!progress.hasCompletedPlacementTest || !!progress.placementAssignedLevel;
+
+  const begLessonsDoneCount = BEGINNER_LESSONS.filter(l => progress.completedLessonIds.includes(l.id)).length;
+  const intLessonsDoneCount = INTERMEDIATE_LESSONS.filter(l => progress.completedLessonIds.includes(l.id)).length;
+  const advLessonsDoneCount = ADVANCED_LESSONS.filter(l => progress.completedLessonIds.includes(l.id)).length;
+
+  const appNameEn = devConfig.customAcademyEn || brand?.appName || 'Angkor English Academy';
+  const appNameKh = brand?.appNameKh || 'បណ្ឌិតសភាភាសាអង់គ្លេសអង្គរ';
+  const effectiveLogoUrl = devConfig.logoUrl || (brand?.logoType === 'image' ? brand.logoImageUrl : undefined);
+  const effectiveWatermarkUrl = devConfig.watermarkUrl || effectiveLogoUrl;
+
+  // STRICT ACCESS CONTROL & UNLOCKING RULES:
+  // DEVELOPER: Unrestricted access to view, preview, switch tabs & download certificates for all levels.
+  // STUDENTS / TEACHERS: Locked by default unless specific completion criteria are met.
+  const isCategoryUnlocked = (category: CertificateCategory): boolean => {
+    if (isDeveloper) return true; // Developer Override for ALL levels
+    switch (category) {
+      case 'placement':
+        // Condition 2: Unlock Placement CEFR certificate immediately after placement test completion
+        return placementDone;
+      case 'beginner':
+        // Condition 1: Unlock Level 1 certificate only after completing 100% of beginner lessons
+        return begDone;
+      case 'intermediate':
+        // Condition 1: Unlock Level 2 certificate only after completing 100% of intermediate lessons
+        return intDone;
+      case 'advanced':
+        // Condition 1: Unlock Level 3 certificate only after completing 100% of advanced lessons
+        return advDone;
+      case 'all':
+        // Tri-Level diploma only if all 3 levels are completed
+        return allLevelsDone;
+      default:
+        return false;
+    }
+  };
+
+  // Default active category tab
+  const [selectedCategory, setSelectedCategory] = useState<CertificateCategory>(() => {
+    if (initialLevel && (isDeveloper || isCategoryUnlocked(initialLevel))) {
+      return initialLevel;
+    }
+    if (isDeveloper) return initialLevel || 'all';
+    if (allLevelsDone) return 'all';
+    if (placementDone) return 'placement';
+    if (begDone) return 'beginner';
+    if (intDone) return 'intermediate';
+    if (advDone) return 'advanced';
+    return initialLevel || 'placement';
+  });
+
+  const isCurrentEligible = isCategoryUnlocked(selectedCategory);
+  const currentTheme = THEME_PALETTES[devConfig.themeColor || 'gold'];
+
+  // Direct Certificate Image Preview Mode State
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [previewImageSrc, setPreviewImageSrc] = useState<string | null>(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState<boolean>(false);
+  // Default to 'overview' so users see structured details first instead of jumping to raw canvas
+  const [unlockedViewMode, setUnlockedViewMode] = useState<'preview' | 'overview'>('overview');
+  const inTabCanvasRef = useRef<HTMLDivElement>(null);
+  const [inTabScale, setInTabScale] = useState<number>(0.55);
+
+  // Sync initial level when passed from parent and reset to overview tab
+  useEffect(() => {
+    if (initialLevel) {
+      setSelectedCategory(initialLevel);
+      setUnlockedViewMode('overview');
+    }
+  }, [initialLevel]);
+
+  // Reset cached preview image when category, branding, or student signature changes
+  useEffect(() => {
+    setPreviewImageSrc(null);
+  }, [selectedCategory, devConfig, studentSignatureUrl, effectiveLogoUrl]);
+
+  // Handle escape key to close preview modal
+  useEffect(() => {
+    if (!isPreviewMode) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsPreviewMode(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isPreviewMode]);
+
+  // Dynamic responsive scaling for in-tab preview
+  useEffect(() => {
+    if (unlockedViewMode !== 'preview') return;
+    const calculateInTabScale = () => {
+      if (!inTabCanvasRef.current) return;
+      const { clientWidth } = inTabCanvasRef.current;
+      if (clientWidth > 0) {
+        const pad = 24;
+        const usableW = Math.max(120, clientWidth - pad);
+        const scaleW = usableW / 640;
+        setInTabScale(Math.min(1.0, Math.max(0.25, scaleW)));
+      }
+    };
+
+    calculateInTabScale();
+    const ro = new ResizeObserver(calculateInTabScale);
+    if (inTabCanvasRef.current) {
+      ro.observe(inTabCanvasRef.current);
+    }
+    window.addEventListener('resize', calculateInTabScale);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', calculateInTabScale);
+    };
+  }, [unlockedViewMode, selectedCategory, isDevToolsOpen]);
+
+  // Generate or retrieve persistent IDs
+  const displayId = (progress.userIdentifier || progress.email || '1042').replace(/[^a-zA-Z0-9]/g, '').slice(-4) || '1042';
+  const genericCertId = progress.certificateId || `AEA-KH-${displayId}`;
+  const issueDate = progress.certificateIssuedDate || new Date().toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  // CEFR labels & metrics for placement test
+  const placementScore = progress.placementTestScore ?? 85;
+  const placementLevel = progress.placementAssignedLevel || 'beginner';
+  const cefrInfo = useMemo(() => {
+    if (placementLevel === 'advanced') {
+      return {
+        cefrLabel: 'CEFR C1 (Advanced)',
+        cefrShort: 'C1',
+        levelTitle: 'Advanced Mastery',
+        levelTitleKh: 'កម្រិតខ្ពស់ (Advanced C1)',
+        letter: placementScore >= 80 ? 'A' : 'B',
+      };
+    }
+    if (placementLevel === 'intermediate') {
+      return {
+        cefrLabel: 'CEFR B1 - B2 (Intermediate)',
+        cefrShort: 'B1/B2',
+        levelTitle: 'Intermediate Fluency',
+        levelTitleKh: 'កម្រិតមធ្យម (Intermediate B1)',
+        letter: placementScore >= 80 ? 'A' : 'B',
+      };
+    }
+    return {
+      cefrLabel: 'CEFR A1 - A2 (Beginner Foundation)',
+      cefrShort: 'A2',
+      levelTitle: 'Beginner Foundation',
+      levelTitleKh: 'កម្រិតដំបូង (Beginner A1/A2)',
+      letter: placementScore >= 80 ? 'A' : placementScore >= 60 ? 'B' : 'C',
+    };
+  }, [placementLevel, placementScore]);
+
+  // Certificate specifications for current category (100% Formal English on Certificate)
+  const studentFullName = progress.userName || 'Distinguished Learner';
+  const diplomaHonorific =
+    progress.gender === 'female'
+      ? 'Ms. Candidate'
+      : progress.gender === 'male'
+      ? 'Mr. Candidate'
+      : 'Candidate';
+
+  const certDetails = useMemo(() => {
+    const cleanFileStudent = studentFullName.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Learner';
+
+    switch (selectedCategory) {
+      case 'placement':
+        return {
+          id: progress.placementCertificateId || progress.certificateId || `AEA-CEFR-${displayId}`,
+          issueDate: progress.placementCertificateIssuedDate || issueDate,
+          badgeSubEn: 'STANDARDIZED CEFR DIAGNOSTIC ASSESSMENT & PLACEMENT DIPLOMA',
+          titleEn: devConfig.customTitleEn || 'CEFR ENGLISH PLACEMENT CERTIFICATE',
+          titleKh: 'វិញ្ញាបនបត្របញ្ជាក់លទ្ធផលតេស្តវាស់ស្ទង់សមត្ថភាពភាសាអង់គ្លេស (CEFR)',
+          programEn: 'INTERNATIONAL ENGLISH LANGUAGE ACADEMY',
+          awardedTextEn: 'This official international placement diploma certifies that',
+          curriculumEn: `Successfully completed the CEFR Diagnostic Assessment • Level ${placementLevel.toUpperCase()} (${cefrInfo.cefrLabel})`,
+          perfTitle: `ACADEMIC CEFR RATING: ${cefrInfo.cefrLabel.toUpperCase()}`,
+          perfAccuracy: `Diagnostic Score: ${placementScore}%`,
+          perfXP: `Total XP: ${progress.xp} XP`,
+          perfCurriculum: 'Standardized Diagnostic Assessment Completed',
+          distinctionEn: `Demonstrated verified competency aligned with international CEFR standards at ${placementScore}% accuracy.`,
+          sealTop: 'OFFICIAL',
+          sealCenter: cefrInfo.cefrShort,
+          sealBottom: 'DIPLOMA',
+          fileName: `CEFR-Placement-Certificate-${cleanFileStudent}.png`,
+        };
+
+      case 'beginner':
+        return {
+          id: progress.certificateId ? `${progress.certificateId}-L1` : `AEA-L1-${displayId}`,
+          issueDate: issueDate,
+          badgeSubEn: 'ACCREDITED ELEMENTARY ENGLISH CERTIFICATE • CEFR A1 – A2',
+          titleEn: devConfig.customTitleEn || 'FOUNDATION CERTIFICATE IN ENGLISH',
+          titleKh: 'វិញ្ញាបនបត្របញ្ជាក់ការបញ្ចប់កម្រិតដំបូង (Beginner Foundation)',
+          programEn: 'INTERNATIONAL ENGLISH LANGUAGE ACADEMY',
+          awardedTextEn: 'This official international certificate is proudly conferred upon',
+          curriculumEn: 'For successfully mastering Level 1: Beginner English Foundation (CEFR A1 – A2)',
+          perfTitle: 'ACADEMIC DISTINCTION: ELEMENTARY PROFICIENCY (CEFR A1 – A2)',
+          perfAccuracy: 'Quiz Accuracy: 90%',
+          perfXP: `Total XP: ${progress.xp} XP`,
+          perfCurriculum: `${begLessonsDoneCount}/${BEGINNER_LESSONS.length} Lessons Completed`,
+          distinctionEn: 'Demonstrated strong command of essential vocabulary, foundational grammar, and everyday communication.',
+          sealTop: 'OFFICIAL',
+          sealCenter: 'CEFR A2',
+          sealBottom: 'DIPLOMA',
+          fileName: `Level-1-Beginner-Certificate-${cleanFileStudent}.png`,
+        };
+
+      case 'intermediate':
+        return {
+          id: progress.certificateId ? `${progress.certificateId}-L2` : `AEA-L2-${displayId}`,
+          issueDate: issueDate,
+          badgeSubEn: 'ACCREDITED INTERMEDIATE ENGLISH CERTIFICATE • CEFR B1 – B2',
+          titleEn: devConfig.customTitleEn || 'INTERMEDIATE FLUENCY DIPLOMA',
+          titleKh: 'វិញ្ញាបនបត្របញ្ជាក់ការបញ្ចប់កម្រិតមធ្យម (Intermediate Fluency)',
+          programEn: 'INTERNATIONAL ENGLISH LANGUAGE ACADEMY',
+          awardedTextEn: 'This official international diploma is proudly conferred upon',
+          curriculumEn: 'For successfully mastering Level 2: Intermediate English Fluency (CEFR B1 – B2)',
+          perfTitle: 'ACADEMIC DISTINCTION: INDEPENDENT FLUENCY (CEFR B1 – B2)',
+          perfAccuracy: 'Quiz Accuracy: 88%',
+          perfXP: `Total XP: ${progress.xp} XP`,
+          perfCurriculum: `${intLessonsDoneCount}/${INTERMEDIATE_LESSONS.length} Lessons Completed`,
+          distinctionEn: 'Demonstrated independent conversational fluency, structured grammar mastery, and idiomatic comprehension.',
+          sealTop: 'OFFICIAL',
+          sealCenter: 'CEFR B2',
+          sealBottom: 'DIPLOMA',
+          fileName: `Level-2-Intermediate-Certificate-${cleanFileStudent}.png`,
+        };
+
+      case 'advanced':
+        return {
+          id: progress.certificateId ? `${progress.certificateId}-L3` : `AEA-L3-${displayId}`,
+          issueDate: issueDate,
+          badgeSubEn: 'ACCREDITED ADVANCED ENGLISH DIPLOMA • CEFR C1 – C2',
+          titleEn: devConfig.customTitleEn || 'ADVANCED MASTERY DIPLOMA',
+          titleKh: 'វិញ្ញាបនបត្របញ្ជាក់ការបញ្ចប់កម្រិតខ្ពស់ (Advanced Mastery)',
+          programEn: 'INTERNATIONAL ENGLISH LANGUAGE ACADEMY',
+          awardedTextEn: 'This official international honors diploma is proudly conferred upon',
+          curriculumEn: 'For successfully mastering Level 3: Advanced Academic & Professional English (CEFR C1 – C2)',
+          perfTitle: 'ACADEMIC DISTINCTION: PROFICIENT MASTERY (CEFR C1 – C2)',
+          perfAccuracy: 'Quiz Accuracy: 92%',
+          perfXP: `Total XP: ${progress.xp} XP`,
+          perfCurriculum: `${advLessonsDoneCount}/${ADVANCED_LESSONS.length} Lessons Completed`,
+          distinctionEn: 'Demonstrated executive academic vocabulary, analytical reading, and eloquent professional expression.',
+          sealTop: 'OFFICIAL',
+          sealCenter: 'CEFR C1',
+          sealBottom: 'DIPLOMA',
+          fileName: `Level-3-Advanced-Certificate-${cleanFileStudent}.png`,
+        };
+
+      case 'all':
+      default:
+        return {
+          id: genericCertId,
+          issueDate: issueDate,
+          badgeSubEn: 'ACCREDITED TRI-LEVEL INTERNATIONAL GRADUATION DIPLOMA',
+          titleEn: devConfig.customTitleEn || 'DIPLOMA OF ENGLISH MASTERY',
+          titleKh: 'វិញ្ញាបនបត្របញ្ចប់ការសិក្សាភាសាអង់គ្លេសពេញលេញ (៣ កម្រិត)',
+          programEn: 'INTERNATIONAL ENGLISH LANGUAGE ACADEMY',
+          awardedTextEn: 'This official international graduation diploma is proudly conferred with honors upon',
+          curriculumEn: 'For successfully completing all three accredited tiers: Beginner, Intermediate & Advanced (CEFR A1 – C2)',
+          perfTitle: `ACADEMIC STANDING: ${gradeResult.labelEn.toUpperCase()}`,
+          perfAccuracy: `Overall Accuracy: ${gradeResult.averageScorePercent}%`,
+          perfXP: `Total XP: ${progress.xp} XP`,
+          perfCurriculum: 'All 3 Curriculum Levels Completed',
+          distinctionEn: gradeResult.distinctionEn,
+          sealTop: 'OFFICIAL',
+          sealCenter: `GRADE ${gradeResult.letter}`,
+          sealBottom: 'DIPLOMA',
+          fileName: `Graduation-Diploma-${cleanFileStudent}.png`,
+        };
+    }
+  }, [selectedCategory, progress, genericCertId, issueDate, cefrInfo, placementLevel, placementScore, gradeResult, begLessonsDoneCount, intLessonsDoneCount, advLessonsDoneCount, displayId, devConfig.customTitleEn, studentFullName]);
+
+  useEffect(() => {
+    if (isCurrentEligible) {
+      try {
+        confetti({
+          particleCount: 50,
+          spread: 70,
+          origin: { y: 0.5 },
+        });
+      } catch {
+        // ignore
+      }
+    }
+  }, [selectedCategory, isCurrentEligible]);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  // Fallback 2D Canvas Export in case SVG-to-Canvas encounters an issue (100% Formal English)
+  const fallbackDownloadPng = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 850;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#fdfcf7';
+    ctx.fillRect(0, 0, 1200, 850);
+
+    ctx.strokeStyle = currentTheme.borderColor;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(30, 30, 1140, 790);
+
+    ctx.strokeStyle = currentTheme.secondaryColor;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(45, 45, 1110, 760);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = currentTheme.secondaryColor;
+    ctx.font = 'bold 22px Georgia, serif';
+    ctx.fillText(appNameEn.toUpperCase(), 600, 110);
+
+    ctx.fillStyle = currentTheme.textColor;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(certDetails.badgeSubEn, 600, 142);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 38px Georgia, serif';
+    ctx.fillText(certDetails.titleEn.toUpperCase(), 600, 205);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = 'italic 16px Georgia, serif';
+    ctx.fillText(certDetails.awardedTextEn, 600, 265);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 42px Georgia, serif';
+    ctx.fillText(studentFullName, 600, 330);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 17px Georgia, serif';
+    ctx.fillText(certDetails.curriculumEn, 600, 392);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '14px sans-serif';
+    ctx.fillText(`${certDetails.perfTitle}  •  ${certDetails.perfAccuracy}  •  Issued: ${certDetails.issueDate}`, 600, 460);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(`STUDENT SIGNATURE: ${studentFullName}`, 280, 710);
+    ctx.fillText(`${(devConfig.directorTitleEn || 'ACADEMIC DIRECTOR').toUpperCase()}: ${devConfig.directorName || 'Dr. Chan Sophal'}`, 920, 710);
+
+    const link = document.createElement('a');
+    link.download = certDetails.fileName;
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(() => {
+      if (document.body.contains(link)) {
+        document.body.removeChild(link);
+      }
+    }, 500);
+  };
+
+  // High-Resolution PNG Export using pure SVG Vector Canvas conversion (1123px x 794px A4 Landscape)
+  const handleDownloadPng = async () => {
+    if (!isCurrentEligible) return;
+    setIsGeneratingPng(true);
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      const [logoBase64, watermarkBase64, sealStampBase64, dirSigBase64, stuSigBase64] = await Promise.all([
+        effectiveLogoUrl ? urlToDataUrl(effectiveLogoUrl) : Promise.resolve(''),
+        effectiveWatermarkUrl ? urlToDataUrl(effectiveWatermarkUrl) : Promise.resolve(''),
+        devConfig.sealStampUrl ? urlToDataUrl(devConfig.sealStampUrl) : Promise.resolve(''),
+        devConfig.directorSignatureUrl ? urlToDataUrl(devConfig.directorSignatureUrl) : Promise.resolve(''),
+        studentSignatureUrl ? urlToDataUrl(studentSignatureUrl) : Promise.resolve(''),
+      ]);
+
+      const svgString = generateCertificateSvg({
+        appNameEn,
+        studentName: studentFullName,
+        honorificText: diplomaHonorific,
+        certId: certDetails.id,
+        issueDate: certDetails.issueDate,
+        badgeSubEn: certDetails.badgeSubEn,
+        titleEn: certDetails.titleEn,
+        programEn: certDetails.programEn,
+        awardedTextEn: certDetails.awardedTextEn,
+        curriculumEn: certDetails.curriculumEn,
+        perfTitle: certDetails.perfTitle,
+        distinctionEn: certDetails.distinctionEn,
+        perfAccuracy: certDetails.perfAccuracy,
+        perfXP: certDetails.perfXP,
+        perfCurriculum: certDetails.perfCurriculum,
+        sealTop: certDetails.sealTop,
+        sealCenter: certDetails.sealCenter,
+        sealBottom: certDetails.sealBottom,
+        directorName: devConfig.directorName || 'Dr. Chan Sophal',
+        directorTitleEn: devConfig.directorTitleEn || 'Academic Director',
+        borderColor: currentTheme.borderColor,
+        secondaryColor: currentTheme.secondaryColor,
+        textColor: currentTheme.textColor,
+        logoUrl: logoBase64 || effectiveLogoUrl,
+        watermarkUrl: watermarkBase64 || effectiveWatermarkUrl,
+        sealStampUrl: sealStampBase64 || devConfig.sealStampUrl,
+        directorSignatureUrl: dirSigBase64 || devConfig.directorSignatureUrl,
+        studentSignatureUrl: stuSigBase64 || studentSignatureUrl,
+      });
+
+      const canvas = await renderSvgToCanvas(svgString, 1123, 794, 2);
+      await downloadCanvasAsPng(canvas, certDetails.fileName);
+    } catch (err) {
+      console.warn('Pure SVG to Canvas export failed, falling back to manual canvas draw:', err);
+      fallbackDownloadPng();
+    } finally {
+      setIsGeneratingPng(false);
+    }
+  };
+
+  const handleShare = () => {
+    const text = `🎓 ${certDetails.titleEn} (${certDetails.perfTitle}) at ${appNameEn}! (Certificate ID: ${certDetails.id}) 🇰🇭✨`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }
+  };
+
+  // Calculated accredited / earned study hours for display in the overview card
+  const earnedHoursDisplay = useMemo(() => {
+    const totalSecs = progress.totalStudySeconds || 0;
+    if (totalSecs >= 60) {
+      const h = Math.floor(totalSecs / 3600);
+      const m = Math.floor((totalSecs % 3600) / 60);
+      if (h > 0) {
+        return isEn 
+          ? `${h}h ${m > 0 ? `${m}m` : ''}`.trim() 
+          : `${h} ម៉ោង ${m > 0 ? `${m} នាទី` : ''}`.trim();
+      }
+      return isEn ? `${m} mins` : `${m} នាទី`;
+    }
+    // Standard estimated course hours based on completed lessons
+    const completedCount = progress.completedLessonIds?.length || 0;
+    if (completedCount > 0) {
+      const estimatedHours = Math.max(1, Math.round((completedCount * 20) / 60));
+      return isEn ? `${estimatedHours} hours` : `${estimatedHours} ម៉ោង`;
+    }
+    return isEn ? '1 hour' : '1 ម៉ោង';
+  }, [progress.totalStudySeconds, progress.completedLessonIds, isEn]);
+
+  // Clean direct preview handler that generates high-res certificate image without DOM scaling bugs
+  const handleOpenPreview = async () => {
+    setIsPreviewMode(true);
+    if (previewImageSrc) return;
+
+    setIsLoadingPreview(true);
+    try {
+      const [logoBase64, watermarkBase64, sealStampBase64, dirSigBase64, stuSigBase64] = await Promise.all([
+        effectiveLogoUrl ? urlToDataUrl(effectiveLogoUrl) : Promise.resolve(''),
+        effectiveWatermarkUrl ? urlToDataUrl(effectiveWatermarkUrl) : Promise.resolve(''),
+        devConfig.sealStampUrl ? urlToDataUrl(devConfig.sealStampUrl) : Promise.resolve(''),
+        devConfig.directorSignatureUrl ? urlToDataUrl(devConfig.directorSignatureUrl) : Promise.resolve(''),
+        studentSignatureUrl ? urlToDataUrl(studentSignatureUrl) : Promise.resolve(''),
+      ]);
+
+      const svgString = generateCertificateSvg({
+        appNameEn,
+        studentName: studentFullName,
+        honorificText: diplomaHonorific,
+        certId: certDetails.id,
+        issueDate: certDetails.issueDate,
+        badgeSubEn: certDetails.badgeSubEn,
+        titleEn: certDetails.titleEn,
+        programEn: certDetails.programEn,
+        awardedTextEn: certDetails.awardedTextEn,
+        curriculumEn: certDetails.curriculumEn,
+        perfTitle: certDetails.perfTitle,
+        distinctionEn: certDetails.distinctionEn,
+        perfAccuracy: certDetails.perfAccuracy,
+        perfXP: certDetails.perfXP,
+        perfCurriculum: certDetails.perfCurriculum,
+        sealTop: certDetails.sealTop,
+        sealCenter: certDetails.sealCenter,
+        sealBottom: certDetails.sealBottom,
+        directorName: devConfig.directorName || 'Dr. Chan Sophal',
+        directorTitleEn: devConfig.directorTitleEn || 'Academic Director',
+        borderColor: currentTheme.borderColor,
+        secondaryColor: currentTheme.secondaryColor,
+        textColor: currentTheme.textColor,
+        logoUrl: logoBase64 || effectiveLogoUrl,
+        watermarkUrl: watermarkBase64 || effectiveWatermarkUrl,
+        sealStampUrl: sealStampBase64 || devConfig.sealStampUrl,
+        directorSignatureUrl: dirSigBase64 || devConfig.directorSignatureUrl,
+        studentSignatureUrl: stuSigBase64 || studentSignatureUrl,
+      });
+
+      const canvas = await renderSvgToCanvas(svgString, 1123, 794, 2);
+      const dataUrl = canvas.toDataURL('image/png');
+      setPreviewImageSrc(dataUrl);
+    } catch (err) {
+      console.warn('Preview canvas render failed, using SVG blob:', err);
+      try {
+        const svgString = generateCertificateSvg({
+          appNameEn,
+          studentName: studentFullName,
+          honorificText: diplomaHonorific,
+          certId: certDetails.id,
+          issueDate: certDetails.issueDate,
+          badgeSubEn: certDetails.badgeSubEn,
+          titleEn: certDetails.titleEn,
+          programEn: certDetails.programEn,
+          awardedTextEn: certDetails.awardedTextEn,
+          curriculumEn: certDetails.curriculumEn,
+          perfTitle: certDetails.perfTitle,
+          distinctionEn: certDetails.distinctionEn,
+          perfAccuracy: certDetails.perfAccuracy,
+          perfXP: certDetails.perfXP,
+          perfCurriculum: certDetails.perfCurriculum,
+          sealTop: certDetails.sealTop,
+          sealCenter: certDetails.sealCenter,
+          sealBottom: certDetails.sealBottom,
+          directorName: devConfig.directorName || 'Dr. Chan Sophal',
+          directorTitleEn: devConfig.directorTitleEn || 'Academic Director',
+          borderColor: currentTheme.borderColor,
+          secondaryColor: currentTheme.secondaryColor,
+          textColor: currentTheme.textColor,
+          logoUrl: effectiveLogoUrl,
+          watermarkUrl: effectiveWatermarkUrl,
+          sealStampUrl: devConfig.sealStampUrl,
+          directorSignatureUrl: devConfig.directorSignatureUrl,
+          studentSignatureUrl,
+        });
+        const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
+        setPreviewImageSrc(blobUrl);
+      } catch (e2) {
+        console.error('All preview fallbacks failed:', e2);
+      }
+    } finally {
+      setIsLoadingPreview(false);
+    }
+  };
+
+  // Category Selector Tabs definition
+  const CATEGORIES: Array<{
+    id: CertificateCategory;
+    labelEn: string;
+    labelKh: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge: string;
+  }> = [
+    {
+      id: 'all',
+      labelEn: 'Tri-Level Diploma',
+      labelKh: 'វិញ្ញាបនបត្រពេញលេញ',
+      icon: GraduationCap,
+      badge: 'All 3 Levels',
+    },
+    {
+      id: 'beginner',
+      labelEn: 'Level 1: Beginner',
+      labelKh: 'កម្រិតទី ១ (Beginner)',
+      icon: Award,
+      badge: 'A1 - A2',
+    },
+    {
+      id: 'intermediate',
+      labelEn: 'Level 2: Intermediate',
+      labelKh: 'កម្រិតទី ២ (Intermediate)',
+      icon: Award,
+      badge: 'B1 - B2',
+    },
+    {
+      id: 'advanced',
+      labelEn: 'Level 3: Advanced',
+      labelKh: 'កម្រិតទី ៣ (Advanced)',
+      icon: Trophy,
+      badge: 'C1 - C2',
+    },
+    {
+      id: 'placement',
+      labelEn: 'Placement Test (CEFR)',
+      labelKh: 'តេស្តវាស់ស្ទង់សមត្ថភាព CEFR',
+      icon: ClipboardCheck,
+      badge: 'Diagnostic',
+    },
+  ];
+
+  return (
+    <div 
+      className="fixed inset-0 z-[10000] bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 pt-3 sm:pt-4 overflow-y-auto overflow-x-hidden print:p-0 print:bg-white print:static print:inset-auto animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      {/* Container Card */}
+      <div 
+        className="max-w-full w-[95vw] sm:max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col my-auto max-h-[96vh] print:max-h-none print:shadow-none print:border-none print:rounded-none"
+        onClick={(e) => e.stopPropagation()}
+      >
+        
+        {/* Hidden File Inputs for Developer Customization */}
+        <input 
+          ref={logoInputRef} 
+          type="file" 
+          accept="image/*" 
+          className="hidden" 
+          onChange={(e) => handleImageFileChange('logoUrl', e)} 
+        />
+        <input 
+          ref={sealInputRef} 
+          type="file" 
+          accept="image/*" 
+          className="hidden" 
+          onChange={(e) => handleImageFileChange('sealStampUrl', e)} 
+        />
+        <input 
+          ref={dirSigInputRef} 
+          type="file" 
+          accept="image/*" 
+          className="hidden" 
+          onChange={(e) => handleImageFileChange('directorSignatureUrl', e)} 
+        />
+        <input 
+          ref={watermarkInputRef} 
+          type="file" 
+          accept="image/*" 
+          className="hidden" 
+          onChange={(e) => handleImageFileChange('watermarkUrl', e)} 
+        />
+
+        {/* Top Control Bar (Hidden on Print) */}
+        <div className="bg-white border-b border-slate-200 px-3 sm:px-6 pt-4 pb-3 sm:py-3.5 flex items-center justify-between gap-2 shrink-0 print:hidden top-0 z-50 sticky">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
+              <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 shrink-0" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="font-bold text-xs sm:text-base text-slate-900 font-khmer truncate">
+                  {isEn ? 'Official Certificates' : 'វិញ្ញាបនបត្របញ្ជាក់ការសិក្សា'}
+                </span>
+                {isDeveloper && (
+                  <span className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-300 flex items-center gap-1 shrink-0">
+                    <Sparkles className="w-2.5 h-2.5 text-amber-500" />
+                    <span className="hidden xs:inline">Developer Override</span>
+                    <span className="xs:hidden">DEV</span>
+                  </span>
+                )}
+              </div>
+              <p className="text-[10px] sm:text-[11px] text-slate-500 font-khmer truncate hidden xs:block">
+                {isEn ? 'Angkor English Academy Verified Credentials' : 'វិញ្ញាបនបត្រផ្លូវការទទួលស្គាល់ដោយ Angkor English Academy'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Sleek Compact Share Button */}
+            <button
+              id="btn-cert-header-share"
+              type="button"
+              onClick={handleShare}
+              className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer shadow-2xs active:scale-95 shrink-0"
+              title={isEn ? "Share Certificate" : "ចែករំលែកវិញ្ញាបនបត្រ (Share)"}
+              aria-label="Share Certificate"
+            >
+              <Share2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+              <span className="hidden xs:inline">{copied ? (isEn ? 'Copied!' : 'បានចម្លង!') : (isEn ? 'Share' : 'ចែករំលែក')}</span>
+            </button>
+
+            {/* Close Button - ALWAYS pinned on top-right, never hidden */}
+            <button
+              id="btn-cert-header-close"
+              onClick={onClose}
+              className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer border border-transparent hover:border-slate-200 active:scale-95 shrink-0"
+              title={isEn ? "Close" : "បិទ (Close)"}
+              aria-label="Close"
+            >
+              <X className="w-5 h-5 shrink-0" />
+            </button>
+          </div>
+        </div>
+
+        {/* Level / Certificate Selection Bar with Vibrant Pill Tabs */}
+        <div className="bg-slate-100/90 border-b border-slate-200 px-3 sm:px-6 py-2.5 flex items-center gap-2 sm:gap-2.5 overflow-x-auto shrink-0 print:hidden no-scrollbar">
+          {CATEGORIES.map((cat) => {
+            const unlocked = isCategoryUnlocked(cat.id);
+            const isSelected = selectedCategory === cat.id;
+            const Icon = cat.icon;
+
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                  isSelected
+                    ? 'bg-indigo-600 text-white shadow-md rounded-xl ring-2 ring-indigo-400/40'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : unlocked ? 'text-indigo-600' : 'text-slate-400'}`} />
+                <span className="font-semibold tracking-tight">{isEn ? cat.labelEn : cat.labelKh}</span>
+                {unlocked ? (
+                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                    isSelected ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                  }`}>
+                    {cat.badge}
+                  </span>
+                ) : (
+                  <span className={`flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md ${
+                    isSelected ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-500 font-medium'
+                  }`}>
+                    <Lock className="w-2.5 h-2.5" />
+                    <span>Locked</span>
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Developer Studio Bar & Expandable Control Panel */}
+        {isDeveloper && (
+          <div className="bg-slate-900 border-b border-amber-500/30 shrink-0 print:hidden">
+            <div className="px-4 py-2 text-xs text-amber-200 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-400/40 text-[10px] flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3" />
+                  DEV ACCESS UNRESTRICTED
+                </span>
+                <span className="font-khmer text-slate-300 text-xs hidden sm:inline">
+                  មើល ពិនិត្យ កែសម្រួល និងទាញយកវិញ្ញាបនបត្រគ្រប់កម្រិតដោយគ្មានដែនកំណត់
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsDevToolsOpen(prev => !prev)}
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition cursor-pointer"
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>{isDevToolsOpen ? 'Close Studio' : 'Edit Design & Upload Images 🎨'}</span>
+              </button>
+            </div>
+
+            {/* Expandable Developer Studio Panel */}
+            {isDevToolsOpen && (
+              <div className="p-4 bg-slate-950 border-t border-amber-500/20 text-slate-200 text-xs space-y-4 animate-fade-in">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <div className="flex items-center gap-2">
+                    <Palette className="w-4 h-4 text-amber-400" />
+                    <span className="font-bold text-sm text-white">Developer Certificate Customization Studio</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleResetDevDefaults}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset Defaults</span>
+                  </button>
+                </div>
+
+                {/* 1. Theme Color Palette Picker */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                    Border & Accent Palette
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(THEME_PALETTES) as CertificateThemeColor[]).map((themeKey) => {
+                      const palette = THEME_PALETTES[themeKey];
+                      const isSelected = devConfig.themeColor === themeKey;
+                      return (
+                        <button
+                          key={themeKey}
+                          type="button"
+                          onClick={() => updateDevConfig(prev => ({ ...prev, themeColor: themeKey }))}
+                          className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                            isSelected 
+                              ? 'border-amber-400 bg-amber-400/20 text-white font-bold ring-2 ring-amber-400/30' 
+                              : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                          }`}
+                        >
+                          <span className={`w-3.5 h-3.5 rounded-full ${palette.accentBg} shrink-0`} />
+                          <span>{palette.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 2. Image Uploads Grid (Logos, Seals, Signatures, Watermarks) */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                    Insert Custom Images (Logos, Official Rubber Stamps & Signatures)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    
+                    {/* Header Logo */}
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-300 text-[11px]">Header Logo / Crest</span>
+                        {devConfig.logoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveImage('logoUrl')}
+                            className="text-rose-400 hover:text-rose-300 p-1 rounded hover:bg-rose-500/20"
+                            title="Remove Logo"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      {devConfig.logoUrl ? (
+                        <div className="h-12 flex items-center justify-center bg-slate-950 rounded-lg p-1 border border-slate-800">
+                          <img src={devConfig.logoUrl} alt="Logo Preview" className="h-full object-contain" />
+                        </div>
+                      ) : (
+                        <div className="h-12 flex items-center justify-center bg-slate-950 rounded-lg text-slate-600 text-[10px] border border-dashed border-slate-800">
+                          Default ⚜️ Emblem
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => logoInputRef.current?.click()}
+                        className="w-full py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      >
+                        <Upload className="w-3 h-3 text-amber-400" />
+                        <span>Upload Logo</span>
+                      </button>
+                    </div>
+
+                    {/* Official Seal / Rubber Stamp */}
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-300 text-[11px]">Official Seal / Stamp</span>
+                        {devConfig.sealStampUrl && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveImage('sealStampUrl')}
+                            className="text-rose-400 hover:text-rose-300 p-1 rounded hover:bg-rose-500/20"
+                            title="Remove Seal"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      {devConfig.sealStampUrl ? (
+                        <div className="h-12 flex items-center justify-center bg-slate-950 rounded-lg p-1 border border-slate-800">
+                          <img src={devConfig.sealStampUrl} alt="Seal Preview" className="h-full object-contain" />
+                        </div>
+                      ) : (
+                        <div className="h-12 flex items-center justify-center bg-slate-950 rounded-lg text-slate-600 text-[10px] border border-dashed border-slate-800">
+                          Default Gold Seal
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => sealInputRef.current?.click()}
+                        className="w-full py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      >
+                        <Upload className="w-3 h-3 text-amber-400" />
+                        <span>Upload Stamp</span>
+                      </button>
+                    </div>
+
+                    {/* Director Signature */}
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-300 text-[11px]">Director Signature</span>
+                        {devConfig.directorSignatureUrl && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveImage('directorSignatureUrl')}
+                            className="text-rose-400 hover:text-rose-300 p-1 rounded hover:bg-rose-500/20"
+                            title="Remove Signature"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      {devConfig.directorSignatureUrl ? (
+                        <div className="h-12 flex items-center justify-center bg-slate-950 rounded-lg p-1 border border-slate-800">
+                          <img src={devConfig.directorSignatureUrl} alt="Signature Preview" className="h-full object-contain" />
+                        </div>
+                      ) : (
+                        <div className="h-12 flex items-center justify-center bg-slate-950 rounded-lg text-slate-600 text-[10px] border border-dashed border-slate-800 italic">
+                          Cursive Script Font
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => dirSigInputRef.current?.click()}
+                        className="w-full py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      >
+                        <Upload className="w-3 h-3 text-amber-400" />
+                        <span>Upload Signature</span>
+                      </button>
+                    </div>
+
+                    {/* Watermark Emblem */}
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-300 text-[11px]">School Watermark</span>
+                        {devConfig.watermarkUrl && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveImage('watermarkUrl')}
+                            className="text-rose-400 hover:text-rose-300 p-1 rounded hover:bg-rose-500/20"
+                            title="Remove Watermark"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      {effectiveWatermarkUrl ? (
+                        <div className="h-12 flex items-center justify-center bg-slate-950 rounded-lg p-1 border border-slate-800">
+                          <img src={effectiveWatermarkUrl} alt="Watermark Preview" className="h-full object-contain opacity-60" />
+                        </div>
+                      ) : (
+                        <div className="h-12 flex items-center justify-center bg-slate-950 rounded-lg text-slate-600 text-[10px] border border-dashed border-slate-800">
+                          Uses Header Logo
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => watermarkInputRef.current?.click()}
+                        className="w-full py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      >
+                        <Upload className="w-3 h-3 text-amber-400" />
+                        <span>Upload Watermark</span>
+                      </button>
+                    </div>
+
+                  </div>
+                </div>
+
+                {/* 3. Text Overrides */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Custom Academy Name (EN)</label>
+                    <input
+                      type="text"
+                      value={devConfig.customAcademyEn || ''}
+                      onChange={(e) => updateDevConfig(prev => ({ ...prev, customAcademyEn: e.target.value }))}
+                      placeholder="Angkor English Academy"
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-white text-xs focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Custom Certificate Title Override</label>
+                    <input
+                      type="text"
+                      value={devConfig.customTitleEn || ''}
+                      onChange={(e) => updateDevConfig(prev => ({ ...prev, customTitleEn: e.target.value }))}
+                      placeholder="Leave empty for level default"
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-white text-xs focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Director Signatory Name</label>
+                    <input
+                      type="text"
+                      value={devConfig.directorName || ''}
+                      onChange={(e) => updateDevConfig(prev => ({ ...prev, directorName: e.target.value }))}
+                      placeholder="Dr. Chan Sophal"
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-white text-xs focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* RESPONSIVE INNER CONTAINER */}
+        <div className={`flex-1 ${isCurrentEligible ? 'overflow-hidden' : 'overflow-y-auto max-h-[85vh]'} p-3 sm:p-4 bg-slate-100/70 print:p-0 print:bg-white print:max-h-none print:overflow-visible flex flex-col justify-center items-center min-h-0`}>
+          
+          {/* LOCKED STATE: Clean Lock Badge & Requirements for non-developer users */}
+          {!isCurrentEligible ? (
+            <div className="flex flex-col items-center justify-center p-4 sm:p-8 space-y-5 my-auto">
+              
+              {/* Requested Clean Lock Badge */}
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs sm:text-sm font-bold font-khmer shadow-2xs text-center">
+                <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>បញ្ចប់ការសិក្សាកម្រិតនេះ ឬធ្វើ Placement Test ដើម្បីទទួលបានវិញ្ញាបនបត្រ</span>
+              </div>
+
+              {/* Locked Explanation Card */}
+              <div className="p-6 sm:p-8 rounded-2xl bg-white border border-amber-200/90 text-center max-w-xl mx-auto shadow-sm space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto border border-amber-200 shadow-2xs">
+                  <Lock className="w-7 h-7" />
+                </div>
+                
+                <div className="space-y-1">
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900">
+                    {isEn ? 'Certificate Locked' : 'វិញ្ញាបនបត្រនេះត្រូវបានចាក់សោ'}
+                  </h3>
+                  <p className="font-khmer text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {selectedCategory === 'placement' ? (
+                      isEn 
+                        ? 'You have not completed the CEFR Placement Diagnostic Test yet. Take the 20-minute placement test to earn your official CEFR Placement Certificate!'
+                        : 'អ្នកមិនទាន់បានធ្វើតេស្តវាស់ស្ទង់សមត្ថភាព CEFR (Placement Test) នៅឡើយទេ។ សូមធ្វើតេស្តរយៈពេល ២០ នាទី ដើម្បីទទួលបានវិញ្ញាបនបត្រ CEFR ផ្លូវការនេះ!'
+                    ) : selectedCategory === 'all' ? (
+                      isEn 
+                        ? 'The official Graduation Diploma requires completing 100% of lessons across all 3 levels (Beginner, Intermediate, Advanced).'
+                        : 'វិញ្ញាបនបត្របញ្ចប់ការសិក្សាពេញលេញ តម្រូវឱ្យអ្នកបញ្ចប់ ១០០% នៃមេរៀនគ្រប់កម្រិតទាំង ៣ (Beginner, Intermediate, Advanced)។'
+                    ) : (
+                      isEn 
+                        ? `To unlock this certificate, you must complete 100% of lessons for Level: ${selectedCategory.toUpperCase()}.`
+                        : `ដើម្បីដោះសោវិញ្ញាបនបត្រនេះ អ្នកត្រូវតែបញ្ចប់ ១០០% នៃមេរៀនទាំងអស់សម្រាប់កម្រិត ${selectedCategory.toUpperCase()}។`
+                    )}
+                  </p>
+                </div>
+
+                {/* Progress Indicators */}
+                <div className="pt-2">
+                  {selectedCategory === 'beginner' && (
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-left">
+                      <div className="flex justify-between text-xs font-semibold mb-1">
+                        <span>Level 1: Beginner Foundation</span>
+                        <span className="font-bold">{begLessonsDoneCount}/{BEGINNER_LESSONS.length} Lessons</span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                        <div 
+                          className="h-full bg-emerald-500 rounded-full transition-all duration-500" 
+                          style={{ width: `${Math.round((begLessonsDoneCount / BEGINNER_LESSONS.length) * 100)}%` }} 
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedCategory === 'intermediate' && (
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-left">
+                      <div className="flex justify-between text-xs font-semibold mb-1">
+                        <span>Level 2: Intermediate Fluency</span>
+                        <span className="font-bold">{intLessonsDoneCount}/{INTERMEDIATE_LESSONS.length} Lessons</span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                        <div 
+                          className="h-full bg-blue-500 rounded-full transition-all duration-500" 
+                          style={{ width: `${Math.round((intLessonsDoneCount / INTERMEDIATE_LESSONS.length) * 100)}%` }} 
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedCategory === 'advanced' && (
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-left">
+                      <div className="flex justify-between text-xs font-semibold mb-1">
+                        <span>Level 3: Advanced Mastery</span>
+                        <span className="font-bold">{advLessonsDoneCount}/{ADVANCED_LESSONS.length} Lessons</span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                        <div 
+                          className="h-full bg-purple-500 rounded-full transition-all duration-500" 
+                          style={{ width: `${Math.round((advLessonsDoneCount / ADVANCED_LESSONS.length) * 100)}%` }} 
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Call to Action Button */}
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                  {selectedCategory === 'placement' ? (
+                    <button
+                      onClick={() => {
+                        onClose();
+                      }}
+                      className="py-2.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-khmer font-bold text-xs shadow-md transition cursor-pointer"
+                    >
+                      <span>ចាប់ផ្តើមធ្វើតេស្តវាស់ស្ទង់សមត្ថភាព (Start Placement Test)</span>
+                    </button>
+                  ) : onNavigateToLevel && (
+                    <button
+                      onClick={() => {
+                        const targetLevel: DifficultyLevel = selectedCategory === 'all' ? 'beginner' : (selectedCategory as DifficultyLevel);
+                        onNavigateToLevel(targetLevel);
+                        onClose();
+                      }}
+                      className="py-2.5 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-khmer font-bold text-xs shadow-md flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <span>{isEn ? 'Start Learning Now' : 'ចាប់ផ្តើមរៀនឥឡូវនេះ (Start Learning)'}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* 3-Level Status Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full max-w-2xl">
+                <div className={`p-3 rounded-xl border transition ${
+                  begDone ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-white'
+                }`}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      Level 1
+                    </span>
+                    {begDone ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                    )}
+                  </div>
+                  <h4 className="font-bold text-slate-900 text-xs">Beginner</h4>
+                  <p className="font-khmer text-[11px] text-slate-500">
+                    {begLessonsDoneCount}/{BEGINNER_LESSONS.length} មេរៀន
+                  </p>
+                </div>
+
+                <div className={`p-3 rounded-xl border transition ${
+                  intDone ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-white'
+                }`}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
+                      Level 2
+                    </span>
+                    {intDone ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                    )}
+                  </div>
+                  <h4 className="font-bold text-slate-900 text-xs">Intermediate</h4>
+                  <p className="font-khmer text-[11px] text-slate-500">
+                    {intLessonsDoneCount}/{INTERMEDIATE_LESSONS.length} មេរៀន
+                  </p>
+                </div>
+
+                <div className={`p-3 rounded-xl border transition ${
+                  advDone ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-white'
+                }`}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
+                      Level 3
+                    </span>
+                    {advDone ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                    )}
+                  </div>
+                  <h4 className="font-bold text-slate-900 text-xs">Advanced</h4>
+                  <p className="font-khmer text-[11px] text-slate-500">
+                    {advLessonsDoneCount}/{ADVANCED_LESSONS.length} មេរៀន
+                  </p>
+                </div>
+              </div>
+
+            </div>
+          ) : (
+            /* UNLOCKED STATE: Structured Certificate Overview Card + Live Canvas Preview */
+            <div className="w-full flex-1 flex flex-col items-center justify-center p-3 sm:p-6 overflow-y-auto my-auto print:hidden">
+              {/* View Switcher Tabs: Canvas Preview vs Structured Details */}
+              <div className="flex items-center justify-center gap-1.5 p-1 bg-slate-100 rounded-xl max-w-xs w-full mx-auto mb-3 shrink-0 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setUnlockedViewMode('preview')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    unlockedViewMode === 'preview'
+                      ? 'bg-white text-indigo-700 shadow-2xs font-khmer'
+                      : 'text-slate-600 hover:text-slate-900 font-khmer'
+                  }`}
+                >
+                  <Eye className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>{isEn ? 'Preview Canvas' : 'គំរូវិញ្ញាបនបត្រ'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUnlockedViewMode('overview')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    unlockedViewMode === 'overview'
+                      ? 'bg-white text-indigo-700 shadow-2xs font-khmer'
+                      : 'text-slate-600 hover:text-slate-900 font-khmer'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5 text-slate-500" />
+                  <span>{isEn ? 'Overview Details' : 'ព័ត៌មានលម្អិត'}</span>
+                </button>
+              </div>
+
+              {unlockedViewMode === 'preview' ? (
+                /* RESPONSIVE LIVE CANVAS PREVIEW */
+                <div 
+                  ref={inTabCanvasRef}
+                  className="w-full max-w-2xl flex flex-col items-center justify-center space-y-3"
+                >
+                  {/* Outer Scaler Wrapper constrained with aspect-[1.414/1] */}
+                  <div 
+                    style={{
+                      width: `${Math.round(640 * inTabScale)}px`,
+                      height: `${Math.round(452 * inTabScale)}px`,
+                    }}
+                    className="aspect-[1.414/1] w-full max-w-full object-contain relative shrink-0 transition-all duration-150 flex items-center justify-center shadow-lg rounded-2xl overflow-hidden mx-auto"
+                  >
+                    <div 
+                      style={{
+                        transform: `scale(${inTabScale})`,
+                        transformOrigin: 'top left',
+                        width: '640px',
+                        height: '452px',
+                        borderColor: currentTheme.borderColor,
+                        backgroundColor: '#fdfcf7',
+                      }}
+                      className="absolute top-0 left-0 shrink-0 rounded-2xl shadow-xl overflow-hidden border-6 flex flex-col justify-between p-5 bg-[#fdfcf7] text-slate-800 select-none"
+                    >
+                        {/* Centered School Watermark (7% subtle watermark) */}
+                        {effectiveWatermarkUrl && (
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                            <img src={effectiveWatermarkUrl} alt="School Watermark" className="w-52 h-52 object-contain opacity-[0.07]" />
+                          </div>
+                        )}
+
+                        {/* Inner Guilloche Decorative Borders */}
+                        <div 
+                          className="absolute inset-2 border-2 rounded-xl pointer-events-none opacity-60"
+                          style={{ borderColor: currentTheme.secondaryColor }}
+                        />
+                        <div 
+                          className="absolute inset-3 border rounded-lg pointer-events-none opacity-40"
+                          style={{ borderColor: currentTheme.borderColor }}
+                        />
+
+                        {/* Corner Ornamental Brackets */}
+                        <div className="absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
+                        <div className="absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
+                        <div className="absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
+                        <div className="absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
+
+                        {/* 1. Header Crest & Uploaded School Logo (100% Formal English) */}
+                        <div className="text-center relative z-10 shrink-0">
+                          <div className="flex flex-col items-center justify-center">
+                            {effectiveLogoUrl ? (
+                              <img src={effectiveLogoUrl} alt="School Crest" className="h-9 w-auto object-contain max-w-[110px] mb-1" />
+                            ) : (
+                              <span className="text-base mb-0.5" style={{ color: currentTheme.textColor }}>⚜</span>
+                            )}
+                            <span 
+                              className="text-xs uppercase tracking-[0.22em] font-black"
+                              style={{ color: currentTheme.secondaryColor }}
+                            >
+                              {appNameEn}
+                            </span>
+                            <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-slate-500 mt-0.5">
+                              {certDetails.programEn}
+                            </span>
+                          </div>
+
+                          <div className="my-1.5 flex items-center justify-center gap-2">
+                            <div className="h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent w-24" />
+                            <span className="text-[7.5px] tracking-[0.18em] uppercase font-extrabold" style={{ color: currentTheme.textColor }}>
+                              {certDetails.badgeSubEn}
+                            </span>
+                            <div className="h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent w-24" />
+                          </div>
+
+                          <h1 className="font-serif text-lg sm:text-xl font-black tracking-wide text-slate-900 uppercase leading-tight">
+                            {certDetails.titleEn}
+                          </h1>
+                        </div>
+
+                        {/* 2. Center Recipient Section */}
+                        <div className="text-center relative z-10 shrink-0">
+                          <p className="text-[11px] text-slate-600 italic font-serif">
+                            {certDetails.awardedTextEn}
+                          </p>
+
+                          <div className="my-1">
+                            <h2 className="text-2xl font-black font-serif text-slate-900 tracking-tight border-b border-slate-300 inline-block pb-0.5 px-8 leading-snug">
+                              {studentFullName}
+                            </h2>
+                            <p className="text-[10px] text-slate-500 mt-0.5">
+                              {diplomaHonorific} • Credential ID: <span className="font-mono font-bold text-slate-700">{certDetails.id}</span>
+                            </p>
+                          </div>
+
+                          <p className="max-w-lg mx-auto text-[11px] font-serif font-bold leading-snug" style={{ color: currentTheme.secondaryColor }}>
+                            {certDetails.curriculumEn}
+                          </p>
+                        </div>
+
+                        {/* 3. Academic Distinction Box */}
+                        <div className="max-w-lg w-full mx-auto px-3 py-2 rounded-xl bg-amber-50/85 border border-amber-300/80 shadow-2xs text-center relative z-10 shrink-0">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <Trophy className="w-3.5 h-3.5" style={{ color: currentTheme.textColor }} />
+                            <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: currentTheme.textColor }}>
+                              {certDetails.perfTitle}
+                            </span>
+                          </div>
+                          <p className="text-[10px] italic font-serif text-slate-700 mt-0.5 truncate">
+                            {certDetails.distinctionEn}
+                          </p>
+                          <div className="flex items-center justify-center gap-3 text-[9.5px] text-slate-600 font-semibold mt-0.5">
+                            <span className="text-slate-900">{certDetails.perfAccuracy}</span>
+                            <span>•</span>
+                            <span style={{ color: currentTheme.secondaryColor }}>{certDetails.perfXP}</span>
+                            <span>•</span>
+                            <span className="text-slate-900">{certDetails.perfCurriculum}</span>
+                          </div>
+                        </div>
+
+                        {/* 4. Two-Column Auto-Synced Signatures & Center Gold Foil Seal */}
+                        <div className="grid grid-cols-3 items-end pt-2 border-t border-slate-200/80 relative z-10 shrink-0">
+                          {/* Left: Student Signature */}
+                          <div className="text-center px-2">
+                            <div className="h-8 flex items-end justify-center">
+                              {studentSignatureUrl ? (
+                                <img src={studentSignatureUrl} alt="Student Signature" className="h-8 w-auto object-contain max-w-[120px]" />
+                              ) : (
+                                <span className="font-serif italic text-sm text-slate-800">
+                                  {studentFullName}
+                                </span>
+                              )}
+                            </div>
+                            <div className="w-32 h-px bg-slate-500 mx-auto my-0.5" />
+                            <p className="text-[9px] font-extrabold tracking-wider text-slate-900 uppercase leading-tight">
+                              Student Signature
+                            </p>
+                            <p className="text-[9px] text-slate-600 font-medium leading-tight truncate">
+                              {studentFullName}
+                            </p>
+                          </div>
+
+                          {/* Center: Gold Foil Official Seal */}
+                          <div className="flex flex-col items-center justify-center">
+                            {devConfig.sealStampUrl ? (
+                              <img src={devConfig.sealStampUrl} alt="Official Seal" className="w-12 h-12 object-contain drop-shadow-sm" />
+                            ) : (
+                              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-yellow-700 border-2 border-amber-700/70 shadow-sm flex items-center justify-center">
+                                <div className="w-9.5 h-9.5 rounded-full border border-dashed border-amber-950/60 flex flex-col items-center justify-center text-amber-950 p-0.5">
+                                  <span className="text-[5.5px] font-black tracking-widest uppercase">{certDetails.sealTop}</span>
+                                  <span className="text-[8px] font-black font-serif leading-tight text-center">{certDetails.sealCenter}</span>
+                                  <span className="text-[5px] font-extrabold tracking-wider">{certDetails.sealBottom}</span>
+                                </div>
+                              </div>
+                            )}
+                            <span className="text-[7px] font-extrabold tracking-widest uppercase text-amber-800 mt-0.5">
+                              Official Accredited Diploma
+                            </span>
+                            <span className="text-[8px] font-mono text-slate-500">
+                              Issued: {certDetails.issueDate}
+                            </span>
+                          </div>
+
+                          {/* Right: Academic Director Signature */}
+                          <div className="text-center px-2">
+                            <div className="h-8 flex items-end justify-center">
+                              {devConfig.directorSignatureUrl ? (
+                                <img src={devConfig.directorSignatureUrl} alt="Director Signature" className="h-8 w-auto object-contain max-w-[120px]" />
+                              ) : (
+                                <span className="font-serif italic text-sm text-slate-800">
+                                  {devConfig.directorName || 'Dr. Chan Sophal'}
+                                </span>
+                              )}
+                            </div>
+                            <div className="w-32 h-px bg-slate-500 mx-auto my-0.5" />
+                            <p className="text-[9px] font-extrabold tracking-wider text-slate-900 uppercase leading-tight">
+                              {devConfig.directorTitleEn || 'Academic Director'}
+                            </p>
+                            <p className="text-[9px] text-slate-600 font-medium leading-tight truncate">
+                              {devConfig.directorName || 'Dr. Chan Sophal'}
+                            </p>
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+
+                  {/* Action Buttons: Responsive & Nicely Wrapped */}
+                  <div className="w-full max-w-xl flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button
+                      id="btn-cert-preview-expand"
+                      type="button"
+                      onClick={handleOpenPreview}
+                      className="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer font-khmer"
+                      title="ពង្រីកមើលទំហំធំ (Fullscreen Certificate Preview)"
+                    >
+                      <Eye className="w-4 h-4" />
+                      <span>{isEn ? 'Preview Certificate' : 'មើលវិញ្ញាបនបត្រ'}</span>
+                    </button>
+
+                    <button
+                      id="btn-cert-preview-download"
+                      type="button"
+                      onClick={handleDownloadPng}
+                      disabled={isGeneratingPng}
+                      className="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer font-khmer disabled:opacity-50"
+                      title="ទាញយកវិញ្ញាបនបត្រ PNG"
+                    >
+                      {isGeneratingPng ? (
+                        <>
+                          <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>{isEn ? 'Exporting...' : 'កំពុងទាញយក...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-4 h-4" />
+                          <span>{isEn ? 'Download PNG' : 'ទាញយក PNG'}</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      id="btn-cert-preview-print"
+                      type="button"
+                      onClick={handlePrint}
+                      className="py-2.5 px-3.5 rounded-xl bg-white hover:bg-slate-100 active:scale-98 text-slate-700 border border-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer font-khmer shrink-0"
+                      title="បោះពុម្ព A4 File (Print)"
+                    >
+                      <Printer className="w-4 h-4 text-slate-600" />
+                      <span>{isEn ? 'Print A4' : 'បោះពុម្ព A4'}</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* STRUCTURED OVERVIEW CARD */
+                <div 
+                  id="certificate-overview-card"
+                  className="w-full max-w-xl bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-lg p-5 sm:p-6 space-y-4 sm:space-y-5 print:hidden transition-all"
+                >
+                  {/* 1. Card Header with Title, Program & Status Badge */}
+                  <div className="flex items-start justify-between gap-3 pb-3 sm:pb-4 border-b border-slate-100">
+                    <div className="space-y-1.5 flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold font-khmer shadow-2xs">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>{isEn ? 'Certificate Available' : 'មានវិញ្ញាបនបត្រ'}</span>
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80 uppercase tracking-wider">
+                          {certDetails.sealCenter || 'VERIFIED'}
+                        </span>
+                      </div>
+
+                      <h3 className="text-base sm:text-lg font-black text-slate-900 font-khmer leading-snug pt-0.5">
+                        {isEn ? certDetails.titleEn : certDetails.titleKh}
+                      </h3>
+                      <p className="text-xs text-slate-500 font-medium truncate">
+                        {isEn ? appNameEn : appNameKh} • {certDetails.curriculumEn}
+                      </p>
+                    </div>
+
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100/70 border border-amber-200/90 flex items-center justify-center text-amber-600 shrink-0 shadow-2xs">
+                      <Award className="w-6 h-6 text-amber-600" />
+                    </div>
+                  </div>
+
+                  {/* 2. Information Rows with Icons (Compact 2-Column Mobile Grid) */}
+                  <div className="grid grid-cols-2 gap-2">
+                    {/* 📅 Date */}
+                    <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center gap-2 sm:gap-2.5 min-w-0">
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                        <Calendar className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] sm:text-[11px] font-medium text-slate-500 font-khmer truncate">
+                          {isEn ? 'Issue Date' : 'កាលបរិច្ឆេទចេញ'}
+                        </p>
+                        <p className="text-[11px] sm:text-xs font-bold text-slate-800 truncate">{certDetails.issueDate}</p>
+                      </div>
+                    </div>
+
+                    {/* ⏱️ Earned Study Hours (ចំនួនម៉ោងសិក្សាដែលទទួលបាន) */}
+                    <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center gap-2 sm:gap-2.5 min-w-0">
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+                        <Clock className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] sm:text-[11px] font-medium text-slate-500 font-khmer truncate" title={isEn ? 'Earned Study Hours' : 'ចំនួនម៉ោងសិក្សាដែលទទួលបាន'}>
+                          {isEn ? 'Earned Study Hours' : 'ចំនួនម៉ោងសិក្សាដែលទទួលបាន'}
+                        </p>
+                        <p className="text-[11px] sm:text-xs font-bold text-slate-800 truncate">{earnedHoursDisplay}</p>
+                      </div>
+                    </div>
+
+                    {/* 🕒 Course Progress / Lesson Completion */}
+                    <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center gap-2 sm:gap-2.5 min-w-0">
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                        <CheckCircle2 className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] sm:text-[11px] font-medium text-slate-500 font-khmer truncate">
+                          {isEn ? 'Course Progress' : 'លទ្ធផលការសិក្សា'}
+                        </p>
+                        <p className="text-[11px] sm:text-xs font-bold text-slate-800 truncate">
+                          {isEn ? 'Completed 100%' : 'បញ្ចប់មេរៀន 100%'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* 🎓 Learner / Recipient */}
+                    <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center gap-2 sm:gap-2.5 min-w-0">
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 shrink-0">
+                        <GraduationCap className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] sm:text-[11px] font-medium text-slate-500 font-khmer truncate">
+                          {isEn ? 'Learner Name' : 'ឈ្មោះអ្នកទទួល'}
+                        </p>
+                        <p className="text-[11px] sm:text-xs font-bold text-slate-800 truncate font-khmer">{progress.userName || (isEn ? 'Learner' : 'អ្នកសិក្សា')}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3. Description Note */}
+                  <div className="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200/80 flex items-start gap-2.5">
+                    <Sparkles className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <p className="text-xs text-emerald-950 font-khmer leading-relaxed">
+                      {isEn 
+                        ? 'Your official accredited certificate is issued and ready to view, download, or print.' 
+                        : 'វិញ្ញាបនបត្ររបស់អ្នកបានចេញរួចរាល់ — អាចមើល និងទាញយកបាន។'}
+                    </p>
+                  </div>
+
+                  {/* 4. Bottom Action Buttons (All 3 actions fully available and functional) */}
+                  <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    {/* 👁️ មើលវិញ្ញាបនបត្រ */}
+                    <button
+                      id="btn-cert-overview-preview"
+                      type="button"
+                      onClick={handleOpenPreview}
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all cursor-pointer font-khmer"
+                      title={isEn ? "View Certificate" : "មើលវិញ្ញាបនបត្រ"}
+                    >
+                      <Eye className="w-4 h-4" />
+                      <span>{isEn ? 'View Certificate' : 'មើលវិញ្ញាបនបត្រ'}</span>
+                    </button>
+
+                    {/* 📥 ទាញយក */}
+                    <button
+                      id="btn-cert-overview-download"
+                      type="button"
+                      onClick={handleDownloadPng}
+                      disabled={isGeneratingPng}
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all cursor-pointer font-khmer disabled:opacity-50"
+                      title={isEn ? "Download Certificate PNG" : "ទាញយកវិញ្ញាបនបត្រ PNG"}
+                    >
+                      {isGeneratingPng ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>{isEn ? 'Exporting...' : 'កំពុងទាញយក...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-4 h-4" />
+                          <span>{isEn ? 'Download' : 'ទាញយក'}</span>
+                        </>
+                      )}
+                    </button>
+
+                    {/* 🖨️ បោះពុម្ព A4 File */}
+                    <button
+                      id="btn-cert-overview-print"
+                      type="button"
+                      onClick={handlePrint}
+                      className="py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 active:scale-98 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-2xs hover:shadow-xs transition-all cursor-pointer font-khmer shrink-0"
+                      title={isEn ? "Print A4 Certificate" : "បោះពុម្ព A4 File"}
+                    >
+                      <Printer className="w-4 h-4 text-slate-600" />
+                      <span>{isEn ? 'Print A4' : 'បោះពុម្ព A4 File'}</span>
+                    </button>
+                  </div>
+
+                </div>
+              )}
+
+              {/* Hidden Printable A4 Certificate (100% Formal English International Diploma) */}
+              <div className="hidden print:block print:w-full">
+                <div 
+                  ref={certificateRef}
+                  id="printable-certificate"
+                  style={{
+                    width: '100%',
+                    minHeight: '700px',
+                    borderColor: currentTheme.borderColor,
+                    backgroundColor: '#fdfcf7'
+                  }}
+                  className="relative rounded-2xl border-8 flex flex-col justify-between text-slate-800 select-none p-8 overflow-hidden print:shadow-none print:border-8 print:w-full print:h-auto print:static print:transform-none print:p-8"
+                >
+                  {/* Centered School Watermark (7%) */}
+                  {effectiveWatermarkUrl && (
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                      <img src={effectiveWatermarkUrl} alt="School Watermark" className="w-80 h-80 object-contain opacity-[0.07]" />
+                    </div>
+                  )}
+
+                  {/* Inner Decorative Borders */}
+                  <div 
+                    className="absolute inset-2 border-2 rounded-xl pointer-events-none opacity-60"
+                    style={{ borderColor: currentTheme.secondaryColor }}
+                  />
+                  <div 
+                    className="absolute inset-3.5 border rounded-lg pointer-events-none opacity-40"
+                    style={{ borderColor: currentTheme.borderColor }}
+                  />
+
+                  {/* Corner Decorative Ornaments */}
+                  <div className="absolute top-3.5 left-3.5 w-5 h-5 border-t-2 border-l-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
+                  <div className="absolute top-3.5 right-3.5 w-5 h-5 border-t-2 border-r-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
+                  <div className="absolute bottom-3.5 left-3.5 w-5 h-5 border-b-2 border-l-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
+                  <div className="absolute bottom-3.5 right-3.5 w-5 h-5 border-b-2 border-r-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
+
+                  {/* 1. Header Crest & School Logo */}
+                  <div className="text-center relative z-10 shrink-0">
+                    <div className="flex flex-col items-center justify-center">
+                      {effectiveLogoUrl ? (
+                        <img src={effectiveLogoUrl} alt="School Crest" className="h-12 w-auto object-contain max-w-[140px] mb-1.5" />
+                      ) : (
+                        <span className="text-xl mb-1" style={{ color: currentTheme.textColor }}>⚜</span>
+                      )}
+                      <span 
+                        className="text-sm uppercase tracking-[0.24em] font-black"
+                        style={{ color: currentTheme.secondaryColor }}
+                      >
+                        {appNameEn}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-[0.22em] font-bold text-slate-500 mt-0.5">
+                        {certDetails.programEn}
+                      </span>
+                    </div>
+
+                    <div className="my-2 flex items-center justify-center gap-3">
+                      <div className="h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent w-28" />
+                      <span className="text-[9.5px] tracking-[0.2em] uppercase font-extrabold" style={{ color: currentTheme.textColor }}>
+                        {certDetails.badgeSubEn}
+                      </span>
+                      <div className="h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent w-28" />
+                    </div>
+
+                    <h1 className="font-serif text-3xl font-black tracking-wide text-slate-900 uppercase leading-tight">
+                      {certDetails.titleEn}
+                    </h1>
+                  </div>
+
+                  {/* 2. Center Recipient Section */}
+                  <div className="text-center relative z-10 shrink-0">
+                    <p className="text-sm text-slate-600 italic font-serif">
+                      {certDetails.awardedTextEn}
+                    </p>
+
+                    <div className="my-1.5">
+                      <h2 className="text-3xl font-black font-serif text-slate-900 tracking-tight border-b-2 border-slate-300 inline-block pb-1 px-10 leading-snug">
+                        {studentFullName}
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {diplomaHonorific} • Credential ID: <span className="font-mono font-bold text-slate-700">{certDetails.id}</span>
+                      </p>
+                    </div>
+
+                    <p className="max-w-xl mx-auto text-sm font-serif font-bold" style={{ color: currentTheme.secondaryColor }}>
+                      {certDetails.curriculumEn}
+                    </p>
+                  </div>
+
+                  {/* 3. Academic Distinction Box */}
+                  <div className="max-w-xl w-full mx-auto px-5 py-3 rounded-xl bg-amber-50/85 border border-amber-300 text-center relative z-10 shrink-0">
+                    <div className="flex items-center justify-center gap-1.5">
+                      <Trophy className="w-4 h-4" style={{ color: currentTheme.textColor }} />
+                      <span className="text-xs font-black uppercase tracking-wider" style={{ color: currentTheme.textColor }}>
+                        {certDetails.perfTitle}
+                      </span>
+                    </div>
+                    <p className="text-xs italic font-serif text-slate-700 mt-1">
+                      {certDetails.distinctionEn}
+                    </p>
+                    <div className="flex items-center justify-center gap-4 text-[11px] text-slate-600 font-semibold mt-1">
+                      <span className="text-slate-900">{certDetails.perfAccuracy}</span>
+                      <span>•</span>
+                      <span style={{ color: currentTheme.secondaryColor }}>{certDetails.perfXP}</span>
+                      <span>•</span>
+                      <span className="text-slate-900">{certDetails.perfCurriculum}</span>
+                    </div>
+                  </div>
+
+                  {/* 4. Two-Column Auto-Synced Signatures & Center Gold Foil Seal */}
+                  <div className="grid grid-cols-3 items-end pt-3 border-t border-slate-200/80 relative z-10 shrink-0">
+                    {/* Left: Student Signature */}
+                    <div className="text-center px-3">
+                      <div className="h-11 flex items-end justify-center">
+                        {studentSignatureUrl ? (
+                          <img src={studentSignatureUrl} alt="Student Signature" className="h-10 w-auto object-contain max-w-[150px]" />
+                        ) : (
+                          <span className="font-serif italic text-lg text-slate-800">
+                            {studentFullName}
+                          </span>
+                        )}
+                      </div>
+                      <div className="w-40 h-px bg-slate-500 mx-auto my-1" />
+                      <p className="text-[11px] font-extrabold tracking-wider text-slate-900 uppercase leading-tight">
+                        Student Signature
+                      </p>
+                      <p className="text-[11px] text-slate-600 font-medium leading-tight">
+                        {studentFullName}
+                      </p>
+                    </div>
+
+                    {/* Center: Gold Foil Official Seal */}
+                    <div className="flex flex-col items-center justify-center">
+                      {devConfig.sealStampUrl ? (
+                        <img src={devConfig.sealStampUrl} alt="Official Seal" className="w-16 h-16 object-contain drop-shadow-sm" />
+                      ) : (
+                        <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-yellow-700 border-2 border-amber-700/70 shadow-sm flex items-center justify-center">
+                          <div className="w-13 h-13 rounded-full border border-dashed border-amber-950/60 flex flex-col items-center justify-center text-amber-950 p-1">
+                            <span className="text-[7px] font-black tracking-widest uppercase">{certDetails.sealTop}</span>
+                            <span className="text-[10px] font-black font-serif leading-tight text-center">{certDetails.sealCenter}</span>
+                            <span className="text-[6.5px] font-extrabold tracking-wider">{certDetails.sealBottom}</span>
+                          </div>
+                        </div>
+                      )}
+                      <span className="text-[8.5px] font-extrabold tracking-widest uppercase text-amber-800 mt-1">
+                        Official Accredited Diploma
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-500">
+                        Issued: {certDetails.issueDate}
+                      </span>
+                    </div>
+
+                    {/* Right: Academic Director Signature */}
+                    <div className="text-center px-3">
+                      <div className="h-11 flex items-end justify-center">
+                        {devConfig.directorSignatureUrl ? (
+                          <img src={devConfig.directorSignatureUrl} alt="Director Signature" className="h-10 w-auto object-contain max-w-[150px]" />
+                        ) : (
+                          <span className="font-serif italic text-lg text-slate-800">
+                            {devConfig.directorName || 'Dr. Chan Sophal'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="w-40 h-px bg-slate-500 mx-auto my-1" />
+                      <p className="text-[11px] font-extrabold tracking-wider text-slate-900 uppercase leading-tight">
+                        {devConfig.directorTitleEn || 'Academic Director'}
+                      </p>
+                      <p className="text-[11px] text-slate-600 font-medium leading-tight">
+                        {devConfig.directorName || 'Dr. Chan Sophal'}
+                      </p>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+
+      </div>
+
+      {/* DIRECT CERTIFICATE IMAGE PREVIEW MODAL (CLEAN, DISTRACTION-FREE, NO TOOLBAR, SINGLE CLOSE BUTTON) */}
+      {isPreviewMode && (
+        <div 
+          id="cert-image-preview-modal"
+          className="fixed inset-0 z-[10002] bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center p-3 sm:p-6 overflow-hidden animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setIsPreviewMode(false)}
+        >
+          {/* Top Bar with ONLY a Single Close Button */}
+          <div className="w-full max-w-4xl flex items-center justify-end pb-2 sm:pb-3 shrink-0">
+            <button
+              id="btn-close-cert-preview"
+              type="button"
+              onClick={() => setIsPreviewMode(false)}
+              className="p-2 sm:p-2.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white transition-all cursor-pointer backdrop-blur-md shadow-lg border border-white/20"
+              title={isEn ? "Close" : "បិទ (Close)"}
+              aria-label="Close Preview"
+            >
+              <X className="w-5 h-5 sm:w-6 sm:h-6" />
+            </button>
+          </div>
+
+          {/* Direct High-Resolution Certificate Image Viewport */}
+          <div 
+            className="w-full max-w-4xl max-h-[85vh] flex items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl shadow-2xl relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {isLoadingPreview ? (
+              <div className="w-full aspect-[1.414/1] max-w-2xl bg-slate-900/60 rounded-2xl flex flex-col items-center justify-center gap-3 text-white border border-white/10 p-6">
+                <div className="w-10 h-10 border-3 border-amber-400 border-t-transparent rounded-full animate-spin" />
+                <p className="text-xs sm:text-sm font-medium font-khmer text-slate-200">
+                  {isEn ? 'Generating High-Resolution Certificate...' : 'កំពុងរៀបចំវិញ្ញាបនបត្រ...'}
+                </p>
+              </div>
+            ) : previewImageSrc ? (
+              <img 
+                src={previewImageSrc} 
+                alt="Accredited Certificate" 
+                className="w-full max-h-[82vh] object-contain rounded-xl sm:rounded-2xl shadow-2xl select-none"
+              />
+            ) : (
+              <div className="w-full aspect-[1.414/1] max-w-2xl bg-white rounded-2xl flex flex-col items-center justify-center gap-3 p-6 text-slate-800">
+                <p className="text-sm font-khmer font-semibold">
+                  {isEn ? 'Unable to load certificate preview.' : 'មិនអាចបង្ហាញរូបភាពវិញ្ញាបនបត្របានទេ។'}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleOpenPreview}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold font-khmer cursor-pointer shadow-sm transition"
+                >
+                  {isEn ? 'Retry' : 'ព្យាយាមម្តងទៀត'}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* DEDICATED OFF-SCREEN EXPORT ELEMENT (1123px × 794px full unclipped A4 landscape) */}
+      <div
+        id="cert-export-wrapper"
+        style={{
+          position: 'fixed',
+          left: '0px',
+          top: '0px',
+          zIndex: -9999,
+          pointerEvents: 'none',
+          opacity: 0.001,
+          width: '1123px',
+          minHeight: '794px',
+          height: '794px',
+          background: '#ffffff',
+          overflow: 'hidden',
+          boxSizing: 'border-box'
+        }}
+        aria-hidden="true"
+      >
+        <div
+          style={{
+            width: '1123px',
+            height: '794px',
+            backgroundColor: '#fdfcf7',
+            border: `10px solid ${currentTheme.borderColor}`,
+            borderRadius: '16px',
+            boxSizing: 'border-box',
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            padding: '38px 46px',
+            color: '#1e293b',
+            fontFamily: "Georgia, 'Times New Roman', serif, sans-serif",
+            overflow: 'hidden'
+          }}
+        >
+          {/* Centered School Watermark (7%) */}
+          {effectiveWatermarkUrl && (
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', opacity: 0.07 }}>
+              <img src={effectiveWatermarkUrl} alt="School Watermark" style={{ maxWidth: '340px', maxHeight: '340px', objectFit: 'contain' }} crossOrigin="anonymous" />
+            </div>
+          )}
+
+          {/* Inner Decorative Borders */}
+          <div style={{ position: 'absolute', inset: '10px', border: `2.5px solid ${currentTheme.secondaryColor}`, borderRadius: '10px', pointerEvents: 'none', opacity: 0.65 }} />
+          <div style={{ position: 'absolute', inset: '16px', border: `1.5px solid ${currentTheme.borderColor}`, borderRadius: '6px', pointerEvents: 'none', opacity: 0.4 }} />
+
+          {/* Corner Decorative Ornaments */}
+          <div style={{ position: 'absolute', top: '16px', left: '16px', width: '24px', height: '24px', borderTop: `2.5px solid ${currentTheme.borderColor}`, borderLeft: `2.5px solid ${currentTheme.borderColor}` }} />
+          <div style={{ position: 'absolute', top: '16px', right: '16px', width: '24px', height: '24px', borderTop: `2.5px solid ${currentTheme.borderColor}`, borderRight: `2.5px solid ${currentTheme.borderColor}` }} />
+          <div style={{ position: 'absolute', bottom: '16px', left: '16px', width: '24px', height: '24px', borderBottom: `2.5px solid ${currentTheme.borderColor}`, borderLeft: `2.5px solid ${currentTheme.borderColor}` }} />
+          <div style={{ position: 'absolute', bottom: '16px', right: '16px', width: '24px', height: '24px', borderBottom: `2.5px solid ${currentTheme.borderColor}`, borderRight: `2.5px solid ${currentTheme.borderColor}` }} />
+
+          {/* 1. Header Crest & School Logo */}
+          <div style={{ textAlign: 'center', position: 'relative', zIndex: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' }}>
+              {effectiveLogoUrl ? (
+                <img src={effectiveLogoUrl} alt="School Crest" style={{ height: '48px', width: 'auto', objectFit: 'contain', marginBottom: '6px' }} crossOrigin="anonymous" />
+              ) : (
+                <span style={{ fontSize: '22px', color: currentTheme.textColor, marginBottom: '4px' }}>⚜</span>
+              )}
+              <span style={{ fontSize: '16px', textTransform: 'uppercase', letterSpacing: '0.24em', fontWeight: 900, color: currentTheme.secondaryColor, fontFamily: 'sans-serif' }}>
+                {appNameEn}
+              </span>
+              <span style={{ fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '0.22em', fontWeight: 700, color: '#64748b', fontFamily: 'sans-serif', marginTop: '3px' }}>
+                {certDetails.programEn}
+              </span>
+            </div>
+
+            <div style={{ margin: '8px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
+              <div style={{ height: '1.5px', width: '130px', background: 'linear-gradient(to right, transparent, #d97706, transparent)' }} />
+              <span style={{ fontSize: '10.5px', letterSpacing: '0.22em', textTransform: 'uppercase', fontWeight: 800, color: currentTheme.textColor, fontFamily: 'sans-serif' }}>
+                {certDetails.badgeSubEn}
+              </span>
+              <div style={{ height: '1.5px', width: '130px', background: 'linear-gradient(to right, transparent, #d97706, transparent)' }} />
+            </div>
+
+            <h1 style={{ fontFamily: 'Georgia, serif', fontSize: '30px', fontWeight: 900, letterSpacing: '0.02em', color: '#0f172a', textTransform: 'uppercase', margin: '4px 0 0 0', lineHeight: 1.2 }}>
+              {certDetails.titleEn}
+            </h1>
+          </div>
+
+          {/* 2. Center Recipient Section */}
+          <div style={{ textAlign: 'center', position: 'relative', zIndex: 10, margin: '4px 0' }}>
+            <p style={{ fontSize: '15px', color: '#475569', fontStyle: 'italic', fontFamily: 'Georgia, serif', margin: '0 0 6px 0' }}>
+              {certDetails.awardedTextEn}
+            </p>
+
+            <div style={{ margin: '4px 0' }}>
+              <h2 style={{ fontSize: '36px', fontWeight: 900, color: '#0f172a', fontFamily: 'Georgia, serif', borderBottom: '2px solid #cbd5e1', display: 'inline-block', padding: '0 40px 4px 40px', margin: 0, lineHeight: 1.25 }}>
+                {studentFullName}
+              </h2>
+              <p style={{ fontSize: '12px', color: '#64748b', fontFamily: 'sans-serif', margin: '6px 0 0 0' }}>
+                {diplomaHonorific} • Credential ID: <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b' }}>{certDetails.id}</span>
+              </p>
+            </div>
+
+            <p style={{ maxWidth: '760px', margin: '8px auto 0 auto', fontSize: '15px', fontWeight: 700, fontFamily: 'Georgia, serif', color: currentTheme.secondaryColor }}>
+              {certDetails.curriculumEn}
+            </p>
+          </div>
+
+          {/* 3. Performance Distinction Box */}
+          <div style={{ maxWidth: '720px', width: '100%', margin: '4px auto', padding: '10px 20px', borderRadius: '12px', backgroundColor: 'rgba(254, 252, 232, 0.95)', border: '1.5px solid #f59e0b', textAlign: 'center', position: 'relative', zIndex: 10, boxSizing: 'border-box' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+              <Trophy style={{ width: '16px', height: '16px', color: currentTheme.textColor }} />
+              <span style={{ fontSize: '12.5px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.09em', color: currentTheme.textColor, fontFamily: 'sans-serif' }}>
+                {certDetails.perfTitle}
+              </span>
+            </div>
+            <p style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: '12.5px', color: '#334155', margin: '4px 0 0 0' }}>
+              {certDetails.distinctionEn}
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '16px', fontSize: '11.5px', color: '#475569', fontWeight: 600, fontFamily: 'sans-serif', margin: '4px 0 0 0' }}>
+              <span style={{ color: '#0f172a' }}>{certDetails.perfAccuracy}</span>
+              <span>•</span>
+              <span style={{ color: currentTheme.secondaryColor }}>{certDetails.perfXP}</span>
+              <span>•</span>
+              <span style={{ color: '#0f172a' }}>{certDetails.perfCurriculum}</span>
+            </div>
+          </div>
+
+          {/* 4. Two-Column Auto-Synced Signatures & Center Gold Foil Seal */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', alignItems: 'flex-end', paddingTop: '12px', borderTop: '1px solid rgba(226, 232, 240, 0.9)', position: 'relative', zIndex: 10, width: '100%', boxSizing: 'border-box' }}>
+            {/* Left: Student Signature */}
+            <div style={{ textAlign: 'center', padding: '0 12px' }}>
+              <div style={{ height: '44px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+                {studentSignatureUrl ? (
+                  <img src={studentSignatureUrl} alt="Student Signature" style={{ height: '42px', width: 'auto', objectFit: 'contain', maxWidth: '160px' }} crossOrigin="anonymous" />
+                ) : (
+                  <span style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: '20px', color: '#1e293b' }}>
+                    {studentFullName}
+                  </span>
+                )}
+              </div>
+              <div style={{ width: '180px', height: '1.5px', backgroundColor: '#64748b', margin: '4px auto' }} />
+              <p style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#0f172a', fontFamily: 'sans-serif', margin: 0, lineHeight: 1.2 }}>
+                Student Signature
+              </p>
+              <p style={{ fontSize: '11.5px', color: '#475569', fontFamily: 'sans-serif', margin: '2px 0 0 0', lineHeight: 1.2 }}>
+                {studentFullName}
+              </p>
+            </div>
+
+            {/* Center: Gold Foil Academic Seal */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+              {devConfig.sealStampUrl ? (
+                <img src={devConfig.sealStampUrl} alt="Official Seal" style={{ width: '74px', height: '74px', objectFit: 'contain', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.12))' }} crossOrigin="anonymous" />
+              ) : (
+                <div
+                  style={{
+                    width: '74px',
+                    height: '74px',
+                    borderRadius: '50%',
+                    background: 'radial-gradient(circle at 38% 32%, #fef08a 0%, #f59e0b 40%, #d97706 78%, #92400e 100%)',
+                    border: '2.5px solid #92400e',
+                    boxShadow: '0 2px 8px rgba(146, 64, 14, 0.25)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#451a03'
+                  }}
+                >
+                  <div style={{ width: '60px', height: '60px', borderRadius: '50%', border: '1px dashed rgba(120, 53, 15, 0.65)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2px' }}>
+                    <span style={{ fontSize: '7.5px', fontWeight: 900, letterSpacing: '0.15em', textTransform: 'uppercase', fontFamily: 'sans-serif' }}>{certDetails.sealTop}</span>
+                    <span style={{ fontSize: '12px', fontWeight: 900, lineHeight: 1.1, fontFamily: 'Georgia, serif' }}>{certDetails.sealCenter}</span>
+                    <span style={{ fontSize: '7px', fontWeight: 800, fontFamily: 'sans-serif' }}>{certDetails.sealBottom}</span>
+                  </div>
+                </div>
+              )}
+              <span style={{ fontSize: '9px', fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#92400e', fontFamily: 'sans-serif', marginTop: '5px' }}>
+                Official Accredited Diploma
+              </span>
+              <span style={{ fontSize: '11px', fontFamily: 'monospace', color: '#64748b', marginTop: '2px' }}>
+                Issued: {certDetails.issueDate}
+              </span>
+            </div>
+
+            {/* Right: Academic Director Signature */}
+            <div style={{ textAlign: 'center', padding: '0 12px' }}>
+              <div style={{ height: '44px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+                {devConfig.directorSignatureUrl ? (
+                  <img src={devConfig.directorSignatureUrl} alt="Director Signature" style={{ height: '42px', width: 'auto', objectFit: 'contain', maxWidth: '160px' }} crossOrigin="anonymous" />
+                ) : (
+                  <span style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: '20px', color: '#1e293b' }}>
+                    {devConfig.directorName || 'Dr. Chan Sophal'}
+                  </span>
+                )}
+              </div>
+              <div style={{ width: '180px', height: '1.5px', backgroundColor: '#64748b', margin: '4px auto' }} />
+              <p style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#0f172a', fontFamily: 'sans-serif', margin: 0, lineHeight: 1.2 }}>
+                {devConfig.directorTitleEn || 'Academic Director'}
+              </p>
+              <p style={{ fontSize: '11.5px', color: '#475569', fontFamily: 'sans-serif', margin: '2px 0 0 0', lineHeight: 1.2 }}>
+                {devConfig.directorName || 'Dr. Chan Sophal'}
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+};

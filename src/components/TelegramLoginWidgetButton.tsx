@@ -1,0 +1,202 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { AlertCircle, ArrowRight, Loader2, RefreshCw, Send } from 'lucide-react';
+import {
+  DEFAULT_TELEGRAM_BOT_USERNAME,
+  TelegramNormalizedProfile,
+  TelegramUserData,
+  getTelegramMiniAppUser,
+  normalizeTelegramUser,
+} from '../utils/telegramAuth';
+
+export type TelegramWidgetUser = TelegramUserData;
+
+interface TelegramLoginWidgetButtonProps {
+  botUsername?: string;
+  isEn: boolean;
+  onAuth: (profile: TelegramNormalizedProfile) => void;
+  onWidgetError?: () => void;
+}
+
+export const TelegramLoginWidgetButton: React.FC<TelegramLoginWidgetButtonProps> = ({
+  botUsername = DEFAULT_TELEGRAM_BOT_USERNAME,
+  isEn,
+  onAuth,
+  onWidgetError,
+}) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const onAuthRef = useRef(onAuth);
+  const onWidgetErrorRef = useRef(onWidgetError);
+  const uniqueId = useId().replace(/[^a-zA-Z0-9_]/g, '');
+  const [miniAppUser, setMiniAppUser] = useState<TelegramNormalizedProfile | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  onAuthRef.current = onAuth;
+  onWidgetErrorRef.current = onWidgetError;
+
+  const cleanBot =
+    (botUsername || DEFAULT_TELEGRAM_BOT_USERNAME).trim().replace(/^@+/, '') ||
+    DEFAULT_TELEGRAM_BOT_USERNAME;
+
+  useEffect(() => {
+    const tgMiniUser = getTelegramMiniAppUser();
+    if (tgMiniUser) {
+      setMiniAppUser(tgMiniUser);
+      setStatus('ready');
+      return;
+    }
+
+    const container = containerRef.current;
+    if (!container || !cleanBot) {
+      setStatus('error');
+      onWidgetErrorRef.current?.();
+      return;
+    }
+
+    setStatus('loading');
+    const callbackName = `__angkorTelegramAuth_${uniqueId}`;
+    const win = window as unknown as Record<string, unknown>;
+
+    win[callbackName] = (user: TelegramUserData) => {
+      if (user && typeof user.id === 'number') {
+        onAuthRef.current(normalizeTelegramUser(user));
+      }
+    };
+
+    container.innerHTML = '';
+    const script = document.createElement('script');
+    script.src = 'https://telegram.org/js/telegram-widget.js?22';
+    script.async = true;
+    script.setAttribute('data-telegram-login', cleanBot);
+    script.setAttribute('data-size', 'large');
+    script.setAttribute('data-radius', '12');
+    script.setAttribute('data-userpic', 'true');
+    script.setAttribute('data-request-access', 'write');
+    script.setAttribute('data-onauth', `${callbackName}(user)`);
+
+    let mounted = true;
+    let pollTimer: number | null = null;
+    const timeoutId = window.setTimeout(() => {
+      if (!mounted) return;
+      const iframe = container.querySelector('iframe');
+      if (!iframe) {
+        setStatus('error');
+        onWidgetErrorRef.current?.();
+      }
+    }, 8000);
+
+    script.onload = () => {
+      if (!mounted) return;
+      let checks = 0;
+      pollTimer = window.setInterval(() => {
+        checks += 1;
+        const iframe = container.querySelector('iframe');
+        if (iframe) {
+          if (pollTimer) window.clearInterval(pollTimer);
+          window.clearTimeout(timeoutId);
+          if (mounted) setStatus('ready');
+        } else if (checks > 30) {
+          if (pollTimer) window.clearInterval(pollTimer);
+          window.clearTimeout(timeoutId);
+          if (mounted) {
+            setStatus('error');
+            onWidgetErrorRef.current?.();
+          }
+        }
+      }, 180);
+    };
+
+    script.onerror = () => {
+      if (!mounted) return;
+      window.clearTimeout(timeoutId);
+      setStatus('error');
+      onWidgetErrorRef.current?.();
+    };
+
+    container.appendChild(script);
+
+    return () => {
+      mounted = false;
+      window.clearTimeout(timeoutId);
+      if (pollTimer) window.clearInterval(pollTimer);
+      delete win[callbackName];
+      if (container) {
+        container.innerHTML = '';
+      }
+    };
+  }, [cleanBot, uniqueId, reloadNonce]);
+
+  if (miniAppUser) {
+    return (
+      <button
+        type="button"
+        id="btn-telegram-miniapp-continue"
+        onClick={() => onAuth(miniAppUser)}
+        className="w-full p-3 rounded-xl border border-sky-300 bg-sky-50/80 hover:bg-sky-100/70 transition flex items-center justify-between gap-3 cursor-pointer touch-manipulation"
+      >
+        <div className="flex items-center gap-2.5 min-w-0 text-left">
+          {miniAppUser.avatarUrl ? (
+            <img
+              src={miniAppUser.avatarUrl}
+              alt={miniAppUser.fullName}
+              referrerPolicy="no-referrer"
+              className="w-9 h-9 rounded-full object-cover border border-sky-300 shrink-0"
+            />
+          ) : (
+            <div className="w-9 h-9 rounded-full bg-sky-600 text-white flex items-center justify-center shrink-0">
+              <Send className="w-4 h-4" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-[#0f172a] truncate">{miniAppUser.fullName}</div>
+            <div className="text-[11px] font-mono text-sky-700 truncate">{miniAppUser.identifier}</div>
+          </div>
+        </div>
+        <ArrowRight className="w-4 h-4 text-sky-700 shrink-0" />
+      </button>
+    );
+  }
+
+  return (
+    <div className="min-h-[56px] rounded-xl border border-sky-200 bg-sky-50/60 px-3 py-3 flex flex-col items-center justify-center gap-2">
+      {status === 'loading' && (
+        <div className="flex items-center gap-2 text-xs font-semibold text-sky-700 py-1">
+          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+          <span className={isEn ? 'font-sans' : 'font-khmer'}>
+            {isEn ? 'Loading Telegram Login Widget...' : 'កំពុងផ្ទុកផ្ទាំងចូល Telegram...'}
+          </span>
+        </div>
+      )}
+
+      <div
+        ref={containerRef}
+        id="telegram-widget-container"
+        className={status === 'error' ? 'hidden' : 'flex items-center justify-center w-full min-h-[40px]'}
+      />
+
+      {status === 'error' && (
+        <div className="w-full space-y-2.5 text-xs text-amber-900">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <span className={isEn ? 'font-sans' : 'font-khmer'}>
+              {isEn
+                ? `Could not load the Telegram Login Widget for @${cleanBot}. Please ensure you are on the linked Netlify domain configured in BotFather.`
+                : `មិនអាចផ្ទុកផ្ទាំងចូល Telegram សម្រាប់ @${cleanBot} បានទេ។ សូមប្រាកដថាអ្នកកំពុងបើកលើដែន Netlify ដែលបានភ្ជាប់ក្នុង BotFather។`}
+            </span>
+          </div>
+          <button
+            type="button"
+            id="btn-telegram-widget-retry"
+            onClick={() => setReloadNonce((n) => n + 1)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-50 text-amber-900 font-semibold text-xs transition cursor-pointer ${
+              isEn ? 'font-sans' : 'font-khmer'
+            }`}
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>{isEn ? 'Retry' : 'ព្យាយាមម្តងទៀត'}</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
