@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Smartphone, Monitor, Share, PlusSquare, CheckCircle, X } from 'lucide-react';
 import { usePWAInstall } from '../utils/usePWAInstall';
+import { PiHomeScreenBrand } from './PiHomeScreenBrand';
 
 interface PWAInstallButtonProps {
   variant?: 'navbar' | 'banner' | 'settings' | 'compact' | 'action' | 'full' | 'header-icon';
@@ -88,6 +89,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           >
             <X className="w-4 h-4" />
           </button>
+        </div>
+
+        <div className="mb-3">
+          <PiHomeScreenBrand
+            subtitle={isEn ? 'Learn & Grow Together' : 'រៀន និងរីកចម្រើនជាមួយគ្នា'}
+            className="w-full"
+          />
         </div>
 
         <div className={`space-y-3 text-xs text-slate-600 ${isEn ? 'font-sans' : 'font-khmer'}`}>
@@ -184,6 +192,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           >
             <X className="w-4 h-4" />
           </button>
+        </div>
+
+        <div className="mb-3">
+          <PiHomeScreenBrand
+            subtitle={isEn ? 'Learn & Grow Together' : 'រៀន និងរីកចម្រើនជាមួយគ្នា'}
+            className="w-full"
+          />
         </div>
 
         <div className={`space-y-3 text-xs text-slate-600 ${isEn ? 'font-sans' : 'font-khmer'}`}>

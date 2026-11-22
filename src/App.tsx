@@ -46,6 +46,7 @@ import { PersonalQrModal } from './components/PersonalQrModal';
 import { ChangePasswordModal } from './components/ChangePasswordModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { BrandLogo } from './components/BrandLogo';
+import { setupPiHomeScreen } from './components/PiHomeScreenBrand';
 import { DeveloperContentPortal } from './components/DeveloperContentPortal';
 import { UserProfilePage } from './components/UserProfilePage';
 import { LiveClockDateBadge } from './components/LiveClockDateBadge';
@@ -140,6 +141,14 @@ export default function App() {
   useEffect(() => {
     saveUserProgress(progress);
   }, [progress]);
+
+  // Configure π Angkor English home screen icon, Apple touch icon, theme color, and dynamic manifest
+  useEffect(() => {
+    setupPiHomeScreen(
+      'π Angkor English',
+      isEn ? 'Learn & Grow Together' : 'រៀន និងរីកចម្រើនជាមួយគ្នា'
+    );
+  }, [isEn]);
 
   // Client-side initialization of persistent storage, seeds, cache and real-time sync
   useEffect(() => {

@@ -1109,6 +1109,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     setQuickAuthError('');
     setQuickFallbackNotice('');
     setExternalSignupDraft(null);
+    setPendingNotice(null);
+    setPendingProfileCard(null);
 
     if (provider === 'gmail') {
       if (isGoogleConnecting) return;
@@ -2496,6 +2498,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowExtPassword(!showExtPassword)}
+                        aria-label={
+                          isEn
+                            ? showExtPassword ? 'Hide password' : 'Show password'
+                            : showExtPassword ? 'លាក់ពាក្យសម្ងាត់' : 'បង្ហាញពាក្យសម្ងាត់'
+                        }
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748b] hover:text-[#0f172a] p-1 cursor-pointer"
                       >
                         {showExtPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -2522,6 +2529,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowExtConfirmPassword(!showExtConfirmPassword)}
+                        aria-label={
+                          isEn
+                            ? showExtConfirmPassword ? 'Hide password' : 'Show password'
+                            : showExtConfirmPassword ? 'លាក់ពាក្យសម្ងាត់' : 'បង្ហាញពាក្យសម្ងាត់'
+                        }
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748b] hover:text-[#0f172a] p-1 cursor-pointer"
                       >
                         {showExtConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -2533,14 +2545,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setExternalSignupDraft(null)}
-                      className="flex-1 min-h-[42px] py-2 rounded-xl border border-[#cbd5e1] hover:bg-slate-50 text-[#334155] text-xs font-bold transition cursor-pointer touch-manipulation"
+                      className={`flex-1 min-h-[42px] py-2 rounded-xl border border-[#cbd5e1] hover:bg-slate-50 text-[#334155] text-xs font-bold transition cursor-pointer touch-manipulation ${
+                        isEn ? 'font-sans' : 'font-khmer'
+                      }`}
                     >
                       {isEn ? 'Back' : 'ត្រឡប់'}
                     </button>
                     <button
                       type="submit"
                       id="btn-ext-set-password-submit"
-                      className="flex-2 min-h-[42px] py-2 px-4 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#4338ca] hover:from-[#1e40af] hover:to-[#3730a3] text-[#ffffff] text-xs font-bold shadow-md transition cursor-pointer touch-manipulation flex items-center justify-center gap-1.5"
+                      className={`flex-2 min-h-[42px] py-2 px-4 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#4338ca] hover:from-[#1e40af] hover:to-[#3730a3] text-[#ffffff] text-xs font-bold shadow-md transition cursor-pointer touch-manipulation flex items-center justify-center gap-1.5 ${
+                        isEn ? 'font-sans' : 'font-khmer'
+                      }`}
                     >
                       <span>{isEn ? 'Request Access' : 'ស្នើសុំចូលប្រើ'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -2555,10 +2571,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       : 'គណនីថ្មីត្រូវការការអនុម័តពីអ្នកគ្រប់គ្រងជាមុនសិន ទើបអាចចូលប្រើប្រាស់បាន។'}
                   </p>
 
-                  {/* Official Live Telegram Login Widget (@AngkoreEnglishAuth_bot) */}
+                  {/* Official Live Telegram Login Widget (AngkoreEnglishAuth_bot) */}
                   {quickAuthProvider === 'telegram' && (
                     <div className="space-y-3">
                       <TelegramLoginWidgetButton
+                        key="telegram-widget-AngkoreEnglishAuth_bot"
                         botUsername={telegramBotUsername}
                         isEn={isEn}
                         onAuth={handleTelegramWidgetAuth}

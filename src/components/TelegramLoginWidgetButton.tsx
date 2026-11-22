@@ -1,7 +1,7 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowRight, Loader2, RefreshCw, Send } from 'lucide-react';
 import {
-  DEFAULT_TELEGRAM_BOT_USERNAME,
+  TELEGRAM_BOT_USERNAME,
   TelegramNormalizedProfile,
   TelegramUserData,
   getTelegramMiniAppUser,
@@ -9,6 +9,12 @@ import {
 } from '../utils/telegramAuth';
 
 export type TelegramWidgetUser = TelegramUserData;
+
+declare global {
+  interface Window {
+    onTelegramAuth?: (user: TelegramUserData) => void;
+  }
+}
 
 interface TelegramLoginWidgetButtonProps {
   botUsername?: string;
@@ -18,7 +24,7 @@ interface TelegramLoginWidgetButtonProps {
 }
 
 export const TelegramLoginWidgetButton: React.FC<TelegramLoginWidgetButtonProps> = ({
-  botUsername = DEFAULT_TELEGRAM_BOT_USERNAME,
+  botUsername = TELEGRAM_BOT_USERNAME,
   isEn,
   onAuth,
   onWidgetError,
@@ -26,7 +32,6 @@ export const TelegramLoginWidgetButton: React.FC<TelegramLoginWidgetButtonProps>
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onAuthRef = useRef(onAuth);
   const onWidgetErrorRef = useRef(onWidgetError);
-  const uniqueId = useId().replace(/[^a-zA-Z0-9_]/g, '');
   const [miniAppUser, setMiniAppUser] = useState<TelegramNormalizedProfile | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -34,9 +39,8 @@ export const TelegramLoginWidgetButton: React.FC<TelegramLoginWidgetButtonProps>
   onAuthRef.current = onAuth;
   onWidgetErrorRef.current = onWidgetError;
 
-  const cleanBot =
-    (botUsername || DEFAULT_TELEGRAM_BOT_USERNAME).trim().replace(/^@+/, '') ||
-    DEFAULT_TELEGRAM_BOT_USERNAME;
+  const exactBotUsername =
+    (botUsername || TELEGRAM_BOT_USERNAME).trim().replace(/^@+/, '') || TELEGRAM_BOT_USERNAME;
 
   useEffect(() => {
     const tgMiniUser = getTelegramMiniAppUser();
@@ -47,39 +51,44 @@ export const TelegramLoginWidgetButton: React.FC<TelegramLoginWidgetButtonProps>
     }
 
     const container = containerRef.current;
-    if (!container || !cleanBot) {
+    if (!container) {
       setStatus('error');
       onWidgetErrorRef.current?.();
       return;
     }
 
     setStatus('loading');
-    const callbackName = `__angkorTelegramAuth_${uniqueId}`;
-    const win = window as unknown as Record<string, unknown>;
 
-    win[callbackName] = (user: TelegramUserData) => {
+    // Clear any stale/cached Telegram widget markup or orphaned iframe before creating the script tag
+    container.innerHTML = '';
+    const widgetIframeId = `telegram-login-${exactBotUsername.replace(/[^a-z0-9_]/gi, '-')}`;
+    const staleIframe = document.getElementById(widgetIframeId);
+    if (staleIframe && staleIframe.parentNode) {
+      staleIframe.parentNode.removeChild(staleIframe);
+    }
+
+    const handleTelegramAuth = (user: TelegramUserData) => {
       if (user && typeof user.id === 'number') {
         onAuthRef.current(normalizeTelegramUser(user));
       }
     };
+    window.onTelegramAuth = handleTelegramAuth;
 
-    container.innerHTML = '';
     const script = document.createElement('script');
     script.src = 'https://telegram.org/js/telegram-widget.js?22';
     script.async = true;
-    script.setAttribute('data-telegram-login', cleanBot);
+    script.setAttribute('data-telegram-login', exactBotUsername);
     script.setAttribute('data-size', 'large');
     script.setAttribute('data-radius', '12');
     script.setAttribute('data-userpic', 'true');
     script.setAttribute('data-request-access', 'write');
-    script.setAttribute('data-onauth', `${callbackName}(user)`);
+    script.setAttribute('data-onauth', 'onTelegramAuth(user)');
 
     let mounted = true;
     let pollTimer: number | null = null;
     const timeoutId = window.setTimeout(() => {
       if (!mounted) return;
-      const iframe = container.querySelector('iframe');
-      if (!iframe) {
+      if (!container.querySelector('iframe')) {
         setStatus('error');
         onWidgetErrorRef.current?.();
       }
@@ -90,8 +99,7 @@ export const TelegramLoginWidgetButton: React.FC<TelegramLoginWidgetButtonProps>
       let checks = 0;
       pollTimer = window.setInterval(() => {
         checks += 1;
-        const iframe = container.querySelector('iframe');
-        if (iframe) {
+        if (container.querySelector('iframe')) {
           if (pollTimer) window.clearInterval(pollTimer);
           window.clearTimeout(timeoutId);
           if (mounted) setStatus('ready');
@@ -119,12 +127,12 @@ export const TelegramLoginWidgetButton: React.FC<TelegramLoginWidgetButtonProps>
       mounted = false;
       window.clearTimeout(timeoutId);
       if (pollTimer) window.clearInterval(pollTimer);
-      delete win[callbackName];
-      if (container) {
-        container.innerHTML = '';
+      if (window.onTelegramAuth === handleTelegramAuth) {
+        delete window.onTelegramAuth;
       }
+      container.innerHTML = '';
     };
-  }, [cleanBot, uniqueId, reloadNonce]);
+  }, [exactBotUsername, reloadNonce]);
 
   if (miniAppUser) {
     return (
@@ -180,8 +188,8 @@ export const TelegramLoginWidgetButton: React.FC<TelegramLoginWidgetButtonProps>
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <span className={isEn ? 'font-sans' : 'font-khmer'}>
               {isEn
-                ? `Could not load the Telegram Login Widget for @${cleanBot}. Please ensure you are on the linked Netlify domain configured in BotFather.`
-                : `មិនអាចផ្ទុកផ្ទាំងចូល Telegram សម្រាប់ @${cleanBot} បានទេ។ សូមប្រាកដថាអ្នកកំពុងបើកលើដែន Netlify ដែលបានភ្ជាប់ក្នុង BotFather។`}
+                ? `Could not load the Telegram Login Widget for ${exactBotUsername}. Please ensure you are on https://phaiangkorenglish.netlify.app.`
+                : `មិនអាចផ្ទុកផ្ទាំងចូល Telegram សម្រាប់ ${exactBotUsername} បានទេ។ សូមប្រាកដថាអ្នកកំពុងបើកលើ https://phaiangkorenglish.netlify.app។`}
             </span>
           </div>
           <button

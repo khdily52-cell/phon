@@ -36,13 +36,11 @@ declare global {
   }
 }
 
-export const DEFAULT_TELEGRAM_BOT_USERNAME = 'AngkoreEnglishAuth_bot';
+export const TELEGRAM_BOT_USERNAME = 'AngkoreEnglishAuth_bot';
+export const DEFAULT_TELEGRAM_BOT_USERNAME = TELEGRAM_BOT_USERNAME;
 
 export function getConfiguredTelegramBotUsername(): string {
-  const raw =
-    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_TELEGRAM_BOT_USERNAME ||
-    DEFAULT_TELEGRAM_BOT_USERNAME;
-  return raw.trim().replace(/^@+/, '') || DEFAULT_TELEGRAM_BOT_USERNAME;
+  return TELEGRAM_BOT_USERNAME;
 }
 
 export function normalizeTelegramUser(user: TelegramUserData): TelegramNormalizedProfile {
