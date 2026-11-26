@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Award, 
   Flame, 
@@ -43,7 +43,12 @@ import {
   ADVANCED_LESSONS 
 } from '../utils/progression';
 import { isDeveloperRole } from '../utils/memberStorage';
-import { loadCertificateBranding, loadStudentSignature } from '../utils/certificateBrandingStorage';
+import {
+  CertificateBrandingConfig,
+  CERT_BRANDING_UPDATED_EVENT,
+  loadCertificateBranding,
+  loadStudentSignature,
+} from '../utils/certificateBrandingStorage';
 import { loadBrandConfig } from '../utils/brandConfig';
 
 interface AchievementsViewProps {
@@ -65,6 +70,21 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
 
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
+  const [certBranding, setCertBranding] = useState<CertificateBrandingConfig>(() =>
+    loadCertificateBranding()
+  );
+
+  useEffect(() => {
+    const syncBranding = () => {
+      setCertBranding(loadCertificateBranding());
+    };
+    window.addEventListener(CERT_BRANDING_UPDATED_EVENT, syncBranding);
+    window.addEventListener('storage', syncBranding);
+    return () => {
+      window.removeEventListener(CERT_BRANDING_UPDATED_EVENT, syncBranding);
+      window.removeEventListener('storage', syncBranding);
+    };
+  }, []);
 
   const isDeveloper = Boolean(
     progress.role === 'Developer' ||
@@ -120,8 +140,8 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
 
       const branding = loadCertificateBranding();
       const appBrand = loadBrandConfig();
-      const academyNameEn = branding.customAcademyEn || appBrand.appName || 'Angkor English Academy';
-      const effectiveLogoUrl = branding.logoUrl || (appBrand.logoType === 'image' ? appBrand.logoImageUrl : undefined);
+      const academyNameEn = branding.customAcademyEn || appBrand.appName || 'π Angkor English';
+      const effectiveLogoUrl = branding.schoolLogo || branding.logoUrl || (appBrand.logoType === 'image' ? appBrand.logoImageUrl : undefined);
       const effectiveWatermarkUrl = branding.watermarkUrl || effectiveLogoUrl;
       const studentSignatureUrl = loadStudentSignature(progress.signatureDataUrl);
       const directorName = branding.directorName || 'Dr. Chan Sophal';
@@ -679,10 +699,21 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                 <div className="px-4 py-3">
                   <div 
                     onClick={() => onOpenCertificate?.(item.id)}
-                    className="relative rounded-xl border-2 p-3 bg-gradient-to-b from-[#fffefc] via-white to-[#fbf7ee] shadow-2xs hover:shadow-sm transition-all cursor-pointer group"
+                    className="relative rounded-xl border-2 p-3 bg-gradient-to-b from-[#fffefc] via-white to-[#fbf7ee] shadow-2xs hover:shadow-sm transition-all cursor-pointer group overflow-hidden"
                     style={{ borderColor: item.themeColor + '40' }}
                     title={isEn ? 'Click to preview certificate' : 'ចុចដើម្បីមើលគំរូវិញ្ញាបនបត្រ'}
                   >
+                    {/* Centered School Watermark (10% opacity) */}
+                    {(certBranding.watermarkUrl || certBranding.schoolLogo || certBranding.logoUrl) && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                        <img
+                          src={certBranding.watermarkUrl || certBranding.schoolLogo || certBranding.logoUrl}
+                          alt="School Watermark"
+                          className="w-24 h-24 object-contain opacity-10"
+                        />
+                      </div>
+                    )}
+
                     {/* Corner Accents */}
                     <div className="absolute top-1 left-1 w-2 h-2 border-t-2 border-l-2" style={{ borderColor: item.themeColor }} />
                     <div className="absolute top-1 right-1 w-2 h-2 border-t-2 border-r-2" style={{ borderColor: item.themeColor }} />
@@ -690,7 +721,14 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                     <div className="absolute bottom-1 right-1 w-2 h-2 border-b-2 border-r-2" style={{ borderColor: item.themeColor }} />
 
                     {/* Header of Mini Cert */}
-                    <div className="text-center pb-1.5 border-b border-amber-200/50">
+                    <div className="relative z-10 text-center pb-1.5 border-b border-amber-200/50">
+                      {(certBranding.schoolLogo || certBranding.logoUrl) && (
+                        <img
+                          src={certBranding.schoolLogo || certBranding.logoUrl}
+                          alt="School Logo"
+                          className="h-5 w-auto object-contain mx-auto mb-0.5"
+                        />
+                      )}
                       <div className="text-[9px] font-bold tracking-wider text-slate-800 uppercase">
                         ANGKOR ENGLISH ACADEMY
                       </div>
@@ -700,7 +738,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                     </div>
 
                     {/* Cert Recipient & Title */}
-                    <div className="py-2 text-center space-y-0.5">
+                    <div className="relative z-10 py-2 text-center space-y-0.5">
                       <div className="text-[8px] font-semibold text-slate-400 uppercase tracking-widest">
                         CERTIFICATE OF ACHIEVEMENT
                       </div>
@@ -713,9 +751,9 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                     </div>
 
                     {/* Cert Footer with Seal and Signatures */}
-                    <div className="pt-1.5 border-t border-amber-200/50 flex items-center justify-between text-[7px] text-slate-500">
+                    <div className="relative z-10 pt-1.5 border-t border-amber-200/50 flex items-center justify-between text-[7px] text-slate-500">
                       <div className="text-left">
-                        <div className="font-serif italic text-slate-700">Dr. Chan Sophal</div>
+                        <div className="font-serif italic text-slate-700">{certBranding.directorName || 'Dr. Chan Sophal'}</div>
                         <div className="text-[6.5px] text-slate-400">Director</div>
                       </div>
 

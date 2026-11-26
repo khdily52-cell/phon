@@ -395,6 +395,7 @@ export interface UserProgress {
   themeColor: ThemeColorId;
   themeBrightness: ThemeBrightness;
   backgroundTheme: BackgroundTheme;
+  headerOpacity?: number;
   khmerFontSize: KhmerFontSize;
   appLanguage?: 'km' | 'kh' | 'en';
   certificateId?: string;

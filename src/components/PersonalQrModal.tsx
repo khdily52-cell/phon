@@ -15,12 +15,14 @@ import {
   Printer
 } from 'lucide-react';
 import { AngkorLogo } from './AngkorLogo';
+import { PI_BRAND } from './PiHomeScreenBrand';
 import { UserProgress } from '../types';
 import { generateQrPayload, generateQrCodeDataUrl } from '../utils/qrAuth';
 import { getDisplayUserId, loadSavedAccounts } from '../utils/storage';
 import { getStoredUserAvatar } from '../utils/avatarUtils';
 import { generateQrPassSvg, renderSvgToCanvas, downloadCanvasAsPng, urlToDataUrl } from '../utils/svgPngRenderer';
 import { BackgroundPatternOverlay } from './BackgroundPatternOverlay';
+import { DefaultSilhouetteAvatar } from './DefaultSilhouetteAvatar';
 
 interface PersonalQrModalProps {
   isOpen: boolean;
@@ -49,13 +51,14 @@ export const PersonalQrModal: React.FC<PersonalQrModalProps> = ({
   const displayId = getDisplayUserId(progress.userIdentifier || progress.email || progress.phoneNumber);
   const isEn = progress.appLanguage === 'en';
 
-  // Retrieve real user avatar
-  const userAvatar = 
-    progress.avatarUrl || 
-    (progress as any).avatar || 
-    (progress as any).photoURL || 
-    getStoredUserAvatar(progress.userIdentifier, progress.userName) || 
-    'https://api.dicebear.com/7.x/adventurer/svg?seed=Dara&backgroundColor=c0aede';
+  // Retrieve real user avatar (blank when no custom photo uploaded)
+  const rawAvatar =
+    progress.avatarUrl ||
+    (progress as any).avatar ||
+    (progress as any).photoURL ||
+    getStoredUserAvatar(progress.userIdentifier, progress.userName) ||
+    '';
+  const userAvatar = rawAvatar && !rawAvatar.includes('api.dicebear.com') ? rawAvatar : '';
 
   // Retrieve user password from saved accounts (masked display only)
   const savedAccounts = loadSavedAccounts();
@@ -118,8 +121,8 @@ export const PersonalQrModal: React.FC<PersonalQrModalProps> = ({
         try {
           await navigator.share({
             files: [file],
-            title: 'Angkor English Pass',
-            text: 'Angkor English Academy Digital Student ID Pass',
+            title: `${PI_BRAND.name} Pass`,
+            text: `${PI_BRAND.name} Digital Student ID Pass`,
           });
           return;
         } catch (shareErr: any) {
@@ -306,17 +309,17 @@ export const PersonalQrModal: React.FC<PersonalQrModalProps> = ({
       ctx.textBaseline = 'middle';
       ctx.fillText('π', sqX + sqSize / 2, sqY + sqSize / 2 + 1);
 
-      // Text "Angkor English"
+      // Text "π Angkor English"
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#0f172a';
       ctx.font = '900 20px sans-serif';
-      ctx.fillText('Angkor English', pillX + 70, pillY + 31);
+      ctx.fillText(PI_BRAND.name, pillX + 70, pillY + 31);
 
-      // Subtitle "Learn & Grow Together *"
+      // Subtitle "Learn & Grow Together"
       ctx.fillStyle = '#64748b';
       ctx.font = '600 13px sans-serif';
-      ctx.fillText('Learn & Grow Together *', pillX + 71, pillY + 50);
+      ctx.fillText(PI_BRAND.taglineEn, pillX + 71, pillY + 50);
 
       // Subtle glowing yellow dot & "OFFICIAL DIGITAL ID BADGE"
       const subBadgeY = headerY + 128;
@@ -503,7 +506,7 @@ export const PersonalQrModal: React.FC<PersonalQrModalProps> = ({
         // Footer note
         ctx.fillStyle = '#64748b';
         ctx.font = '13px sans-serif';
-        ctx.fillText('Angkor English Academy - Official Digital Student Badge', width / 2, 905);
+        ctx.fillText(`${PI_BRAND.name} - Official Digital Student Badge`, width / 2, 905);
 
         // Convert canvas to Blob (Fix for iOS Safari base64/data URL block)
         canvas.toBlob(async (blob) => {
@@ -540,10 +543,12 @@ export const PersonalQrModal: React.FC<PersonalQrModalProps> = ({
 
       // Convert user profile avatar to base64 Data URL so SVG canvas rasterization never fails or taints
       let embeddedAvatar = '';
-      try {
-        embeddedAvatar = await urlToDataUrl(userAvatar);
-      } catch (err) {
-        console.warn('Avatar conversion fallback:', err);
+      if (userAvatar) {
+        try {
+          embeddedAvatar = await urlToDataUrl(userAvatar);
+        } catch (err) {
+          console.warn('Avatar conversion fallback:', err);
+        }
       }
 
       // 2. Generate clean, fixed-dimension pure SVG template (500px x 680px)
@@ -629,7 +634,7 @@ export const PersonalQrModal: React.FC<PersonalQrModalProps> = ({
                 {badgeTitleText}
               </h3>
               <p className="text-[10px] text-slate-500 dark:text-slate-400 font-battambang">
-                Angkor English Academy
+                {PI_BRAND.name}
               </p>
             </div>
           </div>
@@ -708,16 +713,20 @@ export const PersonalQrModal: React.FC<PersonalQrModalProps> = ({
                 {/* Profile Avatar and Name */}
                 <div className="flex items-center justify-center gap-2.5 w-full max-w-full">
                   <div 
-                    className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden border-2 shadow-xs bg-slate-50 shrink-0"
+                    className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden border-2 shadow-xs bg-slate-100 shrink-0"
                     style={{ borderColor: 'var(--primary)' }}
                   >
-                    <img 
-                      src={userAvatar} 
-                      alt={progress.userName || 'Student Learner'} 
-                      className="w-full h-full object-cover"
-                      crossOrigin="anonymous"
-                      referrerPolicy="no-referrer"
-                    />
+                    {userAvatar ? (
+                      <img 
+                        src={userAvatar} 
+                        alt={progress.userName || 'Student Learner'} 
+                        className="w-full h-full object-cover"
+                        crossOrigin="anonymous"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <DefaultSilhouetteAvatar />
+                    )}
                   </div>
                   <div className="text-left min-w-0 max-w-[200px] sm:max-w-[230px]">
                     <h2 className="text-sm font-black text-slate-900 dark:text-white tracking-tight leading-snug truncate">
@@ -1179,7 +1188,7 @@ export const PersonalQrModal: React.FC<PersonalQrModalProps> = ({
             width: '100%'
           }}
         >
-          {isEn ? 'Angkor English Academy • Official Digital Student Badge' : 'Angkor English Academy • Official Digital Student ID'}
+          {isEn ? `${PI_BRAND.name} • Official Digital Student Badge` : `${PI_BRAND.name} • Official Digital Student ID`}
         </div>
       </div>
     </div>

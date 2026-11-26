@@ -838,17 +838,17 @@ export const LessonView: React.FC<LessonViewProps> = ({
       )}
       
       {/* Spacious Non-cramped Header: Search Bar & Total Completed Lessons Statistics */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs space-y-3.5 font-khmer">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 p-4 sm:p-5 shadow-2xs space-y-3.5 font-khmer">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-2xl shrink-0 shadow-2xs">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-700/60 flex items-center justify-center text-2xl shrink-0 shadow-2xs">
               📚
             </div>
             <div>
-              <h1 className="text-base sm:text-lg font-bold text-slate-900">
+              <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
                 {t.appTitle}
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {t.appSubtitle}
               </p>
             </div>
@@ -856,24 +856,24 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
           {/* Clean Non-cramped Completed Lessons Statistics */}
           <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 shadow-2xs">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700/60 flex items-center gap-2 shadow-2xs">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <div className="text-xs">
-                <span className="text-slate-500 font-normal">{t.completedLessonsCount}: </span>
-                <span className="font-extrabold text-emerald-800 font-mono">
+                <span className="text-slate-500 dark:text-slate-300 font-normal">{t.completedLessonsCount}: </span>
+                <span className="font-extrabold text-emerald-800 dark:text-emerald-300 font-mono tabular-nums">
                   {progress.completedLessonIds.length} / {LESSONS.length}
                 </span>
-                <span className="ml-1 text-[11px] font-bold text-emerald-700">
+                <span className="ml-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                   ({Math.round((progress.completedLessonIds.length / LESSONS.length) * 100)}%)
                 </span>
               </div>
             </div>
 
-            <div className="px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center gap-2 shadow-2xs">
-              <Zap className="w-4 h-4 text-amber-500 shrink-0" />
+            <div className="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-700/60 flex items-center gap-2 shadow-2xs">
+              <Zap className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
               <div className="text-xs">
-                <span className="text-slate-500 font-normal">{isEn ? 'Points' : 'ពិន្ទុសរុប'}: </span>
-                <span className="font-extrabold text-indigo-900 font-mono">{progress.xp || progress.totalPoints || 0} XP</span>
+                <span className="text-slate-500 dark:text-slate-300 font-normal">{isEn ? 'Points' : 'ពិន្ទុសរុប'}: </span>
+                <span className="font-extrabold text-indigo-900 dark:text-indigo-200 font-mono tabular-nums">{progress.xp || progress.totalPoints || 0} XP</span>
               </div>
             </div>
           </div>
@@ -1017,21 +1017,21 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
       {/* Graduation Certificate Notice - Hidden completely until at least one level reaches 100% */}
       {hasLevelCompleted100 && (
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-amber-50/80 to-emerald-50/60 border border-amber-300 sm:flex sm:items-center sm:justify-between gap-4 shadow-2xs font-khmer">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-amber-50/80 to-emerald-50/60 dark:from-slate-900 dark:via-indigo-950/80 dark:to-slate-900 border border-amber-300 dark:border-amber-500/40 sm:flex sm:items-center sm:justify-between gap-4 shadow-2xs font-khmer">
           <div className="flex items-center gap-3 mb-2.5 sm:mb-0">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0 shadow-2xs text-xl">
+            <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-600/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 shadow-2xs text-xl">
               🎓
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+                <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">
                   {t.certBannerTitle}
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-900 border border-amber-300 font-mono">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-600/50 font-mono">
                   100% Certificate
                 </span>
               </div>
-              <p className="text-[11px] text-slate-600 mt-0.5">
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
                 {t.certBannerDesc}
               </p>
             </div>

@@ -12,10 +12,16 @@ import {
   Type,
   RotateCcw,
   Plus,
-  Layers
+  Layers,
+  Eye
 } from 'lucide-react';
 import { UserProgress, ThemeColorId, ThemeBrightness, KhmerFontSize, KhmerFontId } from '../types';
-import { ORDERED_THEME_COLORS, applyThemeGlobally } from '../utils/themeEngine';
+import {
+  ORDERED_THEME_COLORS,
+  applyThemeGlobally,
+  applyHeaderOpacityGlobally,
+  clampHeaderOpacity,
+} from '../utils/themeEngine';
 import { BACKGROUND_PATTERNS, useBackgroundPattern } from '../utils/backgroundPattern';
 import { PatternPreviewSwatch } from './BackgroundPatternOverlay';
 
@@ -69,6 +75,7 @@ export const ThemeAndFontSettingsModal: React.FC<ThemeAndFontSettingsModalProps>
   const isEn = progress.appLanguage === 'en';
   const activeColor = progress.themeColor || 'purple';
   const activeBrightness = progress.themeBrightness || 'light';
+  const headerOpacity = clampHeaderOpacity(progress.headerOpacity);
   const { pattern: activePattern, setPattern } = useBackgroundPattern();
   const [showTypographyOptions, setShowTypographyOptions] = useState<boolean>(false);
   const colorInputRef = useRef<HTMLInputElement>(null);
@@ -90,6 +97,11 @@ export const ThemeAndFontSettingsModal: React.FC<ThemeAndFontSettingsModalProps>
     applyThemeGlobally(activeColor, brightness);
   };
 
+  const handleHeaderOpacityChange = (nextVal: number) => {
+    const safeOpacity = applyHeaderOpacityGlobally(nextVal);
+    onUpdateSettings({ headerOpacity: safeOpacity });
+  };
+
   const handleSelectColor = (colorId: ThemeColorId) => {
     onUpdateSettings({ themeColor: colorId });
     applyThemeGlobally(colorId, activeBrightness);
@@ -104,9 +116,11 @@ export const ThemeAndFontSettingsModal: React.FC<ThemeAndFontSettingsModalProps>
     onUpdateSettings({ 
       themeColor: 'default', 
       themeBrightness: 'light', 
-      backgroundTheme: 'light' 
+      backgroundTheme: 'light',
+      headerOpacity: 100,
     });
     applyThemeGlobally('default', 'light');
+    applyHeaderOpacityGlobally(100);
     setPattern('minimal');
   };
 
@@ -337,6 +351,54 @@ export const ThemeAndFontSettingsModal: React.FC<ThemeAndFontSettingsModalProps>
                   </div>
                 )}
               </button>
+            </div>
+          </div>
+
+          {/* 2b. Header Clarity / Opacity Slider (0% - 100%) */}
+          <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/70 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="slider-header-opacity"
+                className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 font-battambang"
+              >
+                <Eye className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <span>{isEn ? 'Header Clarity (Opacity)' : 'កម្រិតថ្លានៃរបារខាងលើ (Opacity)'}</span>
+              </label>
+              <span
+                id="header-opacity-value"
+                className="text-xs font-mono font-bold tabular-nums px-2 py-0.5 rounded-lg bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-700/60"
+              >
+                {headerOpacity}%
+              </span>
+            </div>
+
+            <input
+              id="slider-header-opacity"
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={headerOpacity}
+              onChange={(e) => handleHeaderOpacityChange(Number(e.target.value))}
+              aria-label={isEn ? 'Header clarity opacity percentage' : 'កម្រិតថ្លានៃរបារខាងលើ'}
+              className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 accent-indigo-600 dark:accent-indigo-400 cursor-pointer"
+            />
+
+            <div className="flex items-center justify-between gap-1.5">
+              {[0, 25, 50, 75, 100].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => handleHeaderOpacityChange(pct)}
+                  className={`flex-1 py-1 rounded-lg text-[10px] font-mono font-semibold tabular-nums border transition cursor-pointer ${
+                    headerOpacity === pct
+                      ? 'bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-500 dark:border-indigo-400'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                  }`}
+                >
+                  {pct}%
+                </button>
+              ))}
             </div>
           </div>
 

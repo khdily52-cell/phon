@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { PI_BRAND } from './PiHomeScreenBrand';
 
 interface AngkorLogoProps {
   className?: string;
@@ -14,8 +15,8 @@ export const AngkorLogo: React.FC<AngkorLogoProps> = ({
   width,
   height,
   id = 'angkor-english-header-logo',
-  titleEn = 'Angkor English',
-  subtitleEn = 'Learn & Grow Together *',
+  titleEn = PI_BRAND.badgeTitle,
+  subtitleEn = PI_BRAND.badgeSubtitle,
 }) => {
   const instanceId = useId().replace(/:/g, '_');
   const rainbowRingId = `rainbowRing_${instanceId}`;

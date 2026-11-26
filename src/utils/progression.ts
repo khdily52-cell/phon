@@ -20,57 +20,63 @@ export const INTERMEDIATE_LESSONS = LESSONS.filter((l) => l.level === 'intermedi
 export const ADVANCED_LESSONS = LESSONS.filter((l) => l.level === 'advanced');
 
 // Check if all lessons of beginner are completed
-export function areBeginnerLessonsDone(completedLessonIds: string[]): boolean {
-  return BEGINNER_LESSONS.every((l) => completedLessonIds.includes(l.id));
+export function areBeginnerLessonsDone(completedLessonIds: string[] = []): boolean {
+  const safeIds = Array.isArray(completedLessonIds) ? completedLessonIds : [];
+  return BEGINNER_LESSONS.every((l) => safeIds.includes(l.id));
 }
 
 // Check if beginner quiz is passed (at least one beginner quiz in quizHistory with >= 20 questions and score >= 80%)
-export function isBeginnerQuizPassed(progress: UserProgress): boolean {
-  return progress.quizHistory.some((q) => q.level === 'beginner' && (q.total >= 20 ? q.score / q.total >= 0.8 : q.score / q.total >= 0.8));
+export function isBeginnerQuizPassed(progress?: Partial<UserProgress> | null): boolean {
+  const history = Array.isArray(progress?.quizHistory) ? progress.quizHistory : [];
+  return history.some((q) => q && q.level === 'beginner' && q.total > 0 && q.score / q.total >= 0.8);
 }
 
 // Beginner level is fully completed if all its lessons are done and beginner quiz is passed
-export function isBeginnerLevelFullyCompleted(progress: UserProgress): boolean {
-  return areBeginnerLessonsDone(progress.completedLessonIds) && isBeginnerQuizPassed(progress);
+export function isBeginnerLevelFullyCompleted(progress?: Partial<UserProgress> | null): boolean {
+  return areBeginnerLessonsDone(progress?.completedLessonIds) && isBeginnerQuizPassed(progress);
 }
 
 // Check if all intermediate lessons are completed
-export function areIntermediateLessonsDone(completedLessonIds: string[]): boolean {
-  return INTERMEDIATE_LESSONS.every((l) => completedLessonIds.includes(l.id));
+export function areIntermediateLessonsDone(completedLessonIds: string[] = []): boolean {
+  const safeIds = Array.isArray(completedLessonIds) ? completedLessonIds : [];
+  return INTERMEDIATE_LESSONS.every((l) => safeIds.includes(l.id));
 }
 
 // Check if intermediate quiz is passed (at least one intermediate quiz in quizHistory with >= 20 questions and score >= 80%)
-export function isIntermediateQuizPassed(progress: UserProgress): boolean {
-  return progress.quizHistory.some((q) => q.level === 'intermediate' && (q.total >= 20 ? q.score / q.total >= 0.8 : q.score / q.total >= 0.8));
+export function isIntermediateQuizPassed(progress?: Partial<UserProgress> | null): boolean {
+  const history = Array.isArray(progress?.quizHistory) ? progress.quizHistory : [];
+  return history.some((q) => q && q.level === 'intermediate' && q.total > 0 && q.score / q.total >= 0.8);
 }
 
 // Intermediate level is fully completed if all its lessons are done and quiz is passed
-export function isIntermediateLevelFullyCompleted(progress: UserProgress): boolean {
-  return areIntermediateLessonsDone(progress.completedLessonIds) && isIntermediateQuizPassed(progress);
+export function isIntermediateLevelFullyCompleted(progress?: Partial<UserProgress> | null): boolean {
+  return areIntermediateLessonsDone(progress?.completedLessonIds) && isIntermediateQuizPassed(progress);
 }
 
 // Check if all advanced lessons are completed
-export function areAdvancedLessonsDone(completedLessonIds: string[]): boolean {
-  return ADVANCED_LESSONS.every((l) => completedLessonIds.includes(l.id));
+export function areAdvancedLessonsDone(completedLessonIds: string[] = []): boolean {
+  const safeIds = Array.isArray(completedLessonIds) ? completedLessonIds : [];
+  return ADVANCED_LESSONS.every((l) => safeIds.includes(l.id));
 }
 
 // Check if advanced quiz is passed (at least one advanced quiz in quizHistory with >= 20 questions and score >= 80%)
-export function isAdvancedQuizPassed(progress: UserProgress): boolean {
-  return progress.quizHistory.some((q) => q.level === 'advanced' && (q.total >= 20 ? q.score / q.total >= 0.8 : q.score / q.total >= 0.8));
+export function isAdvancedQuizPassed(progress?: Partial<UserProgress> | null): boolean {
+  const history = Array.isArray(progress?.quizHistory) ? progress.quizHistory : [];
+  return history.some((q) => q && q.level === 'advanced' && q.total > 0 && q.score / q.total >= 0.8);
 }
 
 // Advanced level is fully completed
-export function isAdvancedLevelFullyCompleted(progress: UserProgress): boolean {
-  return areAdvancedLessonsDone(progress.completedLessonIds) && isAdvancedQuizPassed(progress);
+export function isAdvancedLevelFullyCompleted(progress?: Partial<UserProgress> | null): boolean {
+  return areAdvancedLessonsDone(progress?.completedLessonIds) && isAdvancedQuizPassed(progress);
 }
 
 // Sequential level accessibility:
 // - Developer Mode: Unlocks ALL levels automatically without restriction
 // - Placement Test: Unlocks levels according to placement test assignment
 // - Sequential progression: Level 2 unlocked when Level 1 complete; Level 3 unlocked when Level 2 complete
-export function isLevelUnlocked(level: DifficultyLevel, progress: UserProgress): boolean {
-  const currentRole = progress.activeViewRole || progress.role || 'Student';
-  const canBypassLock = ['admin', 'teacher', 'developer', 'creator'].includes(currentRole?.toLowerCase());
+export function isLevelUnlocked(level: DifficultyLevel, progress?: Partial<UserProgress> | null): boolean {
+  const currentRole = progress?.activeViewRole || progress?.role || 'Student';
+  const canBypassLock = ['admin', 'teacher', 'developer', 'creator'].includes(String(currentRole).toLowerCase());
 
   // 1. Privileged Roles: NEVER lock any level, lesson, or quiz (unrestricted testing & management)
   if (canBypassLock) {
@@ -81,14 +87,14 @@ export function isLevelUnlocked(level: DifficultyLevel, progress: UserProgress):
   if (level === 'beginner') return true;
   if (level === 'intermediate') {
     return (
-      progress.placementAssignedLevel === 'intermediate' ||
-      progress.placementAssignedLevel === 'advanced' ||
+      progress?.placementAssignedLevel === 'intermediate' ||
+      progress?.placementAssignedLevel === 'advanced' ||
       isBeginnerLevelFullyCompleted(progress)
     );
   }
   if (level === 'advanced') {
     return (
-      progress.placementAssignedLevel === 'advanced' ||
+      progress?.placementAssignedLevel === 'advanced' ||
       (isBeginnerLevelFullyCompleted(progress) && isIntermediateLevelFullyCompleted(progress))
     );
   }
@@ -96,9 +102,9 @@ export function isLevelUnlocked(level: DifficultyLevel, progress: UserProgress):
 }
 
 // Compute unlocked levels array dynamically based on progress
-export function getUnlockedLevelsList(progress: UserProgress): DifficultyLevel[] {
-  const currentRole = progress.activeViewRole || progress.role || 'Student';
-  const canBypassLock = ['admin', 'teacher', 'developer', 'creator'].includes(currentRole?.toLowerCase());
+export function getUnlockedLevelsList(progress?: Partial<UserProgress> | null): DifficultyLevel[] {
+  const currentRole = progress?.activeViewRole || progress?.role || 'Student';
+  const canBypassLock = ['admin', 'teacher', 'developer', 'creator'].includes(String(currentRole).toLowerCase());
 
   if (canBypassLock) {
     return ['beginner', 'intermediate', 'advanced'];
@@ -106,14 +112,14 @@ export function getUnlockedLevelsList(progress: UserProgress): DifficultyLevel[]
 
   const list: DifficultyLevel[] = ['beginner'];
   if (
-    progress.placementAssignedLevel === 'intermediate' ||
-    progress.placementAssignedLevel === 'advanced' ||
+    progress?.placementAssignedLevel === 'intermediate' ||
+    progress?.placementAssignedLevel === 'advanced' ||
     isBeginnerLevelFullyCompleted(progress)
   ) {
     list.push('intermediate');
   }
   if (
-    progress.placementAssignedLevel === 'advanced' ||
+    progress?.placementAssignedLevel === 'advanced' ||
     (isBeginnerLevelFullyCompleted(progress) && isIntermediateLevelFullyCompleted(progress))
   ) {
     list.push('advanced');
@@ -122,7 +128,7 @@ export function getUnlockedLevelsList(progress: UserProgress): DifficultyLevel[]
 }
 
 // Has user successfully finished all 3 levels?
-export function areAllLevelsCompleted(progress: UserProgress): boolean {
+export function areAllLevelsCompleted(progress?: Partial<UserProgress> | null): boolean {
   return isBeginnerLevelFullyCompleted(progress) &&
          isIntermediateLevelFullyCompleted(progress) &&
          isAdvancedLevelFullyCompleted(progress);
@@ -143,8 +149,9 @@ export interface GradeResult {
   badgeText: string;
 }
 
-export function calculateOverallGrade(progress: UserProgress): GradeResult {
-  if (!progress.quizHistory || progress.quizHistory.length === 0) {
+export function calculateOverallGrade(progress?: Partial<UserProgress> | null): GradeResult {
+  const history = Array.isArray(progress?.quizHistory) ? progress.quizHistory : [];
+  if (history.length === 0) {
     return {
       grade: 'D',
       letter: 'D',
@@ -160,8 +167,8 @@ export function calculateOverallGrade(progress: UserProgress): GradeResult {
     };
   }
 
-  const totalScore = progress.quizHistory.reduce((acc, q) => acc + q.score, 0);
-  const totalQuestions = progress.quizHistory.reduce((acc, q) => acc + q.total, 0);
+  const totalScore = history.reduce((acc, q) => acc + (Number(q?.score) || 0), 0);
+  const totalQuestions = history.reduce((acc, q) => acc + (Number(q?.total) || 0), 0);
   const averageScorePercent = totalQuestions > 0 ? Math.round((totalScore / totalQuestions) * 100) : 0;
 
   if (averageScorePercent >= 90) {
@@ -173,7 +180,7 @@ export function calculateOverallGrade(progress: UserProgress): GradeResult {
       distinctionEn: 'Graduated with Highest Academic Honors & Excellence',
       distinctionKh: 'បញ្ចប់ការសិក្សាដោយទទួលបានកិត្តិយស និងនិទ្ទេសល្អប្រសើរខ្ពស់បំផុត',
       averageScorePercent,
-      totalQuizzesTaken: progress.quizHistory.length,
+      totalQuizzesTaken: history.length,
       badgeBg: 'bg-amber-50',
       badgeBorder: 'border-amber-400',
       badgeText: 'text-amber-800',
@@ -187,7 +194,7 @@ export function calculateOverallGrade(progress: UserProgress): GradeResult {
       distinctionEn: 'Graduated with Distinction & High Competency',
       distinctionKh: 'បញ្ចប់ការសិក្សាដោយទទួលបាននិទ្ទេសល្អណាស់ និងសមត្ថភាពខ្ពស់',
       averageScorePercent,
-      totalQuizzesTaken: progress.quizHistory.length,
+      totalQuizzesTaken: history.length,
       badgeBg: 'bg-emerald-50',
       badgeBorder: 'border-emerald-400',
       badgeText: 'text-emerald-800',
@@ -201,7 +208,7 @@ export function calculateOverallGrade(progress: UserProgress): GradeResult {
       distinctionEn: 'Graduated with Commendable Merit',
       distinctionKh: 'បញ្ចប់ការសិក្សាដោយទទួលបាននិទ្ទេសល្អគួរឱ្យកោតសរសើរ',
       averageScorePercent,
-      totalQuizzesTaken: progress.quizHistory.length,
+      totalQuizzesTaken: history.length,
       badgeBg: 'bg-blue-50',
       badgeBorder: 'border-blue-400',
       badgeText: 'text-blue-800',
@@ -215,7 +222,7 @@ export function calculateOverallGrade(progress: UserProgress): GradeResult {
       distinctionEn: 'Graduated with Passing Competence',
       distinctionKh: 'បញ្ចប់ការសិក្សាដោយទទួលបានលទ្ធផលជាប់ជាស្ថាពរ',
       averageScorePercent,
-      totalQuizzesTaken: progress.quizHistory.length,
+      totalQuizzesTaken: history.length,
       badgeBg: 'bg-stone-100',
       badgeBorder: 'border-stone-300',
       badgeText: 'text-stone-800',

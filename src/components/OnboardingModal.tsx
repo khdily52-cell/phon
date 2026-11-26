@@ -42,13 +42,14 @@ import {
   UserGender,
   TwoFactorMethod 
 } from '../types';
-import { AngkorLogo } from './AngkorLogo';
+import { PI_BRAND, PiHomeScreenBrand } from './PiHomeScreenBrand';
 import { saveAccount, findAccountByCredentials, setActiveUserIdentifier, resetAccountPasswordWithDob, loadAccountProgress, getAccountApprovalStatus } from '../utils/storage';
 import { registerUserAsMember, isMasterAdmin, isDeveloperIdentifier } from '../utils/memberStorage';
-import { getStoredUserAvatar, saveAndSyncAvatar } from '../utils/avatarUtils';
+import { getStoredUserAvatar, saveAndSyncAvatar, sanitizeUserAvatarUrl } from '../utils/avatarUtils';
 import { QrLoginScanner } from './QrLoginScanner';
 import { TwoFactorVerifyModal } from './TwoFactorVerifyModal';
 import { BackgroundPatternOverlay } from './BackgroundPatternOverlay';
+import { DefaultSilhouetteAvatar } from './DefaultSilhouetteAvatar';
 import { TelegramLoginWidgetButton } from './TelegramLoginWidgetButton';
 import { preloadGoogleIdentityScript, signInWithGoogleAccount, sanitizeSafeAvatarUrl } from '../utils/googleAuth';
 import {
@@ -257,6 +258,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   );
   const [regPassword, setRegPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
+  const [regRole, setRegRole] = useState<'student' | 'teacher'>('student');
   const [gender, setGender] = useState<UserGender>(currentProgress.gender || 'unspecified');
   const [country, setCountry] = useState<string>(currentProgress.country || 'កម្ពុជា (Cambodia)');
   const [province, setProvince] = useState<string>(currentProgress.province || 'រាជធានីភ្នំពេញ (Phnom Penh)');
@@ -276,11 +278,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   const [toastAlert, setToastAlert] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string>(() => {
-    return (
-      currentProgress.avatarUrl ||
-      getStoredUserAvatar(currentProgress.userIdentifier, currentProgress.userName) ||
-      'https://api.dicebear.com/7.x/adventurer/svg?seed=Dara&backgroundColor=c0aede'
-    );
+    try {
+      return sanitizeUserAvatarUrl(
+        currentProgress.avatarUrl ||
+        getStoredUserAvatar(currentProgress.userIdentifier, currentProgress.userName)
+      );
+    } catch {
+      return sanitizeUserAvatarUrl(currentProgress.avatarUrl);
+    }
   });
   const [goal, setGoal] = useState<LearningGoal>(currentProgress.learningGoal || 'conversation');
   const [level] = useState<DifficultyLevel>(currentProgress.currentLevel || 'beginner');
@@ -321,7 +326,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const telegramBotUsername = getConfiguredTelegramBotUsername();
 
   React.useEffect(() => {
-    preloadGoogleIdentityScript().catch(() => {});
+    try {
+      preloadGoogleIdentityScript().catch(() => {});
+    } catch {
+      // ignore GIS preload errors
+    }
   }, []);
 
   const getPendingApprovalMsg = () =>
@@ -591,7 +600,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     const qrToken = `qr_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
 
     const isMaster = isMasterAdmin(cleanContact, cleanName);
-    const assignedRole: UserRole = isMaster ? 'Admin' : 'Student';
+    const selectedAccountRole: UserRole = regRole === 'teacher' ? 'Teacher' : 'Student';
+    const assignedRole: UserRole = isMaster ? 'Admin' : selectedAccountRole;
     const shouldRequireApproval = !isEditing && !isMaster;
     const approvalStatus = shouldRequireApproval ? 'pending' : 'approved';
 
@@ -628,6 +638,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       phoneNumber: userPhone || undefined,
       passcode: regPassword,
       role: assignedRole,
+      status: approvalStatus,
       approvalStatus,
       signupMethod: 'Form',
       gender,
@@ -747,10 +758,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     const isElevated = normRole === 'teacher' || normRole === 'admin' || normRole === 'developer';
     const is2FA = Boolean(existingAccount.isTwoFactorEnabled || savedProg.isTwoFactorEnabled);
 
-    const persistentAvatar = 
+    const persistentAvatar = sanitizeUserAvatarUrl(
       existingAccount.avatarUrl || 
       getStoredUserAvatar(cleanId, existingAccount.userName) || 
-      avatarUrl;
+      avatarUrl
+    );
 
     if (persistentAvatar) {
       saveAndSyncAvatar(persistentAvatar, cleanId, existingAccount.userName);
@@ -827,10 +839,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     const isElevated = normRole === 'teacher' || normRole === 'admin' || normRole === 'developer';
     const is2FA = Boolean(account.isTwoFactorEnabled || savedProg.isTwoFactorEnabled);
 
-    const persistentAvatar = 
+    const persistentAvatar = sanitizeUserAvatarUrl(
       account.avatarUrl || 
       getStoredUserAvatar(cleanId, account.userName) || 
-      avatarUrl;
+      avatarUrl
+    );
 
     if (persistentAvatar) {
       saveAndSyncAvatar(persistentAvatar, cleanId, account.userName);
@@ -947,13 +960,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       const cleanId = existingAccount.userIdentifier.trim().toLowerCase();
       setActiveUserIdentifier(cleanId);
       const savedProg = loadAccountProgress(cleanId);
-      const hasDefaultOnly = !existingAccount.avatarUrl || existingAccount.avatarUrl.includes('dicebear');
-      const persistentAvatar =
-        (hasDefaultOnly && safeFetchedAvatar) ||
-        existingAccount.avatarUrl ||
+      const cleanExistingAvatar = sanitizeUserAvatarUrl(existingAccount.avatarUrl);
+      const persistentAvatar = sanitizeUserAvatarUrl(
+        cleanExistingAvatar ||
         safeFetchedAvatar ||
         getStoredUserAvatar(cleanId, existingAccount.userName) ||
-        avatarUrl;
+        avatarUrl
+      );
 
       if (persistentAvatar) {
         saveAndSyncAvatar(persistentAvatar, cleanId, existingAccount.userName);
@@ -1060,7 +1073,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       email: provider === 'gmail' ? normalizedContact : undefined,
       phoneNumber: provider === 'telegram' ? normalizedContact : undefined,
       passcode: cleanPass,
-      role: 'Student',
+      role: tabMode === 'register' && regRole === 'teacher' ? 'Teacher' : 'Student',
       status: 'pending',
       approvalStatus: 'pending',
       signupMethod,
@@ -1151,15 +1164,19 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     }
 
     // Telegram Mini App: auto-read real user from window.Telegram.WebApp.initDataUnsafe.user
-    const miniAppUser = getTelegramMiniAppUser();
-    if (miniAppUser) {
-      finalizeExternalAuth({
-        provider: 'telegram',
-        fullName: miniAppUser.fullName,
-        identifier: miniAppUser.identifier,
-        fetchedAvatarUrl: miniAppUser.avatarUrl,
-      });
-      return;
+    try {
+      const miniAppUser = getTelegramMiniAppUser();
+      if (miniAppUser) {
+        finalizeExternalAuth({
+          provider: 'telegram',
+          fullName: miniAppUser.fullName,
+          identifier: miniAppUser.identifier,
+          fetchedAvatarUrl: miniAppUser.avatarUrl,
+        });
+        return;
+      }
+    } catch {
+      // ignore Telegram Mini App read errors and fall back to web widget
     }
 
     // Telegram Web flow: open modal with empty state containing only the live Telegram Login Widget
@@ -1272,6 +1289,56 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         </div>
       </div>
 
+      {/* Role Selector (Create Account only) */}
+      {!isEditing && (
+        <div className="space-y-1">
+          <label className={`block text-xs font-bold ${compactSplitMode ? 'text-[#1e293b]' : 'text-slate-800'} ${isEn ? 'font-sans' : 'font-khmer'}`}>
+            {isEn ? 'Role' : 'តួនាទី'} <span className="text-rose-500">*</span>
+          </label>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={isEn ? 'Role' : 'តួនាទី'}>
+            <button
+              type="button"
+              id="btn-register-role-student"
+              role="radio"
+              aria-checked={regRole === 'student'}
+              onClick={() => setRegRole('student')}
+              className={`py-2 px-3 rounded-xl border transition-all flex items-center justify-center gap-2 cursor-pointer text-center ${
+                regRole === 'student'
+                  ? 'border-indigo-600 bg-indigo-50 text-indigo-950 font-bold ring-2 ring-indigo-500/20'
+                  : compactSplitMode
+                  ? 'border-[#e2e8f0] bg-[#ffffff] hover:bg-[#f8fafc] text-[#334155]'
+                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+              }`}
+            >
+              <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
+              <span className={`text-xs font-bold ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                {isEn ? 'Student' : 'សិស្ស'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-register-role-teacher"
+              role="radio"
+              aria-checked={regRole === 'teacher'}
+              onClick={() => setRegRole('teacher')}
+              className={`py-2 px-3 rounded-xl border transition-all flex items-center justify-center gap-2 cursor-pointer text-center ${
+                regRole === 'teacher'
+                  ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-bold ring-2 ring-emerald-500/20'
+                  : compactSplitMode
+                  ? 'border-[#e2e8f0] bg-[#ffffff] hover:bg-[#f8fafc] text-[#334155]'
+                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+              }`}
+            >
+              <GraduationCap className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className={`text-xs font-bold ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                {isEn ? 'Teacher' : 'គ្រូបង្រៀន'}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Gender Selection */}
       <div className="space-y-1">
         <div className="flex items-center justify-between">
@@ -1294,9 +1361,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             type="button"
             onClick={() => {
               setGender('male');
-              if (!avatarUrl || avatarUrl.includes('dicebear')) {
-                setAvatarUrl('https://api.dicebear.com/7.x/adventurer/svg?seed=Felix&backgroundColor=b6e3f4');
-              }
             }}
             className={`py-2 px-2 rounded-xl border transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center ${
               gender === 'male'
@@ -1314,9 +1378,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             type="button"
             onClick={() => {
               setGender('female');
-              if (!avatarUrl || avatarUrl.includes('dicebear')) {
-                setAvatarUrl('https://api.dicebear.com/7.x/adventurer/svg?seed=Aria&backgroundColor=ffd5dc');
-              }
             }}
             className={`py-2 px-2 rounded-xl border transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center ${
               gender === 'female'
@@ -1634,7 +1695,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         >
           <div className="bg-gradient-to-br from-blue-900 via-indigo-900 to-indigo-950 text-white p-4 sm:p-5 relative overflow-hidden border-b border-indigo-400/30 shrink-0 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <AngkorLogo className="h-9 w-auto drop-shadow-md" id="edit-modal-angkor-logo" />
+              <PiHomeScreenBrand
+                id="edit-modal-angkor-logo"
+                variant="pill"
+                size="sm"
+                syncHead={false}
+                title={PI_BRAND.badgeTitle}
+                subtitle={PI_BRAND.badgeSubtitle}
+              />
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-white">
                   {isEn ? 'Profile Settings' : 'កែសម្រួលគណនី'}
@@ -1735,14 +1803,36 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               ))}
             </div>
 
-            {/* Centered Angkor English Glassmorphic Badge */}
+            {/* Centered Angkor English Glassmorphic Wrapper Card */}
             <div className="relative z-20 mb-14 md:mb-20 px-5 py-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md shadow-2xl flex flex-col items-center gap-2 text-center">
-              <AngkorLogo
-                className="h-12 sm:h-14 w-auto drop-shadow-lg"
+              <div
                 id="login-modal-angkor-logo"
-              />
+                className="inline-flex items-center gap-3 rounded-2xl bg-white px-4 py-2 shadow-lg border border-slate-200/80 select-none"
+              >
+                <div
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl p-[2.5px] shadow-[0_0_12px_rgba(168,85,247,0.35)]"
+                  style={{
+                    background:
+                      'linear-gradient(135deg, #ff3b30 0%, #ffcc00 25%, #34c759 50%, #007aff 75%, #af52de 100%)',
+                  }}
+                >
+                  <div className="flex h-full w-full items-center justify-center rounded-[9px] bg-gradient-to-br from-indigo-600 via-purple-600 to-fuchsia-600">
+                    <span className="font-serif text-xl font-bold leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+                      π
+                    </span>
+                  </div>
+                </div>
+                <div className="text-left leading-tight">
+                  <div className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
+                    {PI_BRAND.badgeTitle}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500 tracking-tight">
+                    {PI_BRAND.badgeSubtitle}
+                  </div>
+                </div>
+              </div>
               <span className={`text-xs font-medium tracking-wide text-blue-100/90 ${isEn ? 'font-sans' : 'font-khmer'}`}>
-                {isEn ? 'Learn & Grow Together' : 'រៀន និងរីកចម្រើនជាមួយគ្នា'}
+                {isEn ? PI_BRAND.taglineEn : PI_BRAND.taglineKh}
               </span>
             </div>
 
@@ -1903,8 +1993,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                           className="w-8 h-8 rounded-full object-cover border border-amber-300 shrink-0"
                         />
                       ) : (
-                        <div className="w-8 h-8 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-800 font-bold text-xs shrink-0">
-                          {pendingProfileCard.fullName.charAt(0).toUpperCase()}
+                        <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0">
+                          <DefaultSilhouetteAvatar className="rounded-full" />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
@@ -2452,8 +2542,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         className="w-10 h-10 rounded-full object-cover border border-blue-200 shrink-0"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold text-sm flex items-center justify-center shrink-0">
-                        {externalSignupDraft.fullName.charAt(0).toUpperCase()}
+                      <div className="w-10 h-10 rounded-full overflow-hidden border border-slate-200 shrink-0">
+                        <DefaultSilhouetteAvatar className="rounded-full" />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">

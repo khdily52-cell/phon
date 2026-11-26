@@ -92,6 +92,8 @@ export interface CertificateSvgData {
   directorSignatureUrl?: string;
   studentSignatureUrl?: string;
   linguistSignatureUrl?: string;
+  headerCrestOpacity?: number;
+  watermarkOpacity?: number;
 }
 
 /**
@@ -146,7 +148,7 @@ export function generateQrPassSvg(data: QrPassSvgData): string {
 
   const nameLabel = escapeXml(userName || 'Phon Phai');
   const accountLabel = escapeXml(userAccount || 'phonphaihdvk@gmail.com');
-  const footerText = 'Angkor English Academy • Official Digital Student Badge';
+  const footerText = 'π Angkor English • Official Digital Student Badge';
 
   // Centering calculations for Top Brand Pill & Subtitle
   const pillW = 250;
@@ -290,8 +292,8 @@ export function generateQrPassSvg(data: QrPassSvgData): string {
     <text x="${pillX + 27}" y="${pillY + 31.5}" font-family="Georgia, 'Times New Roman', serif" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="bold" filter="url(#textShadowFilter)">π</text>
 
     <!-- Typography: Title & Subtitle -->
-    <text x="${pillX + 54}" y="${pillY + 23}" font-size="14.5" font-weight="800" fill="#0f172a" letter-spacing="-0.02em">Angkor English</text>
-    <text x="${pillX + 54}" y="${pillY + 37}" font-size="10" font-weight="600" fill="#64748b" letter-spacing="-0.01em">Learn &amp; Grow Together *</text>
+    <text x="${pillX + 54}" y="${pillY + 23}" font-size="14.5" font-weight="800" fill="#0f172a" letter-spacing="-0.02em">π Angkor English</text>
+    <text x="${pillX + 54}" y="${pillY + 37}" font-size="10" font-weight="600" fill="#64748b" letter-spacing="-0.01em">Learn &amp; Grow Together</text>
 
     <!-- 3. SUBTLE GLOWING YELLOW DOT AND "OFFICIAL DIGITAL ID BADGE" -->
     <circle cx="${dotX}" cy="${dotY}" r="3.2" fill="#fcd34d" filter="url(#yellowDotGlow)" />
@@ -302,12 +304,14 @@ export function generateQrPassSvg(data: QrPassSvgData): string {
   <!-- 2. CENTER PROFILE & TEXT SECTION (Side-by-Side Avatar & Name, Centered Horizontally) -->
   <g>
     <!-- Avatar Container -->
-    <rect x="${avatarX}" y="${profileY}" width="52" height="52" rx="14" fill="#e0e7ff" stroke="#818cf8" stroke-width="2" />
+    <rect x="${avatarX}" y="${profileY}" width="52" height="52" rx="14" fill="#e4e6eb" stroke="#cbd5e1" stroke-width="1.5" />
     ${avatarUrl ? `
     <image href="${avatarUrl}" x="${avatarX}" y="${profileY}" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarClip)" crossorigin="anonymous" />
     ` : `
-    <circle cx="${avatarX + 26}" cy="${profileY + 18}" r="9" fill="#4f46e5" />
-    <path d="M${avatarX + 13} ${profileY + 44} C${avatarX + 13} ${profileY + 31}, ${avatarX + 39} ${profileY + 31}, ${avatarX + 39} ${profileY + 44}" fill="#4f46e5" />
+    <g clip-path="url(#avatarClip)">
+      <circle cx="${avatarX + 26}" cy="${profileY + 19}" r="9.5" fill="#9ca3af" />
+      <path d="M ${avatarX + 8} ${profileY + 51} C ${avatarX + 8} ${profileY + 40}, ${avatarX + 16} ${profileY + 33}, ${avatarX + 26} ${profileY + 33} C ${avatarX + 36} ${profileY + 33}, ${avatarX + 44} ${profileY + 40}, ${avatarX + 44} ${profileY + 51} Z" fill="#9ca3af" />
+    </g>
     `}
 
     <!-- Student Name -->
@@ -366,38 +370,53 @@ export function generateQrPassSvg(data: QrPassSvgData): string {
  * 100% Formal English layout with centered school logo & watermark, student & director signatures, and gold foil seal.
  */
 export function generateCertificateSvg(data: CertificateSvgData): string {
-  const {
-    appNameEn = 'ANGKOR ENGLISH ACADEMY',
-    studentName = 'Distinguished Learner',
-    honorificText = 'Candidate',
-    certId = 'AEA-CERT-1042',
-    issueDate = 'September 13, 2026',
-    badgeSubEn = 'OFFICIAL ACCREDITED CERTIFICATE OF COMPLETION',
-    titleEn = 'GRADUATION DIPLOMA OF COMPLETION',
-    programEn = 'INTERNATIONAL ENGLISH LANGUAGE ACADEMY',
-    awardedTextEn = 'This official international diploma is proudly conferred upon',
-    curriculumEn = 'For successfully completing all requirements of the accredited English curriculum',
-    perfTitle = 'ACADEMIC DISTINCTION: EXCELLENT',
-    distinctionEn = 'Demonstrated comprehensive mastery across academic reading, grammar, and fluency.',
-    perfAccuracy = 'Accuracy: 90%',
-    perfXP = 'Total XP: 1,200 XP',
-    perfCurriculum = 'Curriculum Completed',
-    sealTop = 'OFFICIAL',
-    sealCenter = 'ACCREDITED',
-    sealBottom = 'DIPLOMA',
-    directorName = 'Dr. Chan Sophal',
-    directorTitleEn = 'Academic Director',
-    borderColor = '#b45309',
-    secondaryColor = '#78350f',
-    textColor = '#b45309',
-    logoUrl,
-    watermarkUrl,
-    sealStampUrl,
-    directorSignatureUrl,
-    studentSignatureUrl,
-  } = data;
+  const safeAppNameEn = (data.appNameEn || '').trim() || 'π Angkor English';
+  const safeStudentName = (data.studentName || '').trim() || 'Distinguished Learner';
+  const safeHonorificText = (data.honorificText || '').trim() || 'Candidate';
+  const safeCertId = (data.certId || '').trim() || 'AEA-CERT-1042';
+  const safeIssueDate =
+    (data.issueDate || '').trim() ||
+    new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const safeBadgeSubEn = (data.badgeSubEn || '').trim() || 'OFFICIAL ACCREDITED CERTIFICATE OF COMPLETION';
+  const safeTitleEn = (data.titleEn || '').trim() || 'DIPLOMA OF ENGLISH MASTERY';
+  const safeProgramEn = (data.programEn || '').trim() || 'INTERNATIONAL ENGLISH LANGUAGE ACADEMY';
+  const safeAwardedTextEn =
+    (data.awardedTextEn || '').trim() || 'This official international diploma is proudly conferred upon';
+  const safeCurriculumEn =
+    (data.curriculumEn || '').trim() ||
+    'For successfully completing all requirements of the accredited English curriculum';
+  const safePerfTitle = (data.perfTitle || '').trim() || 'ACADEMIC DISTINCTION: EXCELLENT';
+  const safeDistinctionEn =
+    (data.distinctionEn || '').trim() ||
+    'Demonstrated comprehensive mastery across academic reading, grammar, and fluency.';
+  const safePerfAccuracy = (data.perfAccuracy || '').trim() || 'Accuracy: 90%';
+  const safePerfXP = (data.perfXP || '').trim() || 'Total XP: 0 XP';
+  const safePerfCurriculum = (data.perfCurriculum || '').trim() || 'Curriculum Completed';
+  const safeSealTop = (data.sealTop || '').trim() || 'OFFICIAL';
+  const safeSealCenter = (data.sealCenter || '').trim() || 'ACCREDITED';
+  const safeSealBottom = (data.sealBottom || '').trim() || 'DIPLOMA';
+  const safeDirectorName = (data.directorName || '').trim() || 'Dr. Chan Sophal';
+  const safeDirectorTitleEn = (data.directorTitleEn || '').trim() || 'Academic Director';
+
+  const borderColor = (data.borderColor || '').trim() || '#b45309';
+  const secondaryColor = (data.secondaryColor || '').trim() || '#78350f';
+  const textColor = (data.textColor || '').trim() || '#b45309';
+
+  const logoUrl = (data.logoUrl || '').trim() || undefined;
+  const watermarkUrl = (data.watermarkUrl || '').trim() || undefined;
+  const sealStampUrl = (data.sealStampUrl || '').trim() || undefined;
+  const directorSignatureUrl = (data.directorSignatureUrl || '').trim() || undefined;
+  const studentSignatureUrl = (data.studentSignatureUrl || '').trim() || undefined;
 
   const effectiveWatermark = watermarkUrl || logoUrl;
+  const safeWatermarkOpacity =
+    typeof data.watermarkOpacity === 'number' && Number.isFinite(data.watermarkOpacity)
+      ? Math.min(1, Math.max(0, data.watermarkOpacity))
+      : 0.1;
+  const safeHeaderCrestOpacity =
+    typeof data.headerCrestOpacity === 'number' && Number.isFinite(data.headerCrestOpacity)
+      ? Math.min(1, Math.max(0, data.headerCrestOpacity))
+      : 1;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1123" height="794" viewBox="0 0 1123 794">
@@ -428,7 +447,7 @@ export function generateCertificateSvg(data: CertificateSvgData): string {
 
     <style>
       text {
-        font-family: 'Inter', 'Helvetica Neue', system-ui, -apple-system, sans-serif;
+        font-family: 'Plus Jakarta Sans', 'Helvetica Neue', system-ui, -apple-system, sans-serif;
       }
       .serif {
         font-family: 'Playfair Display', Georgia, Garamond, 'Times New Roman', serif;
@@ -446,69 +465,69 @@ export function generateCertificateSvg(data: CertificateSvgData): string {
   <rect x="0" y="0" width="1123" height="794" fill="#ffffff" />
 
   <!-- Outer Ornamental Certificate Frame -->
-  <rect x="14" y="14" width="1095" height="766" rx="14" fill="url(#certBgGrad)" stroke="${borderColor}" stroke-width="10" />
+  <rect x="14" y="14" width="1095" height="766" rx="14" fill="url(#certBgGrad)" stroke="${escapeXml(borderColor)}" stroke-width="10" />
 
   <!-- Inner Double Guilloche Borders -->
-  <rect x="29" y="29" width="1065" height="736" rx="9" fill="none" stroke="${secondaryColor}" stroke-width="2" stroke-opacity="0.7" />
-  <rect x="37" y="37" width="1049" height="720" rx="5" fill="none" stroke="${borderColor}" stroke-width="1.2" stroke-opacity="0.45" />
+  <rect x="29" y="29" width="1065" height="736" rx="9" fill="none" stroke="${escapeXml(secondaryColor)}" stroke-width="2" stroke-opacity="0.7" />
+  <rect x="37" y="37" width="1049" height="720" rx="5" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="1.2" stroke-opacity="0.45" />
 
   <!-- Corner Ornamental Accents -->
-  <path d="M 37 68 L 37 37 L 68 37" fill="none" stroke="${borderColor}" stroke-width="3.5" />
-  <path d="M 1055 37 L 1086 37 L 1086 68" fill="none" stroke="${borderColor}" stroke-width="3.5" />
-  <path d="M 37 726 L 37 757 L 68 757" fill="none" stroke="${borderColor}" stroke-width="3.5" />
-  <path d="M 1055 757 L 1086 757 L 1086 726" fill="none" stroke="${borderColor}" stroke-width="3.5" />
+  <path d="M 37 68 L 37 37 L 68 37" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="3.5" />
+  <path d="M 1055 37 L 1086 37 L 1086 68" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="3.5" />
+  <path d="M 37 726 L 37 757 L 68 757" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="3.5" />
+  <path d="M 1055 757 L 1086 757 L 1086 726" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="3.5" />
 
   <!-- Subtle Centered School Watermark / Crest -->
   <g transform="translate(561, 397)">
     <g opacity="0.045">
-      <circle cx="0" cy="0" r="175" fill="none" stroke="${borderColor}" stroke-width="3" />
-      <circle cx="0" cy="0" r="154" fill="none" stroke="${secondaryColor}" stroke-width="1.5" stroke-dasharray="7,5" />
+      <circle cx="0" cy="0" r="175" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="3" />
+      <circle cx="0" cy="0" r="154" fill="none" stroke="${escapeXml(secondaryColor)}" stroke-width="1.5" stroke-dasharray="7,5" />
     </g>
     ${effectiveWatermark
-      ? `<image href="${effectiveWatermark}" x="-165" y="-165" width="330" height="330" opacity="0.07" preserveAspectRatio="xMidYMid meet" />`
-      : `<text x="0" y="42" text-anchor="middle" font-size="120" opacity="0.045" fill="${borderColor}" class="serif">⚜</text>`
+      ? `<image href="${escapeXml(effectiveWatermark)}" x="-175" y="-175" width="350" height="350" opacity="${safeWatermarkOpacity.toFixed(2)}" preserveAspectRatio="xMidYMid meet" />`
+      : `<text x="0" y="42" text-anchor="middle" font-size="120" opacity="${Math.min(1, safeWatermarkOpacity * 0.45).toFixed(3)}" fill="${escapeXml(borderColor)}" class="serif">⚜</text>`
     }
   </g>
 
   <!-- 1. HEADER / ACADEMY CREST & SCHOOL LOGO -->
-  <g transform="translate(561, 84)">
+  <g transform="translate(561, 84)" opacity="${safeHeaderCrestOpacity.toFixed(2)}">
     ${logoUrl
-      ? `<image href="${logoUrl}" x="-28" y="-34" width="56" height="48" preserveAspectRatio="xMidYMid meet" />
-         <text x="0" y="30" text-anchor="middle" font-size="16" font-weight="900" fill="${secondaryColor}" letter-spacing="0.24em">${escapeXml(appNameEn.toUpperCase())}</text>`
-      : `<text x="0" y="18" text-anchor="middle" font-size="17" font-weight="900" fill="${secondaryColor}" letter-spacing="0.24em">⚜   ${escapeXml(appNameEn.toUpperCase())}   ⚜</text>`
+      ? `<image href="${escapeXml(logoUrl)}" x="-32" y="-36" width="64" height="50" preserveAspectRatio="xMidYMid meet" />
+         <text x="0" y="30" text-anchor="middle" font-size="16" font-weight="900" fill="${escapeXml(secondaryColor)}" letter-spacing="0.24em">${escapeXml(safeAppNameEn.toUpperCase())}</text>`
+      : `<text x="0" y="18" text-anchor="middle" font-size="17" font-weight="900" fill="${escapeXml(secondaryColor)}" letter-spacing="0.24em">⚜   ${escapeXml(safeAppNameEn.toUpperCase())}   ⚜</text>`
     }
-    <text x="0" y="49" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b" letter-spacing="0.22em">${escapeXml(programEn.toUpperCase())}</text>
+    <text x="0" y="49" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b" letter-spacing="0.22em">${escapeXml(safeProgramEn.toUpperCase())}</text>
 
     <!-- Gold Divider with Accreditation Subtitle -->
     <rect x="-210" y="61" width="420" height="1.5" fill="url(#goldRuleGrad)" />
-    <text x="0" y="78" text-anchor="middle" font-size="10.5" font-weight="800" fill="${textColor}" letter-spacing="0.22em">${escapeXml(badgeSubEn.toUpperCase())}</text>
+    <text x="0" y="78" text-anchor="middle" font-size="10.5" font-weight="800" fill="${escapeXml(textColor)}" letter-spacing="0.22em">${escapeXml(safeBadgeSubEn.toUpperCase())}</text>
     <rect x="-210" y="85" width="420" height="1.5" fill="url(#goldRuleGrad)" />
 
     <!-- Formal Diploma Major Title -->
-    <text x="0" y="124" text-anchor="middle" font-size="30" font-weight="900" fill="#0f172a" letter-spacing="0.02em" class="serif">${escapeXml(titleEn.toUpperCase())}</text>
+    <text x="0" y="124" text-anchor="middle" font-size="30" font-weight="900" fill="#0f172a" letter-spacing="0.02em" class="serif">${escapeXml(safeTitleEn.toUpperCase())}</text>
   </g>
 
   <!-- 2. RECIPIENT SECTION -->
   <g transform="translate(561, 248)">
-    <text x="0" y="14" text-anchor="middle" font-size="15" font-style="italic" fill="#475569" class="serif">${escapeXml(awardedTextEn)}</text>
+    <text x="0" y="14" text-anchor="middle" font-size="15" font-style="italic" fill="#475569" class="serif">${escapeXml(safeAwardedTextEn)}</text>
 
     <!-- Student Name with Signature-Grade Rule -->
-    <text x="0" y="70" text-anchor="middle" font-size="38" font-weight="900" fill="#0f172a" class="serif">${escapeXml(studentName)}</text>
+    <text x="0" y="70" text-anchor="middle" font-size="38" font-weight="900" fill="#0f172a" class="serif">${escapeXml(safeStudentName)}</text>
     <line x1="-255" y1="84" x2="255" y2="84" stroke="#cbd5e1" stroke-width="2" />
 
     <!-- Credential ID & Candidate Classification -->
-    <text x="0" y="106" text-anchor="middle" font-size="12" fill="#64748b" letter-spacing="0.04em">${escapeXml(honorificText)}   •   Credential ID: <tspan class="mono" font-weight="bold" fill="#1e293b">${escapeXml(certId)}</tspan></text>
+    <text x="0" y="106" text-anchor="middle" font-size="12" fill="#64748b" letter-spacing="0.04em">${escapeXml(safeHonorificText)}   •   Credential ID: <tspan class="mono" font-weight="bold" fill="#1e293b">${escapeXml(safeCertId)}</tspan></text>
 
     <!-- Curriculum Mastery Statement -->
-    <text x="0" y="140" text-anchor="middle" font-size="15.5" font-weight="700" fill="${secondaryColor}" class="serif">${escapeXml(curriculumEn)}</text>
+    <text x="0" y="140" text-anchor="middle" font-size="15.5" font-weight="700" fill="${escapeXml(secondaryColor)}" class="serif">${escapeXml(safeCurriculumEn)}</text>
   </g>
 
   <!-- 3. PERFORMANCE DISTINCTION BOX (100% ENGLISH) -->
   <g transform="translate(561, 424)">
     <rect x="-360" y="0" width="720" height="86" rx="14" fill="#fefce8" stroke="#f59e0b" stroke-width="1.5" stroke-opacity="0.7" />
-    <text x="0" y="27" text-anchor="middle" font-size="13" font-weight="900" fill="${textColor}" letter-spacing="0.1em">${escapeXml(perfTitle.toUpperCase())}</text>
-    <text x="0" y="48" text-anchor="middle" font-size="12.5" font-style="italic" fill="#334155" class="serif">${escapeXml(distinctionEn)}</text>
-    <text x="0" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569"><tspan fill="#0f172a">${escapeXml(perfAccuracy)}</tspan>     •     <tspan fill="${secondaryColor}">${escapeXml(perfXP)}</tspan>     •     <tspan fill="#0f172a">${escapeXml(perfCurriculum)}</tspan></text>
+    <text x="0" y="27" text-anchor="middle" font-size="13" font-weight="900" fill="${escapeXml(textColor)}" letter-spacing="0.1em">${escapeXml(safePerfTitle.toUpperCase())}</text>
+    <text x="0" y="48" text-anchor="middle" font-size="12.5" font-style="italic" fill="#334155" class="serif">${escapeXml(safeDistinctionEn)}</text>
+    <text x="0" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569"><tspan fill="#0f172a">${escapeXml(safePerfAccuracy)}</tspan>     •     <tspan fill="${escapeXml(secondaryColor)}">${escapeXml(safePerfXP)}</tspan>     •     <tspan fill="#0f172a">${escapeXml(safePerfCurriculum)}</tspan></text>
   </g>
 
   <!-- 4. TWO-COLUMN AUTO-SYNCED SIGNATURES & CENTER GOLD FOIL SEAL -->
@@ -518,39 +537,39 @@ export function generateCertificateSvg(data: CertificateSvgData): string {
     <!-- LEFT: STUDENT SIGNATURE (Auto-Synced from Student Profile) -->
     <g transform="translate(215, 58)">
       ${studentSignatureUrl
-        ? `<image href="${studentSignatureUrl}" x="-85" y="-48" width="170" height="46" preserveAspectRatio="xMidYMid meet" />`
-        : `<text x="0" y="-12" text-anchor="middle" font-size="22" font-style="italic" fill="#1e293b" class="script">${escapeXml(studentName)}</text>`
+        ? `<image href="${escapeXml(studentSignatureUrl)}" x="-85" y="-48" width="170" height="46" preserveAspectRatio="xMidYMid meet" />`
+        : `<text x="0" y="-12" text-anchor="middle" font-size="22" font-style="italic" fill="#1e293b" class="script">${escapeXml(safeStudentName)}</text>`
       }
       <line x1="-115" y1="4" x2="115" y2="4" stroke="#64748b" stroke-width="1.5" />
       <text x="0" y="24" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a" letter-spacing="0.06em">STUDENT SIGNATURE</text>
-      <text x="0" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">${escapeXml(studentName)}</text>
+      <text x="0" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">${escapeXml(safeStudentName)}</text>
     </g>
 
     <!-- CENTER: PRESTIGIOUS GOLD FOIL ACADEMIC SEAL -->
     <g transform="translate(561, 64)">
       ${sealStampUrl ? (
-        `<image href="${sealStampUrl}" x="-44" y="-44" width="88" height="88" preserveAspectRatio="xMidYMid meet" />`
+        `<image href="${escapeXml(sealStampUrl)}" x="-44" y="-44" width="88" height="88" preserveAspectRatio="xMidYMid meet" />`
       ) : (
         `<circle cx="0" cy="0" r="44" fill="url(#goldRimGrad)" stroke="#92400e" stroke-width="1.5" />
          <circle cx="0" cy="0" r="39" fill="url(#goldFoilGrad)" stroke="#fef9c3" stroke-width="1.5" />
          <circle cx="0" cy="0" r="32" fill="none" stroke="#78350f" stroke-width="1" stroke-dasharray="3,2.5" stroke-opacity="0.7" />
-         <text x="0" y="-15" text-anchor="middle" font-size="7.5" font-weight="900" fill="#451a03" letter-spacing="0.16em">${escapeXml(sealTop.toUpperCase())}</text>
-         <text x="0" y="6" text-anchor="middle" font-size="13.5" font-weight="900" fill="#451a03" class="serif">${escapeXml(sealCenter.toUpperCase())}</text>
-         <text x="0" y="21" text-anchor="middle" font-size="7.5" font-weight="800" fill="#451a03" letter-spacing="0.12em">${escapeXml(sealBottom.toUpperCase())}</text>`
+         <text x="0" y="-15" text-anchor="middle" font-size="7.5" font-weight="900" fill="#451a03" letter-spacing="0.16em">${escapeXml(safeSealTop.toUpperCase())}</text>
+         <text x="0" y="6" text-anchor="middle" font-size="13.5" font-weight="900" fill="#451a03" class="serif">${escapeXml(safeSealCenter.toUpperCase())}</text>
+         <text x="0" y="21" text-anchor="middle" font-size="7.5" font-weight="800" fill="#451a03" letter-spacing="0.12em">${escapeXml(safeSealBottom.toUpperCase())}</text>`
       )}
       <text x="0" y="62" text-anchor="middle" font-size="9.5" font-weight="800" fill="#92400e" letter-spacing="0.16em">OFFICIAL ACCREDITED DIPLOMA</text>
-      <text x="0" y="79" text-anchor="middle" font-size="11" class="mono" fill="#64748b">Issued: ${escapeXml(issueDate)}</text>
+      <text x="0" y="79" text-anchor="middle" font-size="11" class="mono" fill="#64748b">Issued: ${escapeXml(safeIssueDate)}</text>
     </g>
 
     <!-- RIGHT: ACADEMIC DIRECTOR SIGNATURE (Auto-Synced from Admin/Teacher Profile) -->
     <g transform="translate(908, 58)">
       ${directorSignatureUrl
-        ? `<image href="${directorSignatureUrl}" x="-85" y="-48" width="170" height="46" preserveAspectRatio="xMidYMid meet" />`
-        : `<text x="0" y="-12" text-anchor="middle" font-size="22" font-style="italic" fill="#1e293b" class="script">${escapeXml(directorName)}</text>`
+        ? `<image href="${escapeXml(directorSignatureUrl)}" x="-85" y="-48" width="170" height="46" preserveAspectRatio="xMidYMid meet" />`
+        : `<text x="0" y="-12" text-anchor="middle" font-size="22" font-style="italic" fill="#1e293b" class="script">${escapeXml(safeDirectorName)}</text>`
       }
       <line x1="-115" y1="4" x2="115" y2="4" stroke="#64748b" stroke-width="1.5" />
-      <text x="0" y="24" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a" letter-spacing="0.06em">${escapeXml((directorTitleEn || 'Academic Director').toUpperCase())}</text>
-      <text x="0" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">${escapeXml(directorName)}</text>
+      <text x="0" y="24" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a" letter-spacing="0.06em">${escapeXml(safeDirectorTitleEn.toUpperCase())}</text>
+      <text x="0" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">${escapeXml(safeDirectorName)}</text>
     </g>
   </g>
 </svg>`;
@@ -567,69 +586,98 @@ export async function renderSvgToCanvas(
   scale: number = 2
 ): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    let blobUrl: string | null = null;
+
+    const cleanup = () => {
+      if (blobUrl) {
+        try {
+          URL.revokeObjectURL(blobUrl);
+        } catch {
+          // ignore
+        }
+        blobUrl = null;
+      }
+    };
+
+    const fail = (err: unknown) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeoutId);
+      cleanup();
+      reject(err instanceof Error ? err : new Error(String(err)));
+    };
+
+    const succeed = (canvas: HTMLCanvasElement) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeoutId);
+      cleanup();
+      resolve(canvas);
+    };
+
+    const timeoutId = window.setTimeout(() => {
+      fail(new Error('Timed out while rendering certificate canvas'));
+    }, 6000);
+
     try {
-      // Ensure all web fonts are loaded prior to rasterization
       if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
         document.fonts.ready.catch(() => {});
       }
 
-      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-      const blobUrl = URL.createObjectURL(svgBlob);
-      const img = new Image();
-
-      img.onload = () => {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(width * scale);
-          canvas.height = Math.round(height * scale);
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            URL.revokeObjectURL(blobUrl);
-            reject(new Error('Canvas 2D context not available'));
-            return;
-          }
-
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          URL.revokeObjectURL(blobUrl);
-          resolve(canvas);
-        } catch (canvasErr) {
-          URL.revokeObjectURL(blobUrl);
-          reject(canvasErr);
+      const drawToCanvas = (sourceImg: HTMLImageElement) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          throw new Error('Canvas 2D context not available');
         }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(sourceImg, 0, 0, canvas.width, canvas.height);
+        return canvas;
       };
 
-      img.onerror = () => {
-        URL.revokeObjectURL(blobUrl);
-        // Fallback to data URL format if blob URL encounters security policies
+      const loadViaDataUrlFallback = () => {
         try {
           const fallbackImg = new Image();
           const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgString)}`;
           fallbackImg.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(width * scale);
-            canvas.height = Math.round(height * scale);
-            const ctx = canvas.getContext('2d');
-            if (ctx) {
-              ctx.imageSmoothingEnabled = true;
-              ctx.imageSmoothingQuality = 'high';
-              ctx.drawImage(fallbackImg, 0, 0, canvas.width, canvas.height);
-              resolve(canvas);
-            } else {
-              reject(new Error('Canvas context failed in fallback'));
+            try {
+              succeed(drawToCanvas(fallbackImg));
+            } catch (err) {
+              fail(err);
             }
           };
-          fallbackImg.onerror = (e) => reject(new Error('SVG Image loading failed'));
+          fallbackImg.onerror = () => fail(new Error('SVG Image loading failed'));
           fallbackImg.src = dataUrl;
         } catch (fallbackErr) {
-          reject(fallbackErr);
+          fail(fallbackErr);
         }
+      };
+
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      blobUrl = URL.createObjectURL(svgBlob);
+      const img = new Image();
+
+      img.onload = () => {
+        try {
+          succeed(drawToCanvas(img));
+        } catch {
+          cleanup();
+          loadViaDataUrlFallback();
+        }
+      };
+
+      img.onerror = () => {
+        cleanup();
+        loadViaDataUrlFallback();
       };
 
       img.src = blobUrl;
     } catch (err) {
-      reject(err);
+      fail(err);
     }
   });
 }
@@ -673,7 +721,7 @@ export async function downloadCanvasAsPng(
               await navigator.share({
                 files: [file],
                 title: fileName,
-                text: 'Angkor English Academy Document',
+                text: 'π Angkor English Document',
               });
               resolve(blobUrl);
               return;

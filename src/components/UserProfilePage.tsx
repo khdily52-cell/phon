@@ -47,11 +47,11 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { UserProgress, UserRole, UserGender, LearningGoal, UserCoverConfig, CoverThemeType, TwoFactorMethod, AvatarCropConfig } from '../types';
 import { getCleanDisplayName, isMasterAdmin, isDeveloperRole, isAuthorizedForRoleSwitching } from '../utils/memberStorage';
+import { DefaultSilhouetteAvatar } from './DefaultSilhouetteAvatar';
 import {
   saveAndSyncAvatar,
   compressImageFile,
   readImageFileForCropper,
-  PRESET_3D_AVATARS,
   DEFAULT_AVATAR_CROP,
   normalizeAvatarCrop,
   getAvatarImageStyle,
@@ -66,8 +66,10 @@ import { AvatarCropperModal } from './AvatarCropperModal';
 import {
   CertificateBrandingConfig,
   CERT_BRANDING_UPDATED_EVENT,
+  compressCertificateLogoFile,
   loadCertificateBranding,
   saveCertificateBranding,
+  saveCertificateBrandingWithResult,
   loadStudentSignature,
   saveStudentSignature,
 } from '../utils/certificateBrandingStorage';
@@ -429,6 +431,11 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
   );
   const [activeSignatureRole, setActiveSignatureRole] = useState<SignatureRole | null>(null);
   const schoolLogoInputRef = useRef<HTMLInputElement>(null);
+  const [certLogoFeedback, setCertLogoFeedback] = useState<{
+    type: 'success' | 'error';
+    msg: string;
+  } | null>(null);
+  const [isProcessingSchoolLogo, setIsProcessingSchoolLogo] = useState(false);
 
   // Resolve active account's passcode for current password display & reveal
   const getActivePasscode = () => {
@@ -507,7 +514,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
           .replace(/8/g, 'B')
           .replace(/9/g, 'J')
           .toUpperCase();
-        const issuer = 'Angkor English';
+        const issuer = 'π Angkor English';
         // Standard TOTP URI format RFC-6238
         const otpAuthUri = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(rawEmail)}?secret=${cleanSecret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 
@@ -585,50 +592,68 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
     };
   }, [progress.signatureDataUrl]);
 
-  // Resize transparent logo cleanly into PNG Data URL (preserving alpha transparency)
-  const handleSchoolLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Compress and resize School Logo on <canvas> (max 400px) before saving to state / localStorage
+  const handleSchoolLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 480;
-        const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        const finalUrl = ctx ? (ctx.drawImage(img, 0, 0, w, h), canvas.toDataURL('image/png')) : (reader.result as string);
+    setIsProcessingSchoolLogo(true);
+    setCertLogoFeedback(null);
+    try {
+      const compressedUrl = await compressCertificateLogoFile(file, 400);
+      const { config, saved } = saveCertificateBrandingWithResult((prev) => ({
+        ...prev,
+        schoolLogo: compressedUrl,
+        logoUrl: compressedUrl,
+        watermarkUrl: compressedUrl,
+      }));
 
-        const next = saveCertificateBranding((prev) => ({
-          ...prev,
-          logoUrl: finalUrl,
-          watermarkUrl: finalUrl,
-        }));
-        setCertBranding(next);
-        setSaveToast(isEn ? 'School logo & watermark synced to certificates!' : 'ស្លាកសញ្ញាសាលាត្រូវបានរក្សាទុក និងភ្ជាប់ទៅវិញ្ញាបនបត្រ!');
-        setTimeout(() => setSaveToast(''), 3000);
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
+      if (!saved) {
+        setCertLogoFeedback({
+          type: 'error',
+          msg: isEn
+            ? 'Could not save School Logo: browser storage is full.'
+            : 'មិនអាចរក្សាទុកស្លាកសញ្ញាសាលាបានទេ៖ អង្គផ្ទុកទិន្នន័យពេញ។',
+        });
+        return;
+      }
+
+      setCertBranding(config);
+      const msg = isEn
+        ? 'School logo saved & synced to certificates! Click Save Changes to confirm.'
+        : 'ស្លាកសញ្ញាសាលាត្រូវបានរក្សាទុក និងភ្ជាប់ទៅវិញ្ញាបនបត្រ!';
+      setCertLogoFeedback({ type: 'success', msg });
+      setSaveToast(msg);
+      setTimeout(() => setSaveToast(''), 3500);
+    } catch {
+      setCertLogoFeedback({
+        type: 'error',
+        msg: isEn
+          ? 'Could not process image. Please try a PNG or JPG logo.'
+          : 'មិនអាចដំណើរការរូបភាពនេះបានទេ។ សូមជ្រើសរើសឯកសារ PNG ឬ JPG។',
+      });
+    } finally {
+      setIsProcessingSchoolLogo(false);
+    }
   };
 
   const handleRemoveSchoolLogo = () => {
-    const next = saveCertificateBranding((prev) => ({
+    const { config, saved } = saveCertificateBrandingWithResult((prev) => ({
       ...prev,
+      schoolLogo: undefined,
       logoUrl: undefined,
       watermarkUrl: undefined,
     }));
-    setCertBranding(next);
-    setSaveToast(isEn ? 'School logo removed' : 'បានលុបស្លាកសញ្ញាសាលា');
-    setTimeout(() => setSaveToast(''), 2500);
+    if (saved) {
+      setCertBranding(config);
+      setCertLogoFeedback({
+        type: 'success',
+        msg: isEn ? 'School logo removed.' : 'បានលុបស្លាកសញ្ញាសាលា។',
+      });
+      setSaveToast(isEn ? 'School logo removed' : 'បានលុបស្លាកសញ្ញាសាលា');
+      setTimeout(() => setSaveToast(''), 2500);
+    }
   };
 
   const handleConfirmProfileSignature = (signatureDataUrl: string) => {
@@ -775,7 +800,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
   // Profile completeness calculation
   const completeness = calculateProfileCompleteness(progress);
 
-  // Save Personal Details
+  // Save Personal Details & Certificate Branding (School Logo / Director Settings)
   const handleSavePersonal = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
@@ -795,7 +820,45 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
     };
 
     onUpdateSettings(updates);
-    setSaveToast(isEn ? 'Personal details updated successfully!' : 'ព័ត៌មានផ្ទាល់ខ្លួនត្រូវបានរក្សាទុកដោយជោគជ័យ!');
+
+    if (isStaffCertRole) {
+      const resolvedLogo = certBranding.schoolLogo || certBranding.logoUrl || certBranding.watermarkUrl;
+      const brandingResult = saveCertificateBrandingWithResult((prev) => ({
+        ...prev,
+        ...certBranding,
+        schoolLogo: resolvedLogo,
+        logoUrl: certBranding.logoUrl || resolvedLogo,
+        watermarkUrl: certBranding.watermarkUrl || resolvedLogo,
+      }));
+
+      if (!brandingResult.saved) {
+        setCertLogoFeedback({
+          type: 'error',
+          msg: isEn
+            ? 'Profile saved, but School Logo could not be persisted (storage full).'
+            : 'ព័ត៌មានត្រូវបានរក្សាទុក ប៉ុន្តែមិនអាចរក្សាទុកស្លាកសញ្ញាសាលាបានទេ។',
+        });
+        setSaveToast(
+          isEn
+            ? 'Personal details saved, but School Logo storage limit reached.'
+            : 'ព័ត៌មានត្រូវបានរក្សាទុក ប៉ុន្តែស្លាកសញ្ញាសាលាធំពេក។'
+        );
+        setTimeout(() => setSaveToast(''), 4000);
+        return;
+      }
+
+      setCertBranding(brandingResult.config);
+      if (resolvedLogo) {
+        setCertLogoFeedback({
+          type: 'success',
+          msg: isEn
+            ? 'Saved! School logo is active on Certificate header & watermark.'
+            : 'បានរក្សាទុក! ស្លាកសញ្ញាសាលាត្រូវបានបង្ហាញលើវិញ្ញាបនបត្រ។',
+        });
+      }
+    }
+
+    setSaveToast(isEn ? 'Changes saved successfully!' : 'ការផ្លាស់ប្តូរត្រូវបានរក្សាទុកដោយជោគជ័យ!');
     setTimeout(() => {
       setSaveToast('');
     }, 3500);
@@ -947,18 +1010,6 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
     setTimeout(() => setAvatarSaveToast(''), 2500);
   };
 
-  // Save selected preset avatar
-  const handleChoosePresetAvatar = (url: string) => {
-    const resetCrop = { ...DEFAULT_AVATAR_CROP };
-    setSelectedAvatarUrl(url);
-    setAvatarCrop(resetCrop);
-    onUpdateSettings({ avatarUrl: url, avatarCrop: resetCrop });
-    saveAndSyncAvatar(url, progress.userIdentifier, progress.userName);
-    saveAndSyncAvatarCrop(resetCrop, progress.userIdentifier, progress.userName);
-    setAvatarSaveToast(isEn ? 'Preset avatar selected!' : 'បានជ្រើសរើសរូបតំណាងថ្មី!');
-    setTimeout(() => setAvatarSaveToast(''), 2500);
-  };
-
   // Remove avatar
   const handleRemoveAvatar = () => {
     const resetCrop = { ...DEFAULT_AVATAR_CROP };
@@ -1089,12 +1140,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <div 
-                      className={`w-full h-full flex items-center justify-center text-white text-3xl sm:text-4xl font-black ${activeColorObj.bgClass}`}
-                      style={progress.themeColor?.startsWith('#') ? { backgroundColor: progress.themeColor } : undefined}
-                    >
-                      {cleanName ? cleanName.charAt(0).toUpperCase() : 'U'}
-                    </div>
+                    <DefaultSilhouetteAvatar className="rounded-full" />
                   )}
                   {/* Hover Overlay */}
                   <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs font-semibold gap-1">
@@ -1703,7 +1749,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                         <ImageIcon className="w-3.5 h-3.5 text-amber-500" />
                         <span>{isEn ? 'School Logo / Watermark' : 'ស្លាកសញ្ញាសាលា និង Watermark'}</span>
                       </span>
-                      {(certBranding.logoUrl || certBranding.watermarkUrl) && (
+                      {(certBranding.schoolLogo || certBranding.logoUrl || certBranding.watermarkUrl) && (
                         <button
                           type="button"
                           onClick={handleRemoveSchoolLogo}
@@ -1735,10 +1781,10 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                       }}
                       className="relative h-24 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-amber-500 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-center p-2 cursor-pointer transition overflow-hidden group"
                     >
-                      {certBranding.logoUrl || certBranding.watermarkUrl ? (
+                      {certBranding.schoolLogo || certBranding.logoUrl || certBranding.watermarkUrl ? (
                         <div className="flex items-center gap-4">
                           <img
-                            src={certBranding.logoUrl || certBranding.watermarkUrl}
+                            src={certBranding.schoolLogo || certBranding.logoUrl || certBranding.watermarkUrl}
                             alt="School Logo Crest"
                             className="h-16 w-auto object-contain"
                           />
@@ -1759,13 +1805,39 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                       )}
                     </div>
 
+                    {certLogoFeedback && (
+                      <div
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 ${
+                          certLogoFeedback.type === 'success'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60'
+                            : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60'
+                        }`}
+                      >
+                        {certLogoFeedback.type === 'success' ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>{certLogoFeedback.msg}</span>
+                      </div>
+                    )}
+
                     <button
                       type="button"
+                      disabled={isProcessingSchoolLogo}
                       onClick={() => schoolLogoInputRef.current?.click()}
-                      className="w-full py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      className="w-full py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{isEn ? 'Upload School Logo' : 'ផ្ទុកស្លាកសញ្ញាសាលា'}</span>
+                      <span>
+                        {isProcessingSchoolLogo
+                          ? isEn
+                            ? 'Compressing & Saving...'
+                            : 'កំពុងបង្រួម និងរក្សាទុក...'
+                          : isEn
+                          ? 'Upload School Logo'
+                          : 'ផ្ទុកស្លាកសញ្ញាសាលា'}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -2898,12 +2970,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <div 
-                      className={`w-full h-full flex items-center justify-center text-white text-5xl font-black ${activeColorObj.bgClass}`}
-                      style={progress.themeColor?.startsWith('#') ? { backgroundColor: progress.themeColor } : undefined}
-                    >
-                      {cleanName ? cleanName.charAt(0).toUpperCase() : 'U'}
-                    </div>
+                    <DefaultSilhouetteAvatar className="rounded-full" />
                   )}
                 </button>
                 <span className="text-xs font-bold text-slate-800 dark:text-white mt-2.5">
@@ -2966,29 +3033,6 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                   </button>
                 )}
               </div>
-
-              {/* Preset 3D Illustrated Avatars Gallery */}
-              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 font-khmer">
-                  {isEn ? 'Or pick a preset avatar character:' : 'ឬជ្រើសរើសរូបតំណាងគំរូ:'}
-                </span>
-                <div className="grid grid-cols-4 gap-2">
-                  {PRESET_3D_AVATARS.map((preset, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => handleChoosePresetAvatar(preset)}
-                      className={`w-14 h-14 min-w-[44px] min-h-[44px] rounded-full overflow-hidden border-2 transition-all hover:scale-110 active:scale-95 cursor-pointer mx-auto p-0.5 touch-manipulation ${
-                        selectedAvatarUrl === preset 
-                          ? 'border-indigo-600 ring-2 ring-indigo-500' 
-                          : 'border-slate-200 dark:border-slate-700'
-                      }`}
-                    >
-                      <img src={preset} alt={`Avatar ${idx + 1}`} className="w-full h-full object-cover rounded-full" referrerPolicy="no-referrer" />
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
 
             {/* Modal Footer */}
@@ -3046,11 +3090,8 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div 
-                className={`w-64 h-64 sm:w-80 sm:h-80 rounded-full flex items-center justify-center text-white text-7xl font-black shadow-2xl border-4 border-white/80 ${activeColorObj.bgClass}`}
-                style={progress.themeColor?.startsWith('#') ? { backgroundColor: progress.themeColor } : undefined}
-              >
-                {cleanName ? cleanName.charAt(0).toUpperCase() : 'U'}
+              <div className="w-64 h-64 sm:w-80 sm:h-80 rounded-full overflow-hidden shadow-2xl border-4 border-white/25">
+                <DefaultSilhouetteAvatar className="rounded-full" />
               </div>
             )}
 

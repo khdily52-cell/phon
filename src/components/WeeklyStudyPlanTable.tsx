@@ -391,7 +391,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
   const persistPlanData = () => {
     try {
       const weeklyPlanState = {
-        appName: 'Angkor English Academy',
+        appName: 'π Angkor English',
         fileFormat: 'Ankor_Weekly_Study_Plan_v1',
         exportedAt: new Date().toISOString(),
         selectedWeek,
@@ -617,7 +617,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 14px; margin-bottom: 16px;">
       <div>
         <h1 style="margin: 0; font-size: 20px; font-weight: 800; color: #1e3a8a;">
-          ${enMode ? 'Angkor English • Weekly Study Timetable' : 'អង្គរអង់គ្លេស • កាលវិភាគសិក្សាភាសាអង់គ្លេសប្រចាំសប្ដាហ៍'}
+          ${enMode ? 'π Angkor English • Weekly Study Timetable' : 'π អង្គរអង់គ្លេស • កាលវិភាគសិក្សាភាសាអង់គ្លេសប្រចាំសប្ដាហ៍'}
         </h1>
         <div style="font-size: 12px; color: #64748b; margin-top: 3px;">
           ផែនការសិក្សាប្រចាំសប្ដាហ៍ ៧ ថ្ងៃ (Weekly 7-Day Curriculum Grid)
@@ -657,13 +657,13 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
         <div style="font-weight: bold; font-size: 12px; color: #1e293b;">គ្រូបង្រៀន / អាណាព្យាបាល (Teacher / Parent)</div>
         ${signatures.teacher ? `<img src="${signatures.teacher}" alt="Teacher Signature" style="height: 52px; max-width: 170px; margin: 10px auto 0 auto; display: block; object-fit: contain;" />` : ''}
         <div class="sig-line" style="${signatures.teacher ? 'margin-top: 6px;' : ''}"></div>
-        <div style="font-size: 11px; color: #64748b;">Angkor English Academic Department</div>
+        <div style="font-size: 11px; color: #64748b;">π Angkor English Academic Department</div>
       </div>
     </div>
 
     <!-- Footer -->
     <div style="text-align: center; font-size: 10px; color: #94a3b8; margin-top: 24px; padding-top: 10px; border-top: 1px solid #f1f5f9;">
-      Angkor English Timetable • Generated on ${new Date().toLocaleDateString()} • Keep practicing daily!
+      π Angkor English Timetable • Generated on ${new Date().toLocaleDateString()} • Keep practicing daily!
     </div>
   </div>
 </body>
@@ -1526,14 +1526,14 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
 
             <div className="border-b border-slate-300 dark:border-slate-600 w-36 sm:w-48 mx-auto" />
             <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-1.5">
-              Angkor English Academy Academic Department
+              π Angkor English Academic Department
             </p>
           </div>
         </div>
 
         {/* Timetable Footer Stamp */}
         <div className="text-center text-[10px] text-slate-400 border-t border-slate-100 pt-2 font-sans">
-          Angkor English Academy • Generated on {new Date().toLocaleDateString()} • Keep practicing daily!
+          π Angkor English • Generated on {new Date().toLocaleDateString()} • Keep practicing daily!
         </div>
 
       </div>
@@ -1609,7 +1609,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
                 <div className="flex items-center justify-between border-b-2 border-blue-900 pb-3 mb-4">
                   <div>
                     <h2 className="text-base sm:text-lg font-extrabold text-blue-900 font-khmer">
-                      {isEn ? 'Angkor English • Weekly Study Timetable' : 'អង្គរអង់គ្លេស • កាលវិភាគសិក្សាភាសាអង់គ្លេសប្រចាំសប្ដាហ៍'}
+                      {isEn ? 'π Angkor English • Weekly Study Timetable' : 'π អង្គរអង់គ្លេស • កាលវិភាគសិក្សាភាសាអង់គ្លេសប្រចាំសប្ដាហ៍'}
                     </h2>
                     <p className="text-[11px] text-slate-500">
                       ផែនការសិក្សា ៧ ថ្ងៃ (Weekly 7-Day Curriculum Grid)
@@ -1720,7 +1720,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
                       <div className="h-6" />
                     )}
                     <div className="border-b border-slate-300 w-32 mx-auto my-2" />
-                    <p className="text-[10px] text-slate-500">Angkor English Academy</p>
+                    <p className="text-[10px] text-slate-500">π Angkor English</p>
                   </div>
                 </div>
               </div>

@@ -33,16 +33,19 @@ export function getAvatarImageStyle(crop?: Partial<AvatarCropConfig> | null): CS
   };
 }
 
-export const PRESET_3D_AVATARS = [
-  'https://api.dicebear.com/7.x/adventurer/svg?seed=Dara&backgroundColor=c0aede',
-  'https://api.dicebear.com/7.x/adventurer/svg?seed=Sophea&backgroundColor=ffd5dc',
-  'https://api.dicebear.com/7.x/adventurer/svg?seed=Vannak&backgroundColor=b6e3f4',
-  'https://api.dicebear.com/7.x/adventurer/svg?seed=Bopha&backgroundColor=d1d4f9',
-  'https://api.dicebear.com/7.x/adventurer/svg?seed=Admin&backgroundColor=c0aede',
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=80',
-];
+export const PRESET_3D_AVATARS: string[] = [];
+
+/**
+ * Strips legacy auto-generated cartoon avatar URLs (e.g. DiceBear) so users
+ * without an uploaded photo start with a clean blank placeholder instead.
+ */
+export function sanitizeUserAvatarUrl(url?: string | null): string {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.includes('api.dicebear.com')) return '';
+  return trimmed;
+}
 
 /**
  * Optimizes an uploaded image file using HTML5 Canvas to ensure it stays crisp,
@@ -255,8 +258,8 @@ export function getStoredUserAvatar(identifier?: string, userName?: string): str
     
     // 1) Direct user avatar key
     if (cleanId) {
-      const direct = localStorage.getItem(`eng_kh_user_avatar_${cleanId}`);
-      if (direct && direct.trim()) return direct.trim();
+      const direct = sanitizeUserAvatarUrl(localStorage.getItem(`eng_kh_user_avatar_${cleanId}`));
+      if (direct) return direct;
 
       // 2) Account progress key
       const accountProgKey = `eng_kh_account_progress_${cleanId}`;
@@ -264,8 +267,9 @@ export function getStoredUserAvatar(identifier?: string, userName?: string): str
       if (rawProg) {
         try {
           const parsed = JSON.parse(rawProg);
-          if (parsed?.avatarUrl && typeof parsed.avatarUrl === 'string' && parsed.avatarUrl.trim()) {
-            return parsed.avatarUrl.trim();
+          const cleanParsedAvatar = sanitizeUserAvatarUrl(parsed?.avatarUrl);
+          if (cleanParsedAvatar) {
+            return cleanParsedAvatar;
           }
         } catch {
           // ignore
@@ -285,14 +289,15 @@ export function getStoredUserAvatar(identifier?: string, userName?: string): str
       return matchId || matchName;
     });
 
-    if (matched?.avatarUrl && matched.avatarUrl.trim()) {
-      return matched.avatarUrl.trim();
+    const cleanMatchedAvatar = sanitizeUserAvatarUrl(matched?.avatarUrl);
+    if (cleanMatchedAvatar) {
+      return cleanMatchedAvatar;
     }
 
     // 4) General currentUser.avatarUrl fallback if matches active session
-    const currentAvatar = localStorage.getItem('currentUser.avatarUrl');
-    if (currentAvatar && currentAvatar.trim()) {
-      return currentAvatar.trim();
+    const currentAvatar = sanitizeUserAvatarUrl(localStorage.getItem('currentUser.avatarUrl'));
+    if (currentAvatar) {
+      return currentAvatar;
     }
 
     return null;

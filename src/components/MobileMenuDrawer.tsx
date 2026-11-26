@@ -28,6 +28,7 @@ import { UserProgress, DifficultyLevel, UserRole, NavigationTab } from '../types
 import { isDeveloperRole, hasAdminPrivilege, getCleanDisplayName, canAccessContentPortal } from '../utils/memberStorage';
 import { THEME_COLORS } from './ThemeAndFontSettingsModal';
 import { PWAInstallButton } from './PWAInstallButton';
+import { PI_BRAND, PiIconBadge } from './PiHomeScreenBrand';
 import {
   saveAndSyncAvatar,
   compressImageFile,
@@ -39,6 +40,7 @@ import {
 import { NavFeatureIcon, NavFeatureIconType } from './NavFeatureIcons';
 import { AvatarCropperModal } from './AvatarCropperModal';
 import { CoverPatternLayer, CoverWatermarkPi, getCoverBackgroundStyle } from '../utils/coverThemeEngine';
+import { DefaultSilhouetteAvatar } from './DefaultSilhouetteAvatar';
 
 interface MobileMenuDrawerProps {
   isOpen: boolean;
@@ -182,18 +184,14 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
         
         {/* Drawer Top Header */}
         <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-indigo-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-purple-600 flex items-center justify-center shadow-xs shadow-indigo-500/30">
-              <span className="text-lg sm:text-xl font-black bg-gradient-to-tr from-amber-300 via-orange-400 to-rose-400 bg-clip-text text-transparent select-none">
-                π
-              </span>
-            </div>
+          <div className="flex items-center gap-2.5">
+            <PiIconBadge size="sm" animated />
             <div>
               <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white font-khmer leading-tight">
                 {isEn ? 'Navigation Menu' : 'បញ្ជីមុខងារ (Menu)'}
               </h2>
-              <p className="text-[9px] sm:text-[10px] text-indigo-600 dark:text-indigo-400 font-medium leading-tight">
-                Angkor English Academy
+              <p className="text-[9px] sm:text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold leading-tight">
+                {PI_BRAND.name}
               </p>
             </div>
           </div>
@@ -243,9 +241,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <div className={`w-full h-full flex items-center justify-center text-white text-base font-bold ${activeColorObj.bgClass}`}>
-                      {cleanName.charAt(0).toUpperCase()}
-                    </div>
+                    <DefaultSilhouetteAvatar />
                   )}
                 </div>
                 <div className="absolute -bottom-1 -right-1 p-1 bg-gradient-to-tr from-amber-400 to-pink-500 rounded-full text-white border border-purple-900 shadow-xs">
@@ -329,6 +325,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
                 <div key={item.id} className="space-y-1">
                   <button
                     id={`mobile-nav-${item.id}`}
+                    type="button"
                     onClick={() => {
                       onSelectTab(item.id);
                       onClose();
@@ -365,6 +362,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
                   {isLessons && (
                     <div className="grid grid-cols-3 gap-1 px-1 font-khmer">
                       <button
+                        type="button"
                         onClick={() => {
                           onSelectTab('lessons');
                           onClose();
@@ -375,6 +373,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
                         {isEn ? '🌱 Beg (A1)' : '🌱 ដំបូង (A1)'}
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           onSelectTab('lessons');
                           onClose();
@@ -385,6 +384,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
                         {isEn ? '⚡ Int (B1)' : '⚡ មធ្យម (B1)'}
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           onSelectTab('lessons');
                           onClose();
@@ -430,6 +430,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
 
             {/* My Profile Settings */}
             <button
+              type="button"
               onClick={() => {
                 onClose();
                 onOpenProfile();
@@ -449,6 +450,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
 
             {/* Settings */}
             <button
+              type="button"
               onClick={() => {
                 onClose();
                 onOpenSettings();
@@ -469,6 +471,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
             {/* Placement Test */}
             {onOpenPlacementTest && (
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onOpenPlacementTest();
@@ -493,6 +496,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
 
             {/* Graduation Certificate */}
             <button
+              type="button"
               onClick={() => {
                 onClose();
                 onOpenCertificate();
@@ -515,6 +519,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
             {/* Personal Login QR */}
             {onOpenPersonalQr && (
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onOpenPersonalQr();
@@ -546,6 +551,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
 
                 {onOpenAdminMembers && (
                   <button
+                    type="button"
                     onClick={() => {
                       onClose();
                       onOpenAdminMembers();
@@ -569,6 +575,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
                 {/* Content Portal (CMS) for Developer / Admin */}
                 {hasCmsAccess && (
                   <button
+                    type="button"
                     onClick={() => {
                       onSelectTab('developer-cms');
                       onClose();
@@ -592,6 +599,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
 
                 {isDev && (
                   <button
+                    type="button"
                     onClick={() => {
                       onClose();
                       onOpenAdmin();
@@ -615,6 +623,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
                 {/* Developer Failover Backups */}
                 {isDev && onOpenDeveloperBackup && (
                   <button
+                    type="button"
                     onClick={() => {
                       onClose();
                       onOpenDeveloperBackup();

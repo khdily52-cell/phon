@@ -217,17 +217,29 @@ export const LiveClockDateBadge: React.FC<LiveClockDateBadgeProps> = ({ isEn = f
     }, 1000);
 
     // Pre-warm system voice list asynchronously
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.getVoices();
-      const handleVoicesChanged = () => {
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
         window.speechSynthesis.getVoices();
-      };
-      window.speechSynthesis.addEventListener?.('voiceschanged', handleVoicesChanged);
-      return () => {
-        clearInterval(timer);
-        stopSpeaking();
-        window.speechSynthesis.removeEventListener?.('voiceschanged', handleVoicesChanged);
-      };
+        const handleVoicesChanged = () => {
+          try {
+            window.speechSynthesis.getVoices();
+          } catch {
+            // ignore
+          }
+        };
+        window.speechSynthesis.addEventListener?.('voiceschanged', handleVoicesChanged);
+        return () => {
+          clearInterval(timer);
+          stopSpeaking();
+          try {
+            window.speechSynthesis.removeEventListener?.('voiceschanged', handleVoicesChanged);
+          } catch {
+            // ignore
+          }
+        };
+      }
+    } catch {
+      // ignore speechSynthesis access errors
     }
 
     return () => {
@@ -248,13 +260,23 @@ export const LiveClockDateBadge: React.FC<LiveClockDateBadgeProps> = ({ isEn = f
       }
     };
 
-    if (isPopoverOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('keydown', handleKeyDown);
+    try {
+      if (isPopoverOpen && typeof document !== 'undefined') {
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
+      }
+    } catch {
+      // ignore document listener errors
     }
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
+      try {
+        if (typeof document !== 'undefined') {
+          document.removeEventListener('mousedown', handleClickOutside);
+          document.removeEventListener('keydown', handleKeyDown);
+        }
+      } catch {
+        // ignore document listener cleanup errors
+      }
     };
   }, [isPopoverOpen]);
 
@@ -264,9 +286,13 @@ export const LiveClockDateBadge: React.FC<LiveClockDateBadgeProps> = ({ isEn = f
     overrideGender?: VoiceGender,
     overrideSpeed?: PlaybackSpeed
   ) => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.resume();
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+      }
+    } catch {
+      // ignore speechSynthesis errors
     }
     if (part) {
       setSpeakingPart(part);
@@ -352,7 +378,7 @@ export const LiveClockDateBadge: React.FC<LiveClockDateBadgeProps> = ({ isEn = f
         {/* Inner Badge Pill Container */}
         <div
           id="live-welcome-clock-badge-inner"
-          className="relative z-10 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-800 dark:text-white border border-white/60 dark:border-slate-800"
+          className="relative z-10 inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-white/70 dark:border-slate-700/80"
         >
           {/* Click-to-Speak Time Segment */}
           <button
@@ -382,7 +408,7 @@ export const LiveClockDateBadge: React.FC<LiveClockDateBadgeProps> = ({ isEn = f
                   : 'text-indigo-600 dark:text-indigo-400'
               }`}
             />
-            <span className="font-mono tabular-nums font-bold text-xs sm:text-[13px] tracking-tight text-slate-900 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-sky-300 transition-colors">
+            <span className="font-mono tabular-nums font-medium text-xs sm:text-[13px] tracking-tight text-slate-900 dark:text-slate-100 group-hover:text-indigo-700 dark:group-hover:text-sky-300 transition-colors">
               {timeString}
             </span>
           </button>
@@ -414,7 +440,7 @@ export const LiveClockDateBadge: React.FC<LiveClockDateBadgeProps> = ({ isEn = f
                   : 'text-amber-500 dark:text-amber-400'
               }`}
             />
-            <span className="font-battambang text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 group-hover:text-amber-800 dark:group-hover:text-amber-300 font-semibold truncate transition-colors">
+            <span className="font-battambang text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 group-hover:text-amber-800 dark:group-hover:text-amber-300 font-normal truncate transition-colors">
               {dateString}
             </span>
           </button>

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Bell, CheckCheck, Sparkles, Flame, Cloud, Award, BookOpen, X, RefreshCw } from 'lucide-react';
 import { UserProgress } from '../types';
 import { broadcastCloudUpdate, subscribeToCloudUpdates } from '../utils/cloudSync';
+import { PI_BRAND } from './PiHomeScreenBrand';
 
 interface NotificationBellProps {
   progress: UserProgress;
@@ -301,8 +302,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ progress, cl
 
             {/* Footer */}
             <div className="py-2 px-3 bg-slate-50 border-t border-slate-100 text-center shrink-0">
-              <span className={`text-[10px] text-slate-500 ${isEn ? 'font-sans' : 'font-khmer'}`}>
-                {isEn ? 'Angkor English Academy' : 'សាលាភាសាអង់គ្លេសអង្គរ'}
+              <span className={`text-[10px] font-semibold text-indigo-700 ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                {isEn ? PI_BRAND.name : PI_BRAND.nameKh}
               </span>
             </div>
           </div>

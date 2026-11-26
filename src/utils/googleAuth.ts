@@ -94,43 +94,55 @@ function getOrInitFirebaseAuth(): Auth | null {
  * so sign-in clicks can open popups within the synchronous user-gesture callstack.
  */
 export function preloadGoogleIdentityScript(): Promise<boolean> {
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return Promise.resolve(false);
-  }
-  if (window.google?.accounts?.oauth2) {
-    return Promise.resolve(true);
-  }
-  if (gisLoadPromise) {
-    return gisLoadPromise;
-  }
-
-  gisLoadPromise = new Promise<boolean>((resolve) => {
-    const existing = document.getElementById(GIS_SCRIPT_ID) as HTMLScriptElement | null;
-    if (existing) {
-      const checkReady = () => resolve(Boolean(window.google?.accounts?.oauth2));
-      existing.addEventListener('load', checkReady, { once: true });
-      existing.addEventListener('error', () => resolve(false), { once: true });
-      setTimeout(() => resolve(Boolean(window.google?.accounts?.oauth2)), 3500);
-      return;
+  try {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      return Promise.resolve(false);
+    }
+    if (window.google?.accounts?.oauth2) {
+      return Promise.resolve(true);
+    }
+    if (gisLoadPromise) {
+      return gisLoadPromise;
     }
 
-    const script = document.createElement('script');
-    script.id = GIS_SCRIPT_ID;
-    script.src = GIS_SCRIPT_SRC;
-    script.async = true;
-    script.defer = true;
-    script.onload = () => resolve(Boolean(window.google?.accounts?.oauth2));
-    script.onerror = () => resolve(false);
-    document.head.appendChild(script);
-  });
+    gisLoadPromise = new Promise<boolean>((resolve) => {
+      try {
+        const existing = document.getElementById(GIS_SCRIPT_ID) as HTMLScriptElement | null;
+        if (existing) {
+          const checkReady = () => resolve(Boolean(window.google?.accounts?.oauth2));
+          existing.addEventListener('load', checkReady, { once: true });
+          existing.addEventListener('error', () => resolve(false), { once: true });
+          window.setTimeout(() => resolve(Boolean(window.google?.accounts?.oauth2)), 3500);
+          return;
+        }
 
-  return gisLoadPromise;
+        const script = document.createElement('script');
+        script.id = GIS_SCRIPT_ID;
+        script.src = GIS_SCRIPT_SRC;
+        script.async = true;
+        script.defer = true;
+        script.onload = () => resolve(Boolean(window.google?.accounts?.oauth2));
+        script.onerror = () => resolve(false);
+        (document.head || document.documentElement).appendChild(script);
+      } catch {
+        resolve(false);
+      }
+    });
+
+    return gisLoadPromise;
+  } catch {
+    return Promise.resolve(false);
+  }
 }
 
 function getConfiguredGoogleClientId(): string {
-  const envClientId =
-    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_CLIENT_ID || '';
-  return envClientId.trim() || (firebaseConfig?.oAuthClientId || '').trim();
+  try {
+    const envClientId =
+      (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_CLIENT_ID || '';
+    return envClientId.trim() || (firebaseConfig?.oAuthClientId || '').trim();
+  } catch {
+    return (firebaseConfig?.oAuthClientId || '').trim();
+  }
 }
 
 async function fetchGoogleUserInfo(accessToken: string): Promise<GoogleUserProfile | null> {

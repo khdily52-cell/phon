@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { DeveloperBackupModal } from './DeveloperBackupModal';
 import { PersonalQrModal } from './PersonalQrModal';
+import { DefaultSilhouetteAvatar } from './DefaultSilhouetteAvatar';
 import { AppMember, UserRole, UserProgress } from '../types';
 import { 
   loadMembers, 
@@ -370,7 +371,7 @@ export const AdminMemberModal: React.FC<AdminMemberModalProps> = ({ isOpen, onCl
       passcode: finalPass,
       secondaryContact: newBackupContact.trim() || undefined,
       backupIdentifiers: allBackups,
-      avatarUrl: `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(newName.trim())}&backgroundColor=c0aede`,
+      avatarUrl: '',
     });
 
     // Save primary account for instant login
@@ -673,12 +674,18 @@ export const AdminMemberModal: React.FC<AdminMemberModalProps> = ({ isOpen, onCl
                       className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-white dark:bg-[#1E293B] border border-amber-200/90 dark:border-amber-800/60 shadow-2xs"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={pending.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                          alt={pending.fullName}
-                          className="w-9 h-9 rounded-xl object-cover border border-amber-200 dark:border-slate-700 shrink-0"
-                          referrerPolicy="no-referrer"
-                        />
+                        {pending.avatarUrl && !pending.avatarUrl.includes('api.dicebear.com') ? (
+                          <img
+                            src={pending.avatarUrl}
+                            alt={pending.fullName}
+                            className="w-9 h-9 rounded-xl object-cover border border-amber-200 dark:border-slate-700 shrink-0"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-xl overflow-hidden border border-amber-200 dark:border-slate-700 shrink-0">
+                            <DefaultSilhouetteAvatar />
+                          </div>
+                        )}
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm truncate">
@@ -772,12 +779,18 @@ export const AdminMemberModal: React.FC<AdminMemberModalProps> = ({ isOpen, onCl
                     {/* Header: Avatar, Name, Role */}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={member.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                          alt={member.fullName}
-                          className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
-                          referrerPolicy="no-referrer"
-                        />
+                        {member.avatarUrl && !member.avatarUrl.includes('api.dicebear.com') ? (
+                          <img
+                            src={member.avatarUrl}
+                            alt={member.fullName}
+                            className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0">
+                            <DefaultSilhouetteAvatar />
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <div className="font-bold text-slate-900 dark:text-white text-sm truncate">
                             {member.fullName}
@@ -913,12 +926,18 @@ export const AdminMemberModal: React.FC<AdminMemberModalProps> = ({ isOpen, onCl
                         {/* Name & Avatar */}
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-3">
-                            <img
-                              src={member.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                              alt={member.fullName}
-                              className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                              referrerPolicy="no-referrer"
-                            />
+                            {member.avatarUrl && !member.avatarUrl.includes('api.dicebear.com') ? (
+                              <img
+                                src={member.avatarUrl}
+                                alt={member.fullName}
+                                className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                                referrerPolicy="no-referrer"
+                              />
+                            ) : (
+                              <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0">
+                                <DefaultSilhouetteAvatar />
+                              </div>
+                            )}
                             <div>
                               <div className="font-bold text-slate-900 dark:text-white text-sm">
                                 {member.fullName}

@@ -47,6 +47,10 @@ export function broadcastCloudUpdate(type: CloudSyncMessage['type'], payload?: a
 }
 
 export function subscribeToCloudUpdates(onUpdate: (msg: CloudSyncMessage) => void): () => void {
+  if (typeof window === 'undefined') {
+    return () => {};
+  }
+
   const channel = getCloudBroadcastChannel();
 
   const handleStorageEvent = (event: StorageEvent) => {
@@ -66,16 +70,24 @@ export function subscribeToCloudUpdates(onUpdate: (msg: CloudSyncMessage) => voi
     }
   };
 
-  if (channel) {
-    channel.addEventListener('message', handleBroadcastMessage);
+  try {
+    if (channel) {
+      channel.addEventListener('message', handleBroadcastMessage);
+    }
+    window.addEventListener('storage', handleStorageEvent);
+  } catch {
+    // ignore listener errors
   }
-  window.addEventListener('storage', handleStorageEvent);
 
   return () => {
-    if (channel) {
-      channel.removeEventListener('message', handleBroadcastMessage);
+    try {
+      if (channel) {
+        channel.removeEventListener('message', handleBroadcastMessage);
+      }
+      window.removeEventListener('storage', handleStorageEvent);
+    } catch {
+      // ignore cleanup errors
     }
-    window.removeEventListener('storage', handleStorageEvent);
   };
 }
 

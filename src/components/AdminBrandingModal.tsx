@@ -18,6 +18,7 @@ import {
 import { AppBrandConfig, AppLogoIconKey, AppLogoType } from '../types';
 import { DEFAULT_BRAND_CONFIG } from '../utils/brandConfig';
 import { BrandLogo } from './BrandLogo';
+import { PI_BRAND } from './PiHomeScreenBrand';
 
 interface AdminBrandingModalProps {
   isOpen: boolean;
@@ -120,9 +121,9 @@ export const AdminBrandingModal: React.FC<AdminBrandingModalProps> = ({
         <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
           
           {/* Live Preview Card */}
-          <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="p-4 rounded-xl border border-purple-200 bg-indigo-50/50 space-y-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
               Live Preview / ទិដ្ឋភាពជាក់ស្តែងក្នុង Header & Certificate
             </span>
             <div className="flex items-center gap-3 pt-1">
@@ -131,7 +132,7 @@ export const AdminBrandingModal: React.FC<AdminBrandingModalProps> = ({
                 <div className="text-base font-bold text-slate-900 leading-tight">
                   {currentPreviewConfig.appName}
                 </div>
-                <div className="font-khmer text-xs text-emerald-700 font-semibold mt-0.5">
+                <div className="font-khmer text-xs text-purple-700 font-semibold mt-0.5">
                   {currentPreviewConfig.appNameKh}
                 </div>
                 <div className="text-[11px] text-slate-500 mt-0.5">
@@ -150,28 +151,28 @@ export const AdminBrandingModal: React.FC<AdminBrandingModalProps> = ({
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 flex justify-between">
                 <span>App Name (English)</span>
-                <span className="text-slate-400 text-[11px]">e.g. Angkor English Academy</span>
+                <span className="text-slate-400 text-[11px]">e.g. {PI_BRAND.name}</span>
               </label>
               <input
                 type="text"
                 value={appName}
                 onChange={(e) => setAppName(e.target.value)}
-                placeholder="Angkor English Academy"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                placeholder={PI_BRAND.name}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
               />
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 font-khmer flex justify-between">
                 <span>ឈ្មោះកម្មវិធីជាភាសាខ្មែរ (Khmer App Name)</span>
-                <span className="text-slate-400 text-[11px]">ឧ. បណ្ឌិតសភាភាសាអង់គ្លេសអង្គរ</span>
+                <span className="text-slate-400 text-[11px]">ឧ. {PI_BRAND.nameKh}</span>
               </label>
               <input
                 type="text"
                 value={appNameKh}
                 onChange={(e) => setAppNameKh(e.target.value)}
-                placeholder="បណ្ឌិតសភាភាសាអង់គ្លេសអង្គរ"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-khmer focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                placeholder={PI_BRAND.nameKh}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-khmer focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
               />
             </div>
 

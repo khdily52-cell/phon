@@ -520,59 +520,69 @@ export function applyThemeGlobally(
   themeColor: ThemeColorId = 'default',
   themeBrightness: ThemeBrightness = 'light'
 ): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-  const isCustom = themeColor !== 'default';
-  const colorDef = getThemeColorDef(themeColor);
-  const effectiveGradient = colorDef.gradient || `linear-gradient(135deg, ${colorDef.gradientFrom} 0%, ${colorDef.gradientTo} 100%)`;
+  try {
+    const isCustom = themeColor !== 'default';
+    const colorDef = getThemeColorDef(themeColor);
+    const effectiveGradient = colorDef.gradient || `linear-gradient(135deg, ${colorDef.gradientFrom} 0%, ${colorDef.gradientTo} 100%)`;
 
-  const root = document.documentElement;
-  const body = document.body;
+    const root = document.documentElement;
+    const body = document.body;
 
-  // 1. Set dynamic CSS Root variables - true CSS gradient applied directly to element backgrounds
-  root.style.setProperty('--primary', colorDef.primary);
-  root.style.setProperty('--primary-hover', colorDef.hover);
-  root.style.setProperty('--primary-active', colorDef.active);
-  root.style.setProperty('--primary-light', colorDef.light);
-  root.style.setProperty('--primary-border', colorDef.border);
-  root.style.setProperty('--primary-ring', colorDef.ring);
-  root.style.setProperty('--primary-text', colorDef.text);
-  root.style.setProperty('--accent', colorDef.primary);
-  root.style.setProperty('--accent-hover', colorDef.hover);
-  root.style.setProperty('--accent-light', colorDef.light);
-  root.style.setProperty('--theme-gradient', effectiveGradient);
-  root.style.setProperty('--primary-gradient', effectiveGradient);
-  root.style.setProperty('--accent-gradient', effectiveGradient);
-  root.style.setProperty('--theme-bg', effectiveGradient);
+    if (root?.style) {
+      // 1. Set dynamic CSS Root variables - true CSS gradient applied directly to element backgrounds
+      root.style.setProperty('--primary', colorDef.primary);
+      root.style.setProperty('--primary-hover', colorDef.hover);
+      root.style.setProperty('--primary-active', colorDef.active);
+      root.style.setProperty('--primary-light', colorDef.light);
+      root.style.setProperty('--primary-border', colorDef.border);
+      root.style.setProperty('--primary-ring', colorDef.ring);
+      root.style.setProperty('--primary-text', colorDef.text);
+      root.style.setProperty('--accent', colorDef.primary);
+      root.style.setProperty('--accent-hover', colorDef.hover);
+      root.style.setProperty('--accent-light', colorDef.light);
+      root.style.setProperty('--theme-gradient', effectiveGradient);
+      root.style.setProperty('--primary-gradient', effectiveGradient);
+      root.style.setProperty('--accent-gradient', effectiveGradient);
+      root.style.setProperty('--theme-bg', effectiveGradient);
+    }
 
-  // 2. Set theme data attributes for CSS targeting
-  root.setAttribute('data-theme-color', themeColor);
-  root.setAttribute('data-theme', themeBrightness);
-  root.setAttribute('data-theme-custom', isCustom ? 'true' : 'false');
-  body.setAttribute('data-theme-color', themeColor);
-  body.setAttribute('data-theme', themeBrightness);
-  body.setAttribute('data-theme-custom', isCustom ? 'true' : 'false');
+    // 2. Set theme data attributes for CSS targeting
+    if (root) {
+      root.setAttribute('data-theme-color', themeColor);
+      root.setAttribute('data-theme', themeBrightness);
+      root.setAttribute('data-theme-custom', isCustom ? 'true' : 'false');
+    }
+    if (body) {
+      body.setAttribute('data-theme-color', themeColor);
+      body.setAttribute('data-theme', themeBrightness);
+      body.setAttribute('data-theme-custom', isCustom ? 'true' : 'false');
+    }
 
-  // 3. Handle theme brightness classes strictly: light, dark, warm
-  const isDark = themeBrightness === 'dark';
-  const isWarm = themeBrightness === 'warm';
+    // 3. Handle theme brightness classes strictly: light, dark, warm
+    const isDark = themeBrightness === 'dark';
+    const isWarm = themeBrightness === 'warm';
 
-  if (isDark) {
-    root.classList.add('dark');
-    body.classList.add('dark');
-    root.classList.remove('warm');
-    body.classList.remove('warm');
-  } else if (isWarm) {
-    root.classList.add('warm');
-    body.classList.add('warm');
-    root.classList.remove('dark');
-    body.classList.remove('dark');
-  } else {
-    // Light is default
-    root.classList.remove('dark');
-    body.classList.remove('dark');
-    root.classList.remove('warm');
-    body.classList.remove('warm');
+    if (isDark) {
+      root?.classList.add('dark');
+      body?.classList.add('dark');
+      root?.classList.remove('warm');
+      body?.classList.remove('warm');
+    } else if (isWarm) {
+      root?.classList.add('warm');
+      body?.classList.add('warm');
+      root?.classList.remove('dark');
+      body?.classList.remove('dark');
+    } else {
+      // Light is default
+      root?.classList.remove('dark');
+      body?.classList.remove('dark');
+      root?.classList.remove('warm');
+      body?.classList.remove('warm');
+    }
+  } catch {
+    // Ignore DOM theme sync errors
   }
 
   // 4. Persist to localStorage for immediate retrieval on load
@@ -584,6 +594,47 @@ export function applyThemeGlobally(
   }
 }
 
+const HEADER_OPACITY_STORAGE_KEY = 'eng_kh_header_opacity';
+
+export function clampHeaderOpacity(value?: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 100;
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+export function getStoredHeaderOpacity(): number {
+  if (typeof window === 'undefined') return 100;
+  try {
+    const raw = localStorage.getItem(HEADER_OPACITY_STORAGE_KEY);
+    if (raw === null) return 100;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? clampHeaderOpacity(parsed) : 100;
+  } catch {
+    return 100;
+  }
+}
+
+export function applyHeaderOpacityGlobally(opacityPercent?: number): number {
+  const safePercent = clampHeaderOpacity(
+    typeof opacityPercent === 'number' ? opacityPercent : getStoredHeaderOpacity()
+  );
+  const ratio = safePercent / 100;
+
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    try {
+      const root = document.documentElement;
+      if (root?.style) {
+        root.style.setProperty('--header-opacity', String(ratio));
+        root.style.setProperty('--header-bg-opacity', String(ratio));
+        root.style.setProperty('--header-opacity-pct', `${safePercent}%`);
+      }
+      localStorage.setItem(HEADER_OPACITY_STORAGE_KEY, String(safePercent));
+    } catch {
+      // ignore DOM or storage errors
+    }
+  }
+  return safePercent;
+}
+
 /**
  * Load initial theme from localStorage on application startup
  * Defaults strictly to Light mode and default multi-color theme
@@ -591,9 +642,11 @@ export function applyThemeGlobally(
 export function getStoredThemeConfig(): {
   color: ThemeColorId;
   brightness: ThemeBrightness;
+  headerOpacity: number;
 } {
+  const headerOpacity = getStoredHeaderOpacity();
   if (typeof window === 'undefined') {
-    return { color: 'default', brightness: 'light' };
+    return { color: 'default', brightness: 'light', headerOpacity };
   }
 
   try {
@@ -605,15 +658,16 @@ export function getStoredThemeConfig(): {
 
     if (savedColor) {
       if (savedColor.startsWith('#') || savedColor in THEME_COLOR_MAP) {
-        return { color: savedColor, brightness };
+        return { color: savedColor, brightness, headerOpacity };
       }
     }
 
     return {
       color: 'default',
       brightness,
+      headerOpacity,
     };
   } catch {
-    return { color: 'default', brightness: 'light' };
+    return { color: 'default', brightness: 'light', headerOpacity };
   }
 }

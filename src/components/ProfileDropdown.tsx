@@ -36,6 +36,7 @@ import {
 import { PWAInstallButton } from './PWAInstallButton';
 import { AvatarCropperModal } from './AvatarCropperModal';
 import { CoverPatternLayer, CoverWatermarkPi, getCoverBackgroundStyle } from '../utils/coverThemeEngine';
+import { DefaultSilhouetteAvatar } from './DefaultSilhouetteAvatar';
 
 interface ProfileDropdownProps {
   progress: UserProgress;
@@ -88,6 +89,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
 
   // Close when clicking outside
   useEffect(() => {
+    if (!showProfileMenu) return;
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setShowProfileMenu(false);
@@ -95,7 +97,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [showProfileMenu]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -173,6 +175,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
         /* Mobile View Trigger: Strict container using relative flex items-center gap-1.5 */
         <button
           id="btn-mobile-avatar-trigger"
+          type="button"
           data-testid="profile-button"
           aria-label="Profile Menu"
           aria-haspopup="true"
@@ -192,12 +195,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div 
-                className={`w-full h-full flex items-center justify-center text-white font-bold text-xs ${activeColorObj.bgClass}`}
-                style={progress.themeColor?.startsWith('#') ? { backgroundColor: progress.themeColor } : undefined}
-              >
-                {cleanName.charAt(0).toUpperCase()}
-              </div>
+              <DefaultSilhouetteAvatar className="rounded-full" />
             )}
           </div>
 
@@ -234,6 +232,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
         /* Desktop View Trigger: Unchanged Desktop Layout */
         <button
           id="btn-user-avatar-trigger"
+          type="button"
           data-testid="profile-button"
           aria-label="Profile Menu"
           aria-haspopup="true"
@@ -255,12 +254,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                     referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <div 
-                    className={`w-full h-full rounded-full flex items-center justify-center text-white font-bold text-sm ${activeColorObj.bgClass}`}
-                    style={progress.themeColor?.startsWith('#') ? { backgroundColor: progress.themeColor } : undefined}
-                  >
-                    {cleanName.charAt(0).toUpperCase()}
-                  </div>
+                  <DefaultSilhouetteAvatar className="rounded-full" />
                 )}
               </div>
             </div>
@@ -352,12 +346,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <div 
-                      className={`w-full h-full flex items-center justify-center text-white text-base font-black ${activeColorObj.bgClass}`}
-                      style={progress.themeColor?.startsWith('#') ? { backgroundColor: progress.themeColor } : undefined}
-                    >
-                      {cleanName.charAt(0).toUpperCase()}
-                    </div>
+                    <DefaultSilhouetteAvatar className="rounded-full" />
                   )}
                 </div>
                 <div 
@@ -610,6 +599,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
             {/* Profile Settings (Edit Name, Avatar, Personal Info, Security & Password) */}
             <button
               id="dropdown-btn-profile-settings"
+              type="button"
               onClick={() => {
                 setShowProfileMenu(false);
                 onOpenProfile();
@@ -638,6 +628,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
             {/* Placement Test */}
             <button
               id="dropdown-btn-placement-test"
+              type="button"
               onClick={() => {
                 setShowProfileMenu(false);
                 onOpenPlacementTest?.();
@@ -662,6 +653,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
             {/* Certificate */}
             <button
               id="dropdown-btn-certificate"
+              type="button"
               onClick={() => {
                 setShowProfileMenu(false);
                 onOpenCertificate();
@@ -693,6 +685,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
               {/* Member Management Portal */}
               <button
                 id="dropdown-btn-admin-members"
+                type="button"
                 onClick={() => {
                   setShowProfileMenu(false);
                   onOpenAdminMembers?.();
@@ -716,6 +709,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
               {(isDev || isAdmin) && canAccessContentPortal(progress.userIdentifier || progress.email, progress.userName, effectiveRole) && onSelectTab && (
                 <button
                   id="dropdown-btn-dev-cms"
+                  type="button"
                   onClick={() => {
                     setShowProfileMenu(false);
                     onSelectTab('developer-cms');
@@ -743,6 +737,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
               {isDev && (
                 <button
                   id="dropdown-btn-dev-brand"
+                  type="button"
                   onClick={() => {
                     setShowProfileMenu(false);
                     onOpenAdmin();
@@ -765,6 +760,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
               {isDev && onOpenDeveloperBackup && (
                 <button
                   id="dropdown-btn-dev-backup"
+                  type="button"
                   onClick={() => {
                     setShowProfileMenu(false);
                     onOpenDeveloperBackup();
@@ -792,6 +788,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
           <div className="p-3 bg-white dark:bg-slate-900">
             <button
               id="dropdown-btn-app-settings"
+              type="button"
               onClick={() => {
                 setShowProfileMenu(false);
                 onOpenSettings();

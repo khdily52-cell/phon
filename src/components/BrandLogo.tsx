@@ -1,14 +1,6 @@
 import React from 'react';
-import { 
-  Landmark, 
-  GraduationCap, 
-  BookOpen, 
-  Globe, 
-  ShieldCheck, 
-  Crown, 
-  Sparkles 
-} from 'lucide-react';
-import { AppBrandConfig, AppLogoIconKey } from '../types';
+import { AppBrandConfig } from '../types';
+import { PiIconBadge } from './PiHomeScreenBrand';
 
 interface BrandLogoProps {
   brand?: AppBrandConfig;
@@ -28,63 +20,18 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     xl: 'w-16 h-16 text-xl',
   }[size];
 
-  const iconSize = {
-    sm: 'w-4 h-4',
-    md: 'w-5 h-5',
-    lg: 'w-6 h-6',
-    xl: 'w-8 h-8',
-  }[size];
-
   if (brand && brand.logoType === 'image' && brand.logoImageUrl) {
     return (
       <img
         src={brand.logoImageUrl}
-        alt={brand.appName || 'Logo'}
+        alt={brand.appName || 'π Angkor English'}
         className={`${sizeClasses} rounded-xl object-contain border border-slate-200 bg-white shadow-xs ${className}`}
         onError={(e) => {
-          // Fallback to temple icon if image fails to load
           e.currentTarget.style.display = 'none';
         }}
       />
     );
   }
 
-  if (brand && brand.logoType === 'emoji' && brand.logoEmoji) {
-    return (
-      <div 
-        className={`${sizeClasses} rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shadow-xs select-none ${className}`}
-      >
-        <span className="text-base sm:text-lg">{brand.logoEmoji}</span>
-      </div>
-    );
-  }
-
-  // Render SVG Lucide icon
-  const renderIcon = (key: AppLogoIconKey) => {
-    switch (key) {
-      case 'graduation':
-        return <GraduationCap className={iconSize} />;
-      case 'book':
-        return <BookOpen className={iconSize} />;
-      case 'globe':
-        return <Globe className={iconSize} />;
-      case 'shield':
-        return <ShieldCheck className={iconSize} />;
-      case 'crown':
-        return <Crown className={iconSize} />;
-      case 'sparkles':
-        return <Sparkles className={iconSize} />;
-      case 'temple':
-      default:
-        return <Landmark className={iconSize} />;
-    }
-  };
-
-  return (
-    <div 
-      className={`${sizeClasses} rounded-full bg-gradient-to-tr from-indigo-700 via-purple-600 to-pink-500 text-white flex items-center justify-center shadow-[0_0_10px_rgba(168,85,247,0.35)] select-none shrink-0 ${className}`}
-    >
-      <span className="font-serif font-black leading-none text-white text-base sm:text-lg drop-shadow-xs">π</span>
-    </div>
-  );
+  return <PiIconBadge size={size} className={className} />;
 };

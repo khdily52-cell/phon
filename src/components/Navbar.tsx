@@ -13,7 +13,8 @@ import { ProfileDropdown } from './ProfileDropdown';
 import { NotificationBell } from './NotificationBell';
 import { getCleanDisplayName, canAccessContentPortal } from '../utils/memberStorage';
 import { NavFeatureIcon, NavFeatureIconType } from './NavFeatureIcons';
-import { applyThemeGlobally } from '../utils/themeEngine';
+import { applyThemeGlobally, applyHeaderOpacityGlobally, clampHeaderOpacity } from '../utils/themeEngine';
+import { PI_BRAND, PiHomeScreenBrand } from './PiHomeScreenBrand';
 
 interface NavbarProps {
   progress: UserProgress;
@@ -104,6 +105,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   const currentBrightness: ThemeBrightness = 
     progress.themeBrightness === 'warm' ? 'warm' :
     progress.themeBrightness === 'dark' || progress.backgroundTheme === 'dark' ? 'dark' : 'light';
+
+  const headerOpacity = clampHeaderOpacity(progress.headerOpacity);
+  const headerAlpha = headerOpacity / 100;
+
+  useEffect(() => {
+    applyHeaderOpacityGlobally(headerOpacity);
+  }, [headerOpacity]);
 
   const handleToggleTheme = () => {
     // 3-way cycle: Light (ស / ☀️) -> Warm (កក់ក្ដៅ / ☕) -> Dark (ងងឹត / 🌙) -> back to Light
@@ -242,7 +250,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <>
       <header 
         id="main-top-navbar"
-        className="fixed top-0 left-0 right-0 w-full min-h-16 z-50 bg-white dark:bg-[#0f172a] border-b border-slate-200/90 dark:border-slate-800 shadow-2xs print:hidden overflow-visible"
+        className="fixed top-0 left-0 right-0 w-full min-h-16 z-50 border-b shadow-2xs print:hidden overflow-visible transition-colors duration-200"
         style={{
           position: 'fixed',
           top: 0,
@@ -250,6 +258,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           right: 0,
           zIndex: 50,
           overflow: 'visible',
+          backgroundColor:
+            currentBrightness === 'dark'
+              ? `rgba(15, 23, 42, ${headerAlpha})`
+              : currentBrightness === 'warm'
+              ? `rgba(251, 248, 241, ${headerAlpha})`
+              : `rgba(255, 255, 255, ${headerAlpha})`,
+          borderBottomColor:
+            currentBrightness === 'dark'
+              ? `rgba(51, 65, 85, ${Math.max(0.15, headerAlpha * 0.9)})`
+              : currentBrightness === 'warm'
+              ? `rgba(229, 216, 195, ${Math.max(0.15, headerAlpha * 0.9)})`
+              : `rgba(226, 232, 240, ${Math.max(0.15, headerAlpha * 0.9)})`,
         }}
       >
         <div 
@@ -261,35 +281,22 @@ export const Navbar: React.FC<NavbarProps> = ({
               LEFT SIDE: App Logo & Desktop Navigation Bar
              ======================================================== */}
           <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-4 min-w-0 flex-nowrap shrink-0 overflow-visible">
-            {/* App Header Logo - Exact Pill Brand Badge (Image 3 Style) */}
-            <div 
-              id="nav-brand-container"
-              onClick={() => setActiveTab('lessons')}
-              className="my-0.5 md:my-1.5 flex items-center gap-1.5 md:gap-2.5 bg-white/95 dark:bg-slate-800/95 rounded-full px-2 py-0.5 md:px-3.5 md:py-1.5 border border-slate-200/90 dark:border-slate-700 shadow-xs cursor-pointer select-none shrink-0 transition-all hover:border-indigo-300 dark:hover:border-indigo-500 hover:shadow-md active:scale-[0.98]"
-              title="Angkor English - Learn & Grow Together *"
+            {/* App Header Logo - Exact White Pill with Rainbow π Badge */}
+            <div
+              className="transition-opacity duration-150 shrink-0"
+              style={{ opacity: Math.max(0.25, headerAlpha) }}
             >
-              {/* Glowing colorful circular icon with the "π" logo */}
-              <div className="relative p-[1px] md:p-[1.5px] rounded-full overflow-hidden flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(168,85,247,0.4)]">
-                {/* Outer Effect: Vibrant 7-color rainbow rotating border */}
-                <div className="absolute inset-[-100%] bg-[conic-gradient(#ff0000,#ff7300,#fffb00,#48ff00,#00ffd5,#002bfb,#7a00ff,#ff0000)] animate-[spin_6s_linear_infinite]" />
-                
-                {/* Circular Gradient Icon with π */}
-                <div className="relative w-6 h-6 md:w-8 md:h-8 rounded-full bg-gradient-to-tr from-indigo-700 via-purple-600 to-pink-500 flex items-center justify-center shadow-xs z-10">
-                  <span className="text-white font-serif font-black text-xs md:text-base leading-none select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
-                    π
-                  </span>
-                </div>
-              </div>
-              
-              {/* Bold Title & Subtitle (Subtitle hidden on mobile for compact pill) */}
-              <div className="flex flex-col justify-center min-w-0 pr-0.5 md:pr-1">
-                <span className="text-xs md:text-[13.5px] font-extrabold text-slate-900 dark:text-white leading-tight tracking-tight select-none whitespace-nowrap">
-                  Angkor English
-                </span>
-                <span className="hidden md:inline text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight tracking-tight select-none whitespace-nowrap">
-                  Learn & Grow Together *
-                </span>
-              </div>
+              <PiHomeScreenBrand
+                id="nav-brand-container"
+                variant="pill"
+                size="sm"
+                animated
+                syncHead={false}
+                title={PI_BRAND.badgeTitle}
+                subtitle={PI_BRAND.badgeSubtitle}
+                onClick={() => setActiveTab('lessons')}
+                className="my-0.5 md:my-1.5"
+              />
             </div>
 
             {/* Desktop Navigation Tabs: Bilingual Khmer on top / English below in parentheses; Pure English when EN */}
@@ -312,6 +319,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <div className="nav-rainbow-active-inner dark:bg-slate-900">
                           <button
                             id={`desktop-tab-${item.id}`}
+                            type="button"
                             onClick={() => {
                               setActiveTab(item.id);
                               setShowLessonsDropdown(false);
@@ -363,6 +371,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="flex items-center rounded-xl">
                         <button
                           id={`desktop-tab-${item.id}`}
+                          type="button"
                           onClick={() => {
                             setActiveTab(item.id);
                             setShowLessonsDropdown(false);

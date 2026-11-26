@@ -29,6 +29,7 @@ import {
 } from '../utils/coverThemeEngine';
 import { PRESET_COVER_GRADIENTS, PRESET_COVER_SOLIDS, PRESET_COVER_IMAGES } from './UserProfilePage';
 import { compressImageFile } from '../utils/avatarUtils';
+import { DefaultSilhouetteAvatar } from './DefaultSilhouetteAvatar';
 
 interface CoverCustomizerModalProps {
   isOpen: boolean;
@@ -195,9 +196,7 @@ export const CoverCustomizerModal: React.FC<CoverCustomizerModalProps> = ({
                   {avatarUrl ? (
                     <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-white font-bold bg-indigo-600">
-                      {userName.charAt(0)}
-                    </div>
+                    <DefaultSilhouetteAvatar className="rounded-full" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -210,7 +209,7 @@ export const CoverCustomizerModal: React.FC<CoverCustomizerModalProps> = ({
                     </span>
                   </div>
                   <span className="text-[11px] text-white/80 drop-shadow-xs block truncate font-khmer">
-                    {isEn ? 'Angkor English Learner' : 'សិស្សរៀនភាសាអង់គ្លេសអង្គរ'}
+                    {isEn ? 'π Angkor English Learner' : 'សិស្សរៀនភាសាអង់គ្លេស π Angkor English'}
                   </span>
                 </div>
               </div>

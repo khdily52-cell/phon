@@ -211,7 +211,7 @@ export const SEED_MEMBERS: AppMember[] = [
     phone: '012889900',
     role: 'Developer',
     joinedDate: '2024-01-01',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    avatarUrl: '',
     level: 'advanced',
     totalStudySeconds: 25000,
     status: 'active',
@@ -224,7 +224,7 @@ export const SEED_MEMBERS: AppMember[] = [
     phone: '012889977',
     role: 'Admin',
     joinedDate: '2024-01-15',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    avatarUrl: '',
     level: 'advanced',
     totalStudySeconds: 14500,
     status: 'active',
@@ -237,7 +237,7 @@ export const SEED_MEMBERS: AppMember[] = [
     phone: '098765432',
     role: 'Teacher',
     joinedDate: '2024-02-10',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+    avatarUrl: '',
     level: 'advanced',
     totalStudySeconds: 18200,
     status: 'active',
@@ -250,7 +250,7 @@ export const SEED_MEMBERS: AppMember[] = [
     phone: '085223344',
     role: 'Editor',
     joinedDate: '2024-03-01',
-    avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
+    avatarUrl: '',
     level: 'intermediate',
     totalStudySeconds: 9800,
     status: 'active',
@@ -263,7 +263,7 @@ export const SEED_MEMBERS: AppMember[] = [
     phone: '011234567',
     role: 'Student',
     joinedDate: '2024-04-18',
-    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
+    avatarUrl: '',
     level: 'beginner',
     totalStudySeconds: 4200,
     status: 'active',
@@ -276,7 +276,7 @@ export const SEED_MEMBERS: AppMember[] = [
     phone: '077998877',
     role: 'Student',
     joinedDate: '2024-05-02',
-    avatarUrl: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150&auto=format&fit=crop&q=80',
+    avatarUrl: '',
     level: 'beginner',
     totalStudySeconds: 3100,
     status: 'active',
@@ -330,7 +330,7 @@ export function loadMembers(): AppMember[] {
 /**
  * Save members directory to localStorage, backup registry, and IndexedDB
  */
-export function saveMembers(members: AppMember[]): void {
+export function saveMembers(members: AppMember[], broadcast: boolean = true): void {
   if (typeof window === 'undefined') return;
   try {
     const serialized = JSON.stringify(members);
@@ -339,7 +339,9 @@ export function saveMembers(members: AppMember[]): void {
     localStorage.setItem(MEMBERS_BACKUP_STORAGE_KEY, serialized);
     // Asynchronous IndexedDB mirror
     idbSaveAllMembers(members);
-    broadcastSyncEvent('SYNC_ALL', { membersCount: members.length });
+    if (broadcast) {
+      broadcastSyncEvent('SYNC_ALL', { membersCount: members.length });
+    }
   } catch (err) {
     console.error('Failed to save members:', err);
   }
@@ -428,11 +430,7 @@ export function registerUserAsMember(
       phone: cleanPhone,
       role: defaultRole,
       joinedDate: new Date().toISOString().split('T')[0],
-      avatarUrl:
-        avatarUrl ||
-        (extraProfile?.signupMethod === 'Telegram' || extraProfile?.signupMethod === 'Gmail'
-          ? undefined
-          : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'),
+      avatarUrl: avatarUrl || undefined,
       level: extraProfile?.level || 'beginner',
       totalStudySeconds: extraProfile?.totalStudySeconds || 0,
       xp: extraProfile?.xp || 0,
@@ -458,7 +456,7 @@ export function registerUserAsMember(
 /**
  * Synchronize live learning progress and profile updates into member directory
  */
-export function syncMemberProgress(identifier: string, updates: Partial<UserProgress>): void {
+export function syncMemberProgress(identifier: string, updates: Partial<UserProgress>, broadcast: boolean = true): void {
   if (!identifier) return;
   const members = loadMembers();
   const clean = identifier.trim().toLowerCase();
@@ -494,7 +492,7 @@ export function syncMemberProgress(identifier: string, updates: Partial<UserProg
   });
 
   if (modified) {
-    saveMembers(nextMembers);
+    saveMembers(nextMembers, broadcast);
   }
 }
 
@@ -524,7 +522,7 @@ export function addMemberByAdmin(memberData: {
     secondaryContact: memberData.secondaryContact?.trim() || undefined,
     backupIdentifiers: memberData.backupIdentifiers || (memberData.secondaryContact ? [memberData.secondaryContact.trim()] : undefined),
     joinedDate: new Date().toISOString().split('T')[0],
-    avatarUrl: memberData.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    avatarUrl: memberData.avatarUrl || '',
     level: 'beginner',
     totalStudySeconds: 0,
     approvalStatus: 'approved',

@@ -16,6 +16,8 @@ import {
 import { UserProgress, DifficultyLevel, UserRole } from '../types';
 import { loadMembers } from '../utils/memberStorage';
 import { getRegisteredAccounts } from '../utils/storage';
+import { sanitizeUserAvatarUrl } from '../utils/avatarUtils';
+import { DefaultSilhouetteAvatar } from './DefaultSilhouetteAvatar';
 
 interface LeaderboardUser {
   id: string;
@@ -90,7 +92,7 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
         fullName: m.fullName,
         identifier: emailOrPhone,
         displayIdentifier: formatLeaderboardIdentifier(emailOrPhone),
-        avatarUrl: m.avatarUrl || `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(m.fullName)}&backgroundColor=c0aede`,
+        avatarUrl: sanitizeUserAvatarUrl(m.avatarUrl),
         xp: baseXP,
         streakDays: baseStreak,
         level: m.level || 'intermediate',
@@ -108,7 +110,7 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
           fullName: acc.userName || 'Learner',
           identifier: idKey,
           displayIdentifier: formatLeaderboardIdentifier(idKey),
-          avatarUrl: acc.avatarUrl || `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(acc.userName)}&backgroundColor=c0aede`,
+          avatarUrl: sanitizeUserAvatarUrl(acc.avatarUrl),
           xp: 850,
           streakDays: 5,
           level: 'beginner',
@@ -125,7 +127,7 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
       fullName: progress.userName || 'អ្នកសិក្សា (You)',
       identifier: currentIdKey,
       displayIdentifier: formatLeaderboardIdentifier(currentIdKey),
-      avatarUrl: progress.avatarUrl || 'https://api.dicebear.com/7.x/adventurer/svg?seed=Dara&backgroundColor=c0aede',
+      avatarUrl: sanitizeUserAvatarUrl(progress.avatarUrl),
       xp: progress.xp,
       streakDays: Math.max(1, progress.streakDays),
       level: progress.currentLevel,
@@ -178,7 +180,7 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-2">
               <Crown className="w-3.5 h-3.5" />
-              <span>Angkor English Academy Global Arena</span>
+              <span>π Angkor English Global Arena</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
               <span>Global Leaderboard & Competition</span>
@@ -214,12 +216,16 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
               <span>🥈 2nd Place</span>
             </div>
             <div className="w-16 h-16 rounded-full p-1 bg-gradient-to-tr from-slate-400 to-slate-200 mt-2 mb-2 shadow-sm">
-              <img 
-                src={topThree[1].avatarUrl} 
-                alt={topThree[1].fullName} 
-                className="w-full h-full object-cover rounded-full bg-white"
-                referrerPolicy="no-referrer"
-              />
+              {topThree[1].avatarUrl ? (
+                <img 
+                  src={topThree[1].avatarUrl} 
+                  alt={topThree[1].fullName} 
+                  className="w-full h-full object-cover rounded-full bg-white"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <DefaultSilhouetteAvatar className="rounded-full" />
+              )}
             </div>
             <h3 className="font-bold text-slate-900 text-sm truncate max-w-full">
               {topThree[1].fullName}
@@ -243,12 +249,16 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
               <span>🥇 Champion</span>
             </div>
             <div className="w-20 h-20 rounded-full p-1.5 bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600 mt-2 mb-2 shadow-md">
-              <img 
-                src={topThree[0].avatarUrl} 
-                alt={topThree[0].fullName} 
-                className="w-full h-full object-cover rounded-full bg-white"
-                referrerPolicy="no-referrer"
-              />
+              {topThree[0].avatarUrl ? (
+                <img 
+                  src={topThree[0].avatarUrl} 
+                  alt={topThree[0].fullName} 
+                  className="w-full h-full object-cover rounded-full bg-white"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <DefaultSilhouetteAvatar className="rounded-full" />
+              )}
             </div>
             <h3 className="font-black text-slate-900 text-base truncate max-w-full">
               {topThree[0].fullName}
@@ -274,12 +284,16 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
               <span>🥉 3rd Place</span>
             </div>
             <div className="w-16 h-16 rounded-full p-1 bg-gradient-to-tr from-amber-600 to-orange-400 mt-2 mb-2 shadow-sm">
-              <img 
-                src={topThree[2].avatarUrl} 
-                alt={topThree[2].fullName} 
-                className="w-full h-full object-cover rounded-full bg-white"
-                referrerPolicy="no-referrer"
-              />
+              {topThree[2].avatarUrl ? (
+                <img 
+                  src={topThree[2].avatarUrl} 
+                  alt={topThree[2].fullName} 
+                  className="w-full h-full object-cover rounded-full bg-white"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <DefaultSilhouetteAvatar className="rounded-full" />
+              )}
             </div>
             <h3 className="font-bold text-slate-900 text-sm truncate max-w-full">
               {topThree[2].fullName}
@@ -417,12 +431,18 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
                     <td className="py-3 px-3 sm:px-4">
                       <div className="flex items-center gap-3">
                         <div className="relative shrink-0">
-                          <img 
-                            src={user.avatarUrl} 
-                            alt={user.fullName} 
-                            className="w-9 h-9 rounded-full object-cover border border-slate-200 bg-white"
-                            referrerPolicy="no-referrer"
-                          />
+                          {user.avatarUrl ? (
+                            <img 
+                              src={user.avatarUrl} 
+                              alt={user.fullName} 
+                              className="w-9 h-9 rounded-full object-cover border border-slate-200 bg-white"
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700">
+                              <DefaultSilhouetteAvatar className="rounded-full" />
+                            </div>
+                          )}
                           {user.isCurrentUser && (
                             <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white ring-1 ring-emerald-600" />
                           )}

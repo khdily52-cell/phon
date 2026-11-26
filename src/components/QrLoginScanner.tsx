@@ -108,7 +108,7 @@ export const QrLoginScanner: React.FC<QrLoginScannerProps> = ({
         phoneNumber: !isGmail ? parsed.userIdentifier : undefined,
         passcode: '123456',
         qrToken: parsed.token || `qr_${Date.now()}`,
-        avatarUrl: 'https://api.dicebear.com/7.x/adventurer/svg?seed=Dara&backgroundColor=c0aede',
+        avatarUrl: '',
         createdAt: new Date().toISOString(),
       };
 

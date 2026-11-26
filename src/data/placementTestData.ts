@@ -40,9 +40,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 1,
     cefr: 'A1',
     targetLevel: 'beginner',
-    promptEn: 'Choose the correct form of the verb "to be": "She ______ a student at Angkor Academy."',
-    promptKh: 'ជ្រើសរើសកិរិយាសព្ទ "to be" ដែលត្រឹមត្រូវ៖ "She ______ a student at Angkor Academy."',
-    contextSentence: 'She ______ a student at Angkor Academy.',
+    promptEn: 'Choose the correct form of the verb "to be":',
+    promptKh: 'ជ្រើសរើសទម្រង់កិរិយាសព្ទ "to be" ដែលត្រឹមត្រូវសម្រាប់ប្រយោគខាងក្រោម៖',
+    contextSentence: '"She ______ a student at Angkor Academy."',
     audioText: 'She is a student at Angkor Academy.',
     options: [
       { id: 'opt-a', textEn: 'is', textKh: 'គឺ / ជា (ប្រើជាមួយ He/She/It)' },
@@ -58,9 +58,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 2,
     cefr: 'A1',
     targetLevel: 'beginner',
-    promptEn: 'What does the question "How are you doing today?" mean?',
-    promptKh: 'តើសំណួរ "How are you doing today?" មានន័យដូចម្តេច?',
-    contextSentence: 'How are you doing today?',
+    promptEn: 'What does this English question mean?',
+    promptKh: 'តើសំណួរខាងក្រោមមានន័យដូចម្តេច?',
+    contextSentence: '"How are you doing today?"',
     audioText: 'How are you doing today?',
     options: [
       { id: 'opt-a', textEn: 'How do you do your job?', textKh: 'តើអ្នកធ្វើការងាររបស់អ្នកដោយរបៀបណា?' },
@@ -76,8 +76,8 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 3,
     cefr: 'A1',
     targetLevel: 'beginner',
-    promptEn: 'Select the correct plural form of "child":',
-    promptKh: 'ជ្រើសរើសទម្រង់ពហុវចនៈ (Plural) នៃពាក្យ "child" (ក្មេង)៖',
+    promptEn: 'Select the correct plural form of "child" to complete the sentence:',
+    promptKh: 'ជ្រើសរើសទម្រង់ពហុវចនៈ (Plural) នៃពាក្យ "child" (ក្មេង) ដើម្បីបំពេញប្រយោគ៖',
     contextSentence: 'There are five ______ playing in the school garden.',
     audioText: 'There are five children playing in the school garden.',
     options: [
@@ -98,9 +98,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 4,
     cefr: 'A2',
     targetLevel: 'beginner',
-    promptEn: 'Fill in the blank with the correct past tense: "Yesterday, Sovan ______ to Siem Reap."',
-    promptKh: 'បំពេញចន្លោះដោយប្រើកិរិយាសព្ទអតីតកាលត្រឹមត្រូវ៖ "Yesterday, Sovan ______ to Siem Reap."',
-    contextSentence: 'Yesterday, Sovan ______ to Siem Reap.',
+    promptEn: 'Fill in the blank with the correct past tense:',
+    promptKh: 'បំពេញចន្លោះដោយប្រើកិរិយាសព្ទអតីតកាល (Past Tense) ដែលត្រឹមត្រូវ៖',
+    contextSentence: '"Yesterday, Sovan ______ to Siem Reap."',
     audioText: 'Yesterday, Sovan went to Siem Reap.',
     options: [
       { id: 'opt-a', textEn: 'go' },
@@ -116,9 +116,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 5,
     cefr: 'A2',
     targetLevel: 'beginner',
-    promptEn: 'Choose the correct preposition: "Our English class starts ______ 8:30 AM."',
-    promptKh: 'ជ្រើសរើសធ្នាក់ (Preposition) ដែលត្រឹមត្រូវសម្រាប់ម៉ោង៖ "Our English class starts ______ 8:30 AM."',
-    contextSentence: 'Our English class starts ______ 8:30 AM.',
+    promptEn: 'Choose the correct preposition:',
+    promptKh: 'ជ្រើសរើសធ្នាក់ (Preposition) ដែលត្រឹមត្រូវសម្រាប់ប្រាប់ពេលវេលាម៉ោង៖',
+    contextSentence: '"Our English class starts ______ 8:30 AM."',
     audioText: 'Our English class starts at 8:30 AM.',
     options: [
       { id: 'opt-a', textEn: 'at', textKh: 'at (ប្រើជាមួយពេលវេលាម៉ោងជាក់លាក់)' },
@@ -134,9 +134,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 6,
     cefr: 'A2',
     targetLevel: 'beginner',
-    promptEn: 'Complete the sentence: "Sreypov doesn\'t have ______ brothers or sisters."',
-    promptKh: 'ជ្រើសរើសចម្លើយត្រឹមត្រូវក្នុងប្រយោគបដិសេធ៖ "Sreypov doesn\'t have ______ brothers or sisters."',
-    contextSentence: "Sreypov doesn't have ______ brothers or sisters.",
+    promptEn: 'Complete the sentence:',
+    promptKh: 'ជ្រើសរើសចម្លើយត្រឹមត្រូវសម្រាប់ប្រយោគបដិសេធខាងក្រោម៖',
+    contextSentence: '"Sreypov doesn\'t have ______ brothers or sisters."',
     audioText: "Sreypov doesn't have any brothers or sisters.",
     options: [
       { id: 'opt-a', textEn: 'some', textKh: 'some (ច្រើនប្រើក្នុងប្រយោគស្រប)' },
@@ -156,9 +156,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 7,
     cefr: 'B1',
     targetLevel: 'intermediate',
-    promptEn: 'Choose the correct tense: "I ______ English for 3 years, and I still love it."',
-    promptKh: 'ជ្រើសរើសកាលត្រឹមត្រូវសម្រាប់សកម្មភាពចាប់ពីអតីតកាលរហូតដល់បច្ចុប្បន្ន៖ "I ______ English for 3 years, and I still love it."',
-    contextSentence: 'I ______ English for 3 years, and I still love it.',
+    promptEn: 'Choose the correct tense:',
+    promptKh: 'ជ្រើសរើសកាល (Tense) ត្រឹមត្រូវសម្រាប់សកម្មភាពចាប់ពីអតីតកាលរហូតដល់បច្ចុប្បន្ន៖',
+    contextSentence: '"I ______ English for 3 years, and I still love it."',
     audioText: 'I have studied English for 3 years, and I still love it.',
     options: [
       { id: 'opt-a', textEn: 'studied' },
@@ -174,9 +174,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 8,
     cefr: 'B1',
     targetLevel: 'intermediate',
-    promptEn: 'Complete the First Conditional: "If it rains this afternoon, we ______ the meeting indoors."',
-    promptKh: 'បំពេញលក្ខខណ្ឌ Conditional Type 1៖ "If it rains this afternoon, we ______ the meeting indoors."',
-    contextSentence: 'If it rains this afternoon, we ______ the meeting indoors.',
+    promptEn: 'Complete the First Conditional sentence:',
+    promptKh: 'បំពេញចន្លោះក្នុងប្រយោគលក្ខខណ្ឌ Conditional Type 1 ឱ្យបានត្រឹមត្រូវ៖',
+    contextSentence: '"If it rains this afternoon, we ______ the meeting indoors."',
     audioText: 'If it rains this afternoon, we will hold the meeting indoors.',
     options: [
       { id: 'opt-a', textEn: 'held' },
@@ -192,9 +192,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 9,
     cefr: 'B1',
     targetLevel: 'intermediate',
-    promptEn: 'What is the meaning of the phrasal verb "give up" in: "Never give up on your dreams"?',
-    promptKh: 'តើកន្សោម "give up" ក្នុងឃ្លា "Never give up on your dreams" មានន័យថាយ៉ាងណា?',
-    contextSentence: 'Never give up on your dreams.',
+    promptEn: 'What is the meaning of the phrasal verb "give up" in this sentence?',
+    promptKh: 'តើកន្សោមកិរិយាសព្ទ "give up" ក្នុងឃ្លាខាងក្រោមមានន័យដូចម្តេច?',
+    contextSentence: '"Never give up on your dreams."',
     audioText: 'Never give up on your dreams.',
     options: [
       { id: 'opt-a', textEn: 'give something to someone', textKh: 'ប្រគល់របស់ឱ្យនរណាម្នាក់' },
@@ -214,9 +214,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 10,
     cefr: 'B2',
     targetLevel: 'intermediate',
-    promptEn: 'Choose the correct Passive Voice form: "The new bridge across the Mekong ______ by the end of next year."',
-    promptKh: 'ជ្រើសរើសទម្រង់ Passive Voice ត្រឹមត្រូវ៖ "The new bridge across the Mekong ______ by the end of next year."',
-    contextSentence: 'The new bridge across the Mekong ______ by the end of next year.',
+    promptEn: 'Choose the correct Passive Voice form:',
+    promptKh: 'ជ្រើសរើសទម្រង់ប្រយោគអកម្ម (Passive Voice) ដែលត្រឹមត្រូវ៖',
+    contextSentence: '"The new bridge across the Mekong ______ by the end of next year."',
     audioText: 'The new bridge across the Mekong will have been completed by the end of next year.',
     options: [
       { id: 'opt-a', textEn: 'will be completing' },
@@ -232,8 +232,8 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 11,
     cefr: 'B2',
     targetLevel: 'intermediate',
-    promptEn: 'Select the sentence with the correct contrast conjunction:',
-    promptKh: 'ជ្រើសរើសប្រយោគដែលមានការប្រើប្រាស់ឈ្នាប់ផ្ទុយគ្នា (Contrast) បានត្រឹមត្រូវ៖',
+    promptEn: 'Select the phrase with the correct contrast conjunction to complete the sentence:',
+    promptKh: 'ជ្រើសរើសឃ្លាដែលប្រើឈ្នាប់ផ្ទុយគ្នា (Contrast) បានត្រឹមត្រូវដើម្បីបំពេញប្រយោគ៖',
     contextSentence: '______ heavy rain, the students arrived on time for their exam.',
     audioText: 'Despite the heavy rain, the students arrived on time for their exam.',
     options: [
@@ -250,9 +250,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 12,
     cefr: 'B2',
     targetLevel: 'intermediate',
-    promptEn: 'Which word best completes the sentence: "His explanation was so ______ that everyone understood immediately."',
-    promptKh: 'ជ្រើសរើសគុណនាមដែលសមស្របបំផុត៖ "His explanation was so ______ that everyone understood immediately."',
-    contextSentence: 'His explanation was so ______ that everyone understood immediately.',
+    promptEn: 'Which word best completes the sentence?',
+    promptKh: 'ជ្រើសរើសគុណនាមដែលសមស្របបំផុតដើម្បីបំពេញចន្លោះខាងក្រោម៖',
+    contextSentence: '"His explanation was so ______ that everyone understood immediately."',
     audioText: 'His explanation was so articulate that everyone understood immediately.',
     options: [
       { id: 'opt-a', textEn: 'ambiguous', textKh: 'ស្រពិចស្រពិល' },
@@ -272,9 +272,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 13,
     cefr: 'C1',
     targetLevel: 'advanced',
-    promptEn: 'Choose the correct Negative Inversion: "Rarely ______ such unprecedented dedication to public service."',
-    promptKh: 'ជ្រើសរើសទម្រង់ Inversion ដែលត្រឹមត្រូវក្រោយពាក្យ Rarely៖ "Rarely ______ such unprecedented dedication to public service."',
-    contextSentence: 'Rarely ______ such unprecedented dedication to public service.',
+    promptEn: 'Choose the correct Negative Inversion:',
+    promptKh: 'ជ្រើសរើសទម្រង់ Inversion ដែលត្រឹមត្រូវក្រោយពាក្យ "Rarely"៖',
+    contextSentence: '"Rarely ______ such unprecedented dedication to public service."',
     audioText: 'Rarely have we witnessed such unprecedented dedication to public service.',
     options: [
       { id: 'opt-a', textEn: 'we have witnessed' },
@@ -290,9 +290,9 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     order: 14,
     cefr: 'C1',
     targetLevel: 'advanced',
-    promptEn: 'Select the correct Subjunctive form: "The committee demanded that the chairperson ______ a comprehensive report by Monday."',
-    promptKh: 'ជ្រើសរើសទម្រង់ Subjunctive Mood ត្រឹមត្រូវ៖ "The committee demanded that the chairperson ______ a comprehensive report by Monday."',
-    contextSentence: 'The committee demanded that the chairperson ______ a comprehensive report by Monday.',
+    promptEn: 'Select the correct Subjunctive form:',
+    promptKh: 'ជ្រើសរើសទម្រង់ Subjunctive Mood ដែលត្រឹមត្រូវ៖',
+    contextSentence: '"The committee demanded that the chairperson ______ a comprehensive report by Monday."',
     audioText: 'The committee demanded that the chairperson submit a comprehensive report by Monday.',
     options: [
       { id: 'opt-a', textEn: 'submits' },
@@ -309,7 +309,7 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     cefr: 'C1',
     targetLevel: 'advanced',
     promptEn: 'Choose the most precise synonym for "ubiquitous" in academic English:',
-    promptKh: 'ជ្រើសរើសពាក្យដែលមានន័យដូចនឹង "ubiquitous" (ដែលមានវត្តមាននៅគ្រប់ទិសទី)៖',
+    promptKh: 'ជ្រើសរើសពាក្យដែលមានន័យដូចនឹង "ubiquitous" (មានវត្តមាននៅគ្រប់ទីកន្លែង)៖',
     contextSentence: 'Smartphones have become ubiquitous in modern society.',
     audioText: 'Smartphones have become ubiquitous in modern society.',
     options: [
@@ -334,7 +334,6 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     listeningScript: 'Hello passengers! The express train to Siem Reap will depart at quarter past three this afternoon from platform number two.',
     promptEn: 'Listen to the announcement: What time will the express train depart?',
     promptKh: 'ស្តាប់ការប្រកាសជាសំឡេង៖ តើរថភ្លើងល្បឿនលឿននឹងចេញដំណើរនៅម៉ោងប៉ុន្មាន?',
-    contextSentence: 'Announcement: "The express train to Siem Reap will depart at quarter past three this afternoon from platform number two."',
     audioText: 'The express train to Siem Reap will depart at quarter past three this afternoon from platform number two.',
     options: [
       { id: 'opt-a', textEn: '3:15 PM (Quarter past three)', textKh: 'ម៉ោង ៣ និង ១៥ នាទីរសៀល' },
@@ -354,7 +353,6 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     listeningScript: 'Attention all staff members. Due to urgent system maintenance, our weekly project review has been rescheduled from Wednesday morning to Friday at two o\'clock in conference room B.',
     promptEn: 'Listen to the voice message: When will the rescheduled meeting take place?',
     promptKh: 'ស្តាប់សារសំឡេង៖ តើការប្រជុំដែលបានពន្យារពេល នឹងប្រព្រឹត្តទៅនៅពេលណា?',
-    contextSentence: 'Voice message: "...our weekly project review has been rescheduled from Wednesday morning to Friday at two o\'clock..."',
     audioText: 'Attention all staff members. Due to urgent system maintenance, our weekly project review has been rescheduled from Wednesday morning to Friday at two o\'clock in conference room B.',
     options: [
       { id: 'opt-a', textEn: 'Wednesday morning', textKh: 'ព្រឹកថ្ងៃពុធ (ពេលវេលាចាស់)' },
@@ -374,7 +372,6 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     listeningScript: 'Although our initial experimental trials demonstrated encouraging outcomes, we strongly advise against premature public statements until the rigorous peer-review evaluation is completely finalized.',
     promptEn: 'Listen to the scientist\'s statement: What does the speaker recommend?',
     promptKh: 'ស្តាប់ប្រសាសន៍របស់អ្នកវិទ្យាសាស្ត្រ៖ តើអ្នកនិយាយបានផ្តល់អនុសាសន៍អ្វីខ្លះ?',
-    contextSentence: 'Statement: "...we strongly advise against premature public statements until the rigorous peer-review evaluation is completely finalized."',
     audioText: 'Although our initial experimental trials demonstrated encouraging outcomes, we strongly advise against premature public statements until the rigorous peer-review evaluation is completely finalized.',
     options: [
       { id: 'opt-a', textEn: 'Immediately publish all preliminary results to the press', textKh: 'ផ្សព្វផ្សាយលទ្ធផលភ្លាមៗទៅកាន់សារព័ត៌មាន' },
@@ -403,7 +400,6 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     },
     promptEn: 'According to the passage, why is ongoing international collaboration necessary for Angkor Wat?',
     promptKh: 'យោងតាមអត្ថបទខាងលើ ហេតុអ្វីបានជាចាំបាច់ត្រូវមានកិច្ចសហប្រតិបត្តិការអន្តរជាតិជាបន្តបន្ទាប់សម្រាប់ប្រាសាទអង្គរវត្ត?',
-    contextSentence: 'Preserving this ancient architectural marvel requires ongoing international collaboration between Cambodian heritage experts and global scientists to protect its intricate stone bas-reliefs and hydraulic reservoirs...',
     audioText: 'Angkor Wat, located in northwestern Cambodia, is the largest religious monument in the world. Preserving this ancient architectural marvel requires ongoing international collaboration to protect its intricate stone bas-reliefs and hydraulic reservoirs from weathering and climate fluctuations.',
     options: [
       { id: 'opt-a', textEn: 'To convert the monument back into its original 12th-century religious format', textKh: 'ដើម្បីប្តូរប្រាសាទត្រឡប់ទៅជាទម្រង់សាសនាដើមវិញ' },
@@ -428,7 +424,6 @@ export const PLACEMENT_TEST_QUESTIONS: PlacementQuestion[] = [
     },
     promptEn: 'What is the primary perspective expressed by cognitive researchers regarding AI in education?',
     promptKh: 'តើអ្វីជាទស្សនវិស័យចម្បងរបស់អ្នកស្រាវជ្រាវទាក់ទងនឹងបញ្ញាសិប្បនិម្មិត (AI) ក្នុងវិស័យអប់រំ?',
-    contextSentence: 'Nevertheless, cognitive researchers caution that automated feedback should supplement, rather than supplant, human mentorship.',
     audioText: 'Nevertheless, cognitive researchers caution that automated feedback should supplement, rather than supplant, human mentorship. Nuanced social empathy, cultural context, and intrinsic motivational guidance remain irreplaceable human attributes that artificial systems cannot replicate.',
     options: [
       { id: 'opt-a', textEn: 'AI should immediately replace human teachers in all language classrooms', textKh: 'AI គួរតែជំនួសគ្រូបង្រៀនជាមនុស្សភ្លាមៗក្នុងថ្នាក់រៀនភាសា' },
@@ -454,6 +449,7 @@ export function calculateAssignedLevel(correctCount: number, totalQuestions: num
   levelTitleKh: string;
   cefrEquiv: string;
   unlockedLevels: DifficultyLevel[];
+  descriptionEn: string;
   descriptionKh: string;
 } {
   const scorePercent = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
@@ -466,6 +462,7 @@ export function calculateAssignedLevel(correctCount: number, totalQuestions: num
       levelTitleKh: 'កម្រិតខ្ពស់ (Advanced C1)',
       cefrEquiv: 'B2 - C1',
       unlockedLevels: ['beginner', 'intermediate', 'advanced'],
+      descriptionEn: 'Congratulations! You achieved a high score and have been placed in the Advanced Level. All learning tiers (Beginner, Intermediate, and Advanced) are now unlocked for you.',
       descriptionKh: 'អបអរសាទរ! អ្នកទទួលបានពិន្ទុខ្ពស់ និងត្រូវបានចាត់ថ្នាក់ចូលក្នុង "កម្រិតខ្ពស់ (Advanced)"។ គ្រប់កម្រិតទាំងអស់ (Beginner, Intermediate, Advanced) ត្រូវបានដោះសោជូនអ្នកដើម្បីរៀនដោយសេរី!',
     };
   }
@@ -478,6 +475,7 @@ export function calculateAssignedLevel(correctCount: number, totalQuestions: num
       levelTitleKh: 'កម្រិតមធ្យម (Intermediate B1/B2)',
       cefrEquiv: 'A2 - B1',
       unlockedLevels: ['beginner', 'intermediate'],
+      descriptionEn: 'Well done! Your English proficiency matches the Intermediate Level. Both Beginner and Intermediate lessons are now unlocked so you can continue advancing.',
       descriptionKh: 'អបអរសាទរ! សមត្ថភាពភាសាអង់គ្លេសរបស់អ្នកស្ថិតក្នុង "កម្រិតមធ្យម (Intermediate)"។ យើងបានដោះសោមេរៀនកម្រិតដំបូង និងកម្រិតមធ្យមជូនអ្នកដើម្បីបន្តពង្រឹងចំណេះដឹង!',
     };
   }
@@ -489,6 +487,7 @@ export function calculateAssignedLevel(correctCount: number, totalQuestions: num
     levelTitleKh: 'កម្រិតដំបូង (Beginner A1/A2)',
     cefrEquiv: 'A1 - A2',
     unlockedLevels: ['beginner'],
+    descriptionEn: 'Welcome to your learning journey! You have been placed in the Beginner Level, with foundational A1–A2 lessons unlocked to build strong English fundamentals.',
     descriptionKh: 'ស្វាគមន៍មកកាន់ដំណើរការសិក្សា! អ្នកត្រូវបានចាត់ថ្នាក់ក្នុង "កម្រិតដំបូង (Beginner)"។ មេរៀនកម្រិតដំបូងត្រូវបានដោះសោដើម្បីឱ្យអ្នកចាប់ផ្តើមកសាងគ្រឹះភាសាអង់គ្លេសឱ្យកាន់តែរឹងមាំ!',
   };
 }

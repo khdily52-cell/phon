@@ -69,17 +69,21 @@ export function normalizeTelegramUser(user: TelegramUserData): TelegramNormalize
  */
 export function getTelegramMiniAppUser(): TelegramNormalizedProfile | null {
   if (typeof window === 'undefined') return null;
-  const webApp = window.Telegram?.WebApp;
-  const user = webApp?.initDataUnsafe?.user;
-  if (!user || typeof user.id !== 'number') {
+  try {
+    const webApp = window.Telegram?.WebApp;
+    const user = webApp?.initDataUnsafe?.user;
+    if (!user || typeof user.id !== 'number') {
+      return null;
+    }
+
+    try {
+      webApp?.ready?.();
+    } catch {
+      // ignore WebApp ready errors
+    }
+
+    return normalizeTelegramUser(user);
+  } catch {
     return null;
   }
-
-  try {
-    webApp?.ready?.();
-  } catch {
-    // ignore WebApp ready errors
-  }
-
-  return normalizeTelegramUser(user);
 }

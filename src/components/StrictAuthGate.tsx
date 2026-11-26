@@ -35,7 +35,7 @@ import {
 } from '../utils/storage';
 import { isMasterAdmin } from '../utils/memberStorage';
 import { TwoFactorVerifyModal } from './TwoFactorVerifyModal';
-import { BrandLogo } from './BrandLogo';
+import { PI_BRAND, PiIconBadge } from './PiHomeScreenBrand';
 import { BackgroundPatternOverlay } from './BackgroundPatternOverlay';
 
 interface StrictAuthGateProps {
@@ -61,7 +61,7 @@ export const StrictAuthGate: React.FC<StrictAuthGateProps> = ({
   const [regGender, setRegGender] = useState<UserGender>('unspecified');
   const [regGoal, setRegGoal] = useState<LearningGoal>('conversation');
   const [regLevel, setRegLevel] = useState<DifficultyLevel>('beginner');
-  const [regAvatar, setRegAvatar] = useState<string>('https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80');
+  const [regAvatar, setRegAvatar] = useState<string>('');
 
   // OTP Simulation for Phone & Telegram
   const [isOtpSent, setIsOtpSent] = useState(false);
@@ -145,7 +145,7 @@ export const StrictAuthGate: React.FC<StrictAuthGateProps> = ({
         authMethod: method,
         userIdentifier: cleanId,
         passcode: passcode || '123456',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+        avatarUrl: '',
         createdAt: new Date().toISOString(),
       };
       saveAccount(newAcc);
@@ -200,7 +200,7 @@ export const StrictAuthGate: React.FC<StrictAuthGateProps> = ({
     progress.userName = 'Dara (Google User)';
     progress.authMethod = 'gmail';
     progress.userIdentifier = gmailId;
-    progress.avatarUrl = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80';
+    progress.avatarUrl = progress.avatarUrl || '';
     progress.isAuthenticated = true;
     progress.hasCompletedOnboarding = true;
     onAuthenticated(progress);
@@ -257,14 +257,14 @@ export const StrictAuthGate: React.FC<StrictAuthGateProps> = ({
     initialProgress.isAuthenticated = true;
     initialProgress.hasCompletedOnboarding = true;
 
-    setSuccessMessage('Account created successfully! Welcome to Angkor English Academy.');
+    setSuccessMessage(`Account created successfully! Welcome to ${PI_BRAND.name}.`);
     setTimeout(() => {
       onAuthenticated(initialProgress);
     }, 500);
   };
 
-  const appName = brand?.appName || 'Angkor English Academy';
-  const appNameKh = brand?.appNameKh || 'បណ្ឌិតសភាភាសាអង់គ្លេសអង្គរ';
+  const appName = brand?.appName || PI_BRAND.name;
+  const appNameKh = brand?.appNameKh || PI_BRAND.nameKh;
 
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col justify-center items-center p-4 sm:p-6 relative overflow-hidden">
@@ -272,24 +272,24 @@ export const StrictAuthGate: React.FC<StrictAuthGateProps> = ({
       <BackgroundPatternOverlay surface="portal" className="fixed inset-0 z-0" />
       
       {/* Ambient background glow */}
-      <div className="absolute top-1/4 -left-20 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/4 -left-20 w-96 h-96 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-lg bg-slate-950/90 border border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 backdrop-blur-md relative z-10 space-y-6">
         
         {/* Brand Header */}
         <div className="text-center space-y-2">
           <div className="flex items-center justify-center gap-2 mb-2">
-            <BrandLogo size="lg" className="w-12 h-12" />
+            <PiIconBadge size="xl" animated />
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
             {appName}
           </h1>
-          <p className="font-khmer text-sm text-emerald-400 font-semibold">
+          <p className="font-khmer text-sm text-purple-300 font-semibold">
             {appNameKh}
           </p>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-300 text-xs font-medium">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-950/80 border border-purple-500/30 text-purple-200 text-xs font-medium">
+            <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
             <span>Strict Authentication Required • តម្រូវឱ្យចូលគណនីជាមុន</span>
           </div>
         </div>

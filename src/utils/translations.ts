@@ -123,7 +123,7 @@ export const TRANSLATIONS: Record<'km' | 'en', UiTranslations> = {
     switchRole: 'ប្តូរតួនាទី',
 
     appTitle: 'សាលារៀនឌីជីថលភាសាអង់គ្លេស',
-    appSubtitle: 'រៀនភាសាអង់គ្លេសជាប្រព័ន្ធពីកម្រិតដំបូងដល់កម្រិតខ្ពស់ជាមួយ Angkor English',
+    appSubtitle: 'រៀនភាសាអង់គ្លេសជាប្រព័ន្ធពីកម្រិតដំបូងដល់កម្រិតខ្ពស់ជាមួយ π Angkor English',
     searchPlaceholder: 'ស្វែងរកមេរៀន ពាក្យសព្ទ ឬវេយ្យាករណ៍...',
     searchClear: 'សម្អាត',
     searchResultsFor: 'លទ្ធផលស្វែងរកសម្រាប់',
@@ -207,7 +207,7 @@ export const TRANSLATIONS: Record<'km' | 'en', UiTranslations> = {
     switchRole: 'Switch Role',
 
     appTitle: 'English Learning Academy',
-    appSubtitle: 'Master English systematically from beginner to advanced with Angkor English',
+    appSubtitle: 'Master English systematically from beginner to advanced with π Angkor English',
     searchPlaceholder: 'Search lessons, vocabulary, grammar topics...',
     searchClear: 'Clear',
     searchResultsFor: 'Search results for',

@@ -43,95 +43,125 @@ export const TelegramLoginWidgetButton: React.FC<TelegramLoginWidgetButtonProps>
     (botUsername || TELEGRAM_BOT_USERNAME).trim().replace(/^@+/, '') || TELEGRAM_BOT_USERNAME;
 
   useEffect(() => {
-    const tgMiniUser = getTelegramMiniAppUser();
-    if (tgMiniUser) {
-      setMiniAppUser(tgMiniUser);
-      setStatus('ready');
-      return;
-    }
-
-    const container = containerRef.current;
-    if (!container) {
-      setStatus('error');
-      onWidgetErrorRef.current?.();
-      return;
-    }
-
-    setStatus('loading');
-
-    // Clear any stale/cached Telegram widget markup or orphaned iframe before creating the script tag
-    container.innerHTML = '';
-    const widgetIframeId = `telegram-login-${exactBotUsername.replace(/[^a-z0-9_]/gi, '-')}`;
-    const staleIframe = document.getElementById(widgetIframeId);
-    if (staleIframe && staleIframe.parentNode) {
-      staleIframe.parentNode.removeChild(staleIframe);
-    }
-
-    const handleTelegramAuth = (user: TelegramUserData) => {
-      if (user && typeof user.id === 'number') {
-        onAuthRef.current(normalizeTelegramUser(user));
+    try {
+      const tgMiniUser = getTelegramMiniAppUser();
+      if (tgMiniUser) {
+        setMiniAppUser(tgMiniUser);
+        setStatus('ready');
+        return;
       }
-    };
-    window.onTelegramAuth = handleTelegramAuth;
 
-    const script = document.createElement('script');
-    script.src = 'https://telegram.org/js/telegram-widget.js?22';
-    script.async = true;
-    script.setAttribute('data-telegram-login', exactBotUsername);
-    script.setAttribute('data-size', 'large');
-    script.setAttribute('data-radius', '12');
-    script.setAttribute('data-userpic', 'true');
-    script.setAttribute('data-request-access', 'write');
-    script.setAttribute('data-onauth', 'onTelegramAuth(user)');
-
-    let mounted = true;
-    let pollTimer: number | null = null;
-    const timeoutId = window.setTimeout(() => {
-      if (!mounted) return;
-      if (!container.querySelector('iframe')) {
+      const container = containerRef.current;
+      if (!container || typeof document === 'undefined' || typeof window === 'undefined') {
         setStatus('error');
         onWidgetErrorRef.current?.();
+        return;
       }
-    }, 8000);
 
-    script.onload = () => {
-      if (!mounted) return;
-      let checks = 0;
-      pollTimer = window.setInterval(() => {
-        checks += 1;
-        if (container.querySelector('iframe')) {
-          if (pollTimer) window.clearInterval(pollTimer);
-          window.clearTimeout(timeoutId);
-          if (mounted) setStatus('ready');
-        } else if (checks > 30) {
-          if (pollTimer) window.clearInterval(pollTimer);
-          window.clearTimeout(timeoutId);
-          if (mounted) {
+      setStatus('loading');
+
+      // Clear any stale/cached Telegram widget markup or orphaned iframes before creating the script tag
+      try {
+        container.innerHTML = '';
+        document.querySelectorAll('iframe[id^="telegram-login-"]').forEach((iframe) => {
+          iframe.parentNode?.removeChild(iframe);
+        });
+      } catch {
+        // ignore DOM cleanup errors
+      }
+
+      const handleTelegramAuth = (user: TelegramUserData) => {
+        try {
+          if (user && typeof user.id === 'number') {
+            onAuthRef.current(normalizeTelegramUser(user));
+          }
+        } catch {
+          // ignore auth callback errors
+        }
+      };
+      try {
+        window.onTelegramAuth = handleTelegramAuth;
+      } catch {
+        // ignore global assignment errors
+      }
+
+      const script = document.createElement('script');
+      script.src = 'https://telegram.org/js/telegram-widget.js?22';
+      script.async = true;
+      script.setAttribute('data-telegram-login', exactBotUsername);
+      script.setAttribute('data-size', 'large');
+      script.setAttribute('data-radius', '12');
+      script.setAttribute('data-userpic', 'true');
+      script.setAttribute('data-request-access', 'write');
+      script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+
+      let mounted = true;
+      let pollTimer: number | null = null;
+      const timeoutId = window.setTimeout(() => {
+        if (!mounted) return;
+        try {
+          if (!container.querySelector('iframe')) {
             setStatus('error');
             onWidgetErrorRef.current?.();
           }
+        } catch {
+          setStatus('error');
         }
-      }, 180);
-    };
+      }, 8000);
 
-    script.onerror = () => {
-      if (!mounted) return;
-      window.clearTimeout(timeoutId);
+      script.onload = () => {
+        if (!mounted) return;
+        let checks = 0;
+        pollTimer = window.setInterval(() => {
+          checks += 1;
+          try {
+            if (container.querySelector('iframe')) {
+              if (pollTimer) window.clearInterval(pollTimer);
+              window.clearTimeout(timeoutId);
+              if (mounted) setStatus('ready');
+            } else if (checks > 30) {
+              if (pollTimer) window.clearInterval(pollTimer);
+              window.clearTimeout(timeoutId);
+              if (mounted) {
+                setStatus('error');
+                onWidgetErrorRef.current?.();
+              }
+            }
+          } catch {
+            if (pollTimer) window.clearInterval(pollTimer);
+            window.clearTimeout(timeoutId);
+            if (mounted) setStatus('error');
+          }
+        }, 180);
+      };
+
+      script.onerror = () => {
+        if (!mounted) return;
+        window.clearTimeout(timeoutId);
+        setStatus('error');
+        onWidgetErrorRef.current?.();
+      };
+
+      container.appendChild(script);
+
+      return () => {
+        mounted = false;
+        try {
+          window.clearTimeout(timeoutId);
+          if (pollTimer) window.clearInterval(pollTimer);
+          if (window.onTelegramAuth === handleTelegramAuth) {
+            delete window.onTelegramAuth;
+          }
+          container.innerHTML = '';
+        } catch {
+          // ignore cleanup errors
+        }
+      };
+    } catch {
       setStatus('error');
       onWidgetErrorRef.current?.();
-    };
-
-    container.appendChild(script);
-
-    return () => {
-      mounted = false;
-      window.clearTimeout(timeoutId);
-      if (pollTimer) window.clearInterval(pollTimer);
-      if (window.onTelegramAuth === handleTelegramAuth) {
-        delete window.onTelegramAuth;
-      }
-      container.innerHTML = '';
-    };
+      return undefined;
+    }
   }, [exactBotUsername, reloadNonce]);
 
   if (miniAppUser) {

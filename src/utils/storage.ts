@@ -1,5 +1,5 @@
 import { UserProgress, DifficultyLevel, UserAccount, AuthMethod, BackgroundTheme, UserRole, AccountApprovalStatus, AppMember } from '../types';
-import { isMasterAdmin, isDeveloperRole, isDeveloperIdentifier, DEVELOPER_CREDENTIALS, loadMembers, saveMembers, registerUserAsMember, syncMemberProgress, updateMemberApprovalStatus } from './memberStorage';
+import { isMasterAdmin, isDeveloperRole, isDeveloperIdentifier, isAuthorizedForRoleSwitching, DEVELOPER_CREDENTIALS, loadMembers, saveMembers, registerUserAsMember, syncMemberProgress, updateMemberApprovalStatus } from './memberStorage';
 import { broadcastSyncEvent } from './cloudSync';
 import { idbSaveAccount, idbSaveAllAccounts, idbSaveProgress } from './indexedDbStorage';
 
@@ -48,6 +48,7 @@ export const DEFAULT_PROGRESS: UserProgress = {
   themeColor: 'purple',
   themeBrightness: 'light',
   backgroundTheme: 'light',
+  headerOpacity: 100,
   khmerFontSize: 'normal',
   appLanguage: 'en',
   failedQuizAttempts: 0,
@@ -77,7 +78,7 @@ function ensureSeedAccounts(): void {
         approvalStatus: 'approved',
         signupMethod: 'Form',
         qrToken: 'qr_master_admin_phonphai',
-        avatarUrl: 'https://api.dicebear.com/7.x/adventurer/svg?seed=Admin&backgroundColor=c0aede',
+        avatarUrl: '',
         createdAt: new Date().toISOString(),
       },
       {
@@ -91,7 +92,7 @@ function ensureSeedAccounts(): void {
         approvalStatus: 'approved',
         signupMethod: 'Form',
         qrToken: 'qr_admin_super_1001',
-        avatarUrl: 'https://api.dicebear.com/7.x/adventurer/svg?seed=Master&backgroundColor=ffd5dc',
+        avatarUrl: '',
         createdAt: new Date().toISOString(),
       },
       {
@@ -105,7 +106,7 @@ function ensureSeedAccounts(): void {
         approvalStatus: 'approved',
         signupMethod: 'Gmail',
         qrToken: 'qr_dara_demo_1042',
-        avatarUrl: 'https://api.dicebear.com/7.x/adventurer/svg?seed=Dara&backgroundColor=c0aede',
+        avatarUrl: '',
         createdAt: new Date().toISOString(),
       },
       {
@@ -119,7 +120,7 @@ function ensureSeedAccounts(): void {
         approvalStatus: 'approved',
         signupMethod: 'Form',
         qrToken: 'qr_bopha_demo_2088',
-        avatarUrl: 'https://api.dicebear.com/7.x/adventurer/svg?seed=Sophea&backgroundColor=ffd5dc',
+        avatarUrl: '',
         createdAt: new Date().toISOString(),
       },
       {
@@ -133,7 +134,7 @@ function ensureSeedAccounts(): void {
         approvalStatus: 'approved',
         signupMethod: 'Form',
         qrToken: 'qr_teacher_vannak_5011',
-        avatarUrl: 'https://api.dicebear.com/7.x/adventurer/svg?seed=Vannak&backgroundColor=b6e3f4',
+        avatarUrl: '',
         createdAt: new Date().toISOString(),
       },
     ];
@@ -305,9 +306,15 @@ export function loadAccountProgress(identifier: string): UserProgress {
       loaded.role = found ? found.role : 'Student';
     }
 
+    // Strip legacy default cartoon avatar URLs so blank placeholder renders until a custom photo is uploaded
+    if (loaded.avatarUrl && loaded.avatarUrl.includes('api.dicebear.com')) {
+      loaded.avatarUrl = '';
+    }
+
     // Retain custom uploaded avatar from persistent keys
-    const customAvatar = localStorage.getItem(`eng_kh_user_avatar_${cleanId}`);
-    if (customAvatar && (!loaded.avatarUrl || loaded.avatarUrl.includes('dicebear'))) {
+    const rawCustomAvatar = localStorage.getItem(`eng_kh_user_avatar_${cleanId}`);
+    const customAvatar = rawCustomAvatar && !rawCustomAvatar.includes('api.dicebear.com') ? rawCustomAvatar : '';
+    if (customAvatar && !loaded.avatarUrl) {
       loaded.avatarUrl = customAvatar;
     } else if (!loaded.avatarUrl) {
       const accounts = loadSavedAccounts();
@@ -315,7 +322,7 @@ export function loadAccountProgress(identifier: string): UserProgress {
         a.userIdentifier.trim().toLowerCase() === cleanId || 
         (a.email && a.email.trim().toLowerCase() === cleanId)
       );
-      if (acc?.avatarUrl) {
+      if (acc?.avatarUrl && !acc.avatarUrl.includes('api.dicebear.com')) {
         loaded.avatarUrl = acc.avatarUrl;
       }
     }
@@ -413,12 +420,6 @@ export function loadUserProgress(): UserProgress {
       const parsed = JSON.parse(rawSession);
       if (parsed.isAuthenticated && parsed.userIdentifier) {
         if (getAccountApprovalStatus(parsed.userIdentifier) !== 'approved') {
-          try {
-            sessionStorage.removeItem(SESSION_STORAGE_KEY);
-            localStorage.removeItem(ACTIVE_USER_ID_KEY);
-          } catch {
-            // ignore
-          }
           return {
             ...DEFAULT_PROGRESS,
             appLanguage: savedLang || parsed.appLanguage || 'en',
@@ -426,15 +427,24 @@ export function loadUserProgress(): UserProgress {
             hasCompletedOnboarding: false,
           };
         }
+        const canSwitchParsedRole = isAuthorizedForRoleSwitching({
+          userIdentifier: parsed.userIdentifier,
+          email: parsed.email,
+          phoneNumber: parsed.phoneNumber,
+          role: parsed.role,
+          userName: parsed.userName,
+        });
         // Enforce Master Admin role default if none selected
         if (!savedRole && !savedViewRole && isMasterAdmin(parsed.userIdentifier, parsed.userName)) {
           parsed.role = 'Admin';
         }
-        if (savedRole) {
-          parsed.role = savedRole;
-        }
-        if (savedViewRole) {
-          parsed.activeViewRole = savedViewRole;
+        if (canSwitchParsedRole) {
+          if (savedRole) {
+            parsed.role = savedRole;
+          }
+          if (savedViewRole) {
+            parsed.activeViewRole = savedViewRole;
+          }
         }
         const sessionCover = parsed.coverTheme;
         const effectiveCover = {
@@ -467,12 +477,6 @@ export function loadUserProgress(): UserProgress {
     }
 
     if (getAccountApprovalStatus(activeId) !== 'approved') {
-      try {
-        sessionStorage.removeItem(SESSION_STORAGE_KEY);
-        localStorage.removeItem(ACTIVE_USER_ID_KEY);
-      } catch {
-        // ignore
-      }
       return {
         ...DEFAULT_PROGRESS,
         appLanguage: savedLang || 'en',
@@ -486,11 +490,20 @@ export function loadUserProgress(): UserProgress {
     if (savedLang) {
       accProgress.appLanguage = savedLang;
     }
-    if (savedRole) {
-      accProgress.role = savedRole;
-    }
-    if (savedViewRole) {
-      accProgress.activeViewRole = savedViewRole;
+    const canSwitchAccRole = isAuthorizedForRoleSwitching({
+      userIdentifier: accProgress.userIdentifier,
+      email: accProgress.email,
+      phoneNumber: accProgress.phoneNumber,
+      role: accProgress.role,
+      userName: accProgress.userName,
+    });
+    if (canSwitchAccRole) {
+      if (savedRole) {
+        accProgress.role = savedRole;
+      }
+      if (savedViewRole) {
+        accProgress.activeViewRole = savedViewRole;
+      }
     }
     return accProgress;
   } catch (err) {
@@ -506,12 +519,23 @@ export function saveUserProgress(progress: UserProgress): void {
       localStorage.setItem('aea_preferred_font', progress.khmerFont);
     }
 
-    // Always persist selected role to local storage so role switching works immediately in all states
-    if (progress.role) {
-      localStorage.setItem('eng_kh_selected_role', progress.role);
-    }
-    if (progress.activeViewRole) {
-      localStorage.setItem('eng_kh_active_view_role', progress.activeViewRole);
+    // Always persist selected role ONLY for authenticated, role-switch-authorized sessions
+    if (progress.isAuthenticated && progress.userIdentifier) {
+      const canPersistRoleSwitch = isAuthorizedForRoleSwitching({
+        userIdentifier: progress.userIdentifier,
+        email: progress.email,
+        phoneNumber: progress.phoneNumber,
+        role: progress.role,
+        userName: progress.userName,
+      });
+      if (canPersistRoleSwitch) {
+        if (progress.role) {
+          localStorage.setItem('eng_kh_selected_role', progress.role);
+        }
+        if (progress.activeViewRole) {
+          localStorage.setItem('eng_kh_active_view_role', progress.activeViewRole);
+        }
+      }
     }
 
     // Always persist user language choice immediately (persisting currentLang and eng_kh_app_language)
@@ -521,10 +545,9 @@ export function saveUserProgress(progress: UserProgress): void {
       localStorage.setItem('eng_kh_app_language', normalized);
     }
 
-    // If unauthenticated or no user identifier, do not persist session
+    // If unauthenticated or no user identifier, do not overwrite or wipe existing session keys
+    // (Explicit sign-out uses clearUserSession() exclusively)
     if (!progress.isAuthenticated || !progress.userIdentifier) {
-      sessionStorage.removeItem(SESSION_STORAGE_KEY);
-      localStorage.removeItem(ACTIVE_USER_ID_KEY);
       return;
     }
 
@@ -565,17 +588,17 @@ export function saveUserProgress(progress: UserProgress): void {
       localStorage.setItem(`eng_kh_user_avatar_crop_${cleanId}`, JSON.stringify(progress.avatarCrop));
     }
 
-    // Update matching account in Accounts Database
+    // Update matching account in Accounts Database (strictly matched by identifier/email/phone)
     try {
       const accounts = loadSavedAccounts();
       let changed = false;
       for (const acc of accounts) {
-        const matchesId = acc.userIdentifier?.toLowerCase() === cleanId || 
+        const matchesId =
+          acc.userIdentifier?.toLowerCase() === cleanId ||
           acc.email?.toLowerCase() === cleanId ||
           (cleanDigits.length >= 8 && acc.phoneNumber && acc.phoneNumber.replace(/[^0-9]/g, '') === cleanDigits);
-        const matchesName = progress.userName && acc.userName?.toLowerCase() === progress.userName.toLowerCase();
 
-        if (matchesId || matchesName) {
+        if (matchesId) {
           acc.xp = progress.xp !== undefined ? progress.xp : acc.xp;
           acc.totalStudySeconds = progress.totalStudySeconds !== undefined ? progress.totalStudySeconds : acc.totalStudySeconds;
           acc.level = progress.currentLevel || acc.level;
@@ -602,15 +625,15 @@ export function saveUserProgress(progress: UserProgress): void {
         }
       }
       if (changed) {
-        saveAllAccounts(accounts);
+        saveAllAccounts(accounts, false);
       }
     } catch (accErr) {
       console.error('Error updating account from progress:', accErr);
     }
 
-    // Synchronize to Member Directory
+    // Synchronize to Member Directory silently (no SYNC_ALL loop)
     try {
-      syncMemberProgress(cleanId, progress);
+      syncMemberProgress(cleanId, progress, false);
     } catch {
       // ignore
     }
@@ -623,10 +646,12 @@ export function clearUserSession(): UserProgress {
   if (typeof window !== 'undefined') {
     try {
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
-      sessionStorage.clear();
+      sessionStorage.removeItem('eng_kh_user_progress');
       localStorage.removeItem(ACTIVE_USER_ID_KEY);
       localStorage.removeItem('eng_kh_session_user_v2');
       localStorage.removeItem('currentUser.avatarUrl');
+      localStorage.removeItem('eng_kh_selected_role');
+      localStorage.removeItem('eng_kh_active_view_role');
     } catch {
       // ignore
     }
@@ -750,14 +775,16 @@ export function saveAccount(account: UserAccount): void {
   }
 }
 
-export function saveAllAccounts(accounts: UserAccount[]): void {
+export function saveAllAccounts(accounts: UserAccount[], broadcast: boolean = true): void {
   if (typeof window === 'undefined') return;
   try {
     const serialized = JSON.stringify(accounts);
     localStorage.setItem(ACCOUNTS_STORAGE_KEY, serialized);
     localStorage.setItem(ACCOUNTS_BACKUP_STORAGE_KEY, serialized);
     idbSaveAllAccounts(accounts);
-    broadcastSyncEvent('SYNC_ALL', { accountsCount: accounts.length });
+    if (broadcast) {
+      broadcastSyncEvent('SYNC_ALL', { accountsCount: accounts.length });
+    }
   } catch (err) {
     console.error('Error saving all accounts:', err);
   }
@@ -1190,7 +1217,7 @@ export function findAccountByCredentials(loginInput: string, passcode?: string):
       passcode: '123456',
       role: 'Developer',
       qrToken: 'qr_master_admin_phonphai',
-      avatarUrl: 'https://api.dicebear.com/7.x/adventurer/svg?seed=Admin&backgroundColor=c0aede',
+      avatarUrl: '',
       createdAt: new Date().toISOString(),
     };
     saveAccount(found);

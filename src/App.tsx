@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { DifficultyLevel, UserProgress, QuizResult, AppBrandConfig, UserRole, NavigationTab } from './types';
 import { 
@@ -24,7 +24,8 @@ import {
   saveAndSyncAvatarCrop,
   getStoredAvatarCrop,
   getAvatarImageStyle,
-  DEFAULT_AVATAR_CROP
+  DEFAULT_AVATAR_CROP,
+  sanitizeUserAvatarUrl
 } from './utils/avatarUtils';
 
 import { Navbar } from './components/Navbar';
@@ -42,11 +43,11 @@ import { PlacementTestModal } from './components/PlacementTestModal';
 import { CertificateModal, CertificateCategory } from './components/CertificateModal';
 import { AdminBrandingModal } from './components/AdminBrandingModal';
 import { AdminMemberModal } from './components/AdminMemberModal';
+import { DefaultSilhouetteAvatar } from './components/DefaultSilhouetteAvatar';
 import { PersonalQrModal } from './components/PersonalQrModal';
 import { ChangePasswordModal } from './components/ChangePasswordModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { BrandLogo } from './components/BrandLogo';
-import { setupPiHomeScreen } from './components/PiHomeScreenBrand';
+import { PI_BRAND, PiHomeScreenBrand, PiIconBadge, setupPiHomeScreen } from './components/PiHomeScreenBrand';
 import { DeveloperContentPortal } from './components/DeveloperContentPortal';
 import { UserProfilePage } from './components/UserProfilePage';
 import { LiveClockDateBadge } from './components/LiveClockDateBadge';
@@ -54,25 +55,126 @@ import { BackgroundPatternOverlay } from './components/BackgroundPatternOverlay'
 import { onCloudSyncEvent, broadcastSyncEvent } from './utils/cloudSync';
 import { getCleanDisplayName, isAuthorizedForRoleSwitching, isDeveloperRole, canAccessContentPortal } from './utils/memberStorage';
 import { initCentralDatabase, purgeStaleWordCache } from './utils/customContentStorage';
-import { applyThemeGlobally, getStoredThemeConfig } from './utils/themeEngine';
+import {
+  applyThemeGlobally,
+  applyHeaderOpacityGlobally,
+  clampHeaderOpacity,
+  getStoredThemeConfig,
+} from './utils/themeEngine';
 import { signOutGoogleSession } from './utils/googleAuth';
-import { Sparkles, CheckCircle2, LogOut } from 'lucide-react';
+import { Sparkles, CheckCircle2, LogOut, AlertTriangle, RefreshCw } from 'lucide-react';
 
-export default function App() {
+interface AppErrorBoundaryProps {
+  children: React.ReactNode;
+}
+
+interface AppErrorBoundaryState {
+  hasError: boolean;
+  error: Error | null;
+}
+
+export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
+  constructor(props: AppErrorBoundaryProps) {
+    super(props);
+    this.state = {
+      hasError: false,
+      error: null,
+    };
+  }
+
+  public static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
+    return { hasError: true, error };
+  }
+
+  public override componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error('[AppErrorBoundary caught error]:', error, errorInfo);
+  }
+
+  private handleReload = () => {
+    try {
+      if (typeof window !== 'undefined' && window.location) {
+        window.location.reload();
+      }
+    } catch {
+      this.setState({ hasError: false, error: null });
+    }
+  };
+
+  public override render() {
+    if (this.state.hasError) {
+      const message = this.state.error?.message || 'An unexpected error occurred while rendering the application.';
+      return (
+        <div
+          id="app-error-fallback"
+          className="min-h-screen w-full bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-6 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="text-lg font-bold text-white">Something went wrong</h1>
+              <p className="text-xs text-slate-300 leading-relaxed break-words">
+                {message}
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                id="btn-error-reload-app"
+                onClick={this.handleReload}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md transition cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Reload App</span>
+              </button>
+              <button
+                type="button"
+                id="btn-error-retry-app"
+                onClick={() => this.setState({ hasError: false, error: null })}
+                className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer"
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+function AppContent() {
   const [progress, setProgress] = useState<UserProgress>(() => {
     try {
       const p = loadUserProgress();
       const storedTheme = getStoredThemeConfig();
       const effectiveColor = p.themeColor || storedTheme.color;
       const effectiveBrightness = p.themeBrightness || storedTheme.brightness;
-      applyThemeGlobally(effectiveColor, effectiveBrightness);
+      const effectiveHeaderOpacity = clampHeaderOpacity(
+        typeof p.headerOpacity === 'number' ? p.headerOpacity : storedTheme.headerOpacity
+      );
+      try {
+        applyThemeGlobally(effectiveColor, effectiveBrightness);
+        applyHeaderOpacityGlobally(effectiveHeaderOpacity);
+      } catch {
+        // ignore DOM theme sync errors
+      }
       return {
         ...p,
         themeColor: effectiveColor,
         themeBrightness: effectiveBrightness,
+        headerOpacity: effectiveHeaderOpacity,
       };
     } catch {
-      applyThemeGlobally('purple', 'light');
+      try {
+        applyThemeGlobally('purple', 'light');
+        applyHeaderOpacityGlobally(100);
+      } catch {
+        // ignore DOM theme sync errors
+      }
       return DEFAULT_PROGRESS;
     }
   });
@@ -89,14 +191,14 @@ export default function App() {
   const [isAdminMembersOpen, setIsAdminMembersOpen] = useState<boolean>(false);
   
   // Application Authentication & View State (Requirement 1 & 2)
+  // Derived directly from initial progress so mount auth state is always consistent
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     try {
-      const p = loadUserProgress();
       return Boolean(
-        p.isAuthenticated &&
-        p.hasCompletedOnboarding &&
-        p.userIdentifier &&
-        getAccountApprovalStatus(p.userIdentifier) === 'approved'
+        progress.isAuthenticated &&
+        progress.hasCompletedOnboarding &&
+        progress.userIdentifier &&
+        getAccountApprovalStatus(progress.userIdentifier) === 'approved'
       );
     } catch {
       return false;
@@ -111,6 +213,23 @@ export default function App() {
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState<boolean>(false);
   const [logoutToast, setLogoutToast] = useState<string>('');
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState<boolean>(false);
+
+  // Refs to guard async callbacks / timers without stale closures or unintended redirects
+  const isLoggedInRef = useRef<boolean>(isLoggedIn);
+  isLoggedInRef.current = isLoggedIn;
+  const progressRef = useRef<UserProgress>(progress);
+  progressRef.current = progress;
+  const isEditingProfileRef = useRef<boolean>(isEditingProfile);
+  isEditingProfileRef.current = isEditingProfile;
+  const logoutToastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (logoutToastTimerRef.current !== null) {
+        window.clearTimeout(logoutToastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Placement Test State & Developer Role Switcher (Requirement 1, 2, 3)
   const [isPlacementTestOpen, setIsPlacementTestOpen] = useState<boolean>(false);
@@ -137,17 +256,28 @@ export default function App() {
   const [openAnimalModalOnReturn, setOpenAnimalModalOnReturn] = useState<boolean>(false);
   const [isFullscreenGameActive, setIsFullscreenGameActive] = useState<boolean>(false);
 
-  // Sync state with sessionStorage
+  // Sync authenticated progress state with storage (never wipes session on unauthenticated state)
   useEffect(() => {
-    saveUserProgress(progress);
-  }, [progress]);
+    if (!isLoggedIn || !progress.isAuthenticated || !progress.userIdentifier) {
+      return;
+    }
+    try {
+      saveUserProgress(progress);
+    } catch {
+      // ignore storage quota / blocked storage errors
+    }
+  }, [progress, isLoggedIn]);
 
   // Configure π Angkor English home screen icon, Apple touch icon, theme color, and dynamic manifest
   useEffect(() => {
-    setupPiHomeScreen(
-      'π Angkor English',
-      isEn ? 'Learn & Grow Together' : 'រៀន និងរីកចម្រើនជាមួយគ្នា'
-    );
+    try {
+      setupPiHomeScreen(
+        PI_BRAND.name,
+        isEn ? PI_BRAND.taglineEn : PI_BRAND.taglineKh
+      );
+    } catch {
+      // ignore head/canvas setup errors in restricted environments
+    }
   }, [isEn]);
 
   // Client-side initialization of persistent storage, seeds, cache and real-time sync
@@ -160,50 +290,63 @@ export default function App() {
       console.warn('Storage initial mount notice:', err);
     }
 
-    const unsubscribe = onCloudSyncEvent((event) => {
-      if (event.type === 'CURRICULUM_UPDATE') {
-        initCentralDatabase().catch(() => {});
-      }
-      if (event.type === 'SYNC_PROGRESS' || event.type === 'SYNC_ALL' || event.type === 'ACCOUNT_REGISTERED') {
-        try {
-          const refreshed = loadUserProgress();
-          setProgress(refreshed);
-          const approved = Boolean(
-            refreshed.isAuthenticated &&
-            refreshed.userIdentifier &&
-            getAccountApprovalStatus(refreshed.userIdentifier) === 'approved'
-          );
-          if (approved) {
-            setIsLoggedIn(true);
-          } else if (refreshed.userIdentifier && getAccountApprovalStatus(refreshed.userIdentifier) !== 'approved') {
-            setIsLoggedIn(false);
+    let unsubscribe: (() => void) | undefined;
+    try {
+      unsubscribe = onCloudSyncEvent((event) => {
+        if (event.type === 'CURRICULUM_UPDATE') {
+          try {
+            initCentralDatabase().catch(() => {});
+          } catch {
+            // ignore
           }
-        } catch {
-          // safe fallback
         }
+        if (event.type === 'SYNC_PROGRESS') {
+          try {
+            // Only sync non-auth profile display updates for the currently signed-in user;
+            // NEVER flip isLoggedIn state or overwrite active session from sync events.
+            if (!isLoggedInRef.current) return;
+            const currentId = (progressRef.current.userIdentifier || '').trim().toLowerCase();
+            if (!currentId) return;
+            const refreshed = loadUserProgress();
+            const refreshedId = (refreshed.userIdentifier || '').trim().toLowerCase();
+            if (refreshed.isAuthenticated && refreshedId === currentId) {
+              setProgress((prev) => ({
+                ...prev,
+                avatarUrl: refreshed.avatarUrl !== undefined ? refreshed.avatarUrl : prev.avatarUrl,
+                avatarCrop: refreshed.avatarCrop || prev.avatarCrop,
+              }));
+            }
+          } catch {
+            // safe fallback
+          }
+        }
+      });
+    } catch {
+      // ignore broadcast sync subscription errors
+    }
+    return () => {
+      try {
+        unsubscribe?.();
+      } catch {
+        // ignore
       }
-    });
-    return unsubscribe;
+    };
   }, []);
 
   // Guard Developer & Admin CMS portal: accessible when user is Developer or Admin role ONLY
   useEffect(() => {
+    if (!isLoggedIn) return;
     const effectiveRole = progress.activeViewRole || progress.role || 'Student';
     if (activeTab === 'developer-cms' && !canAccessContentPortal(progress.userIdentifier || progress.email, progress.userName, effectiveRole)) {
       setActiveTab('lessons');
     }
-  }, [activeTab, progress.activeViewRole, progress.role, progress.userIdentifier, progress.email, progress.userName]);
+  }, [isLoggedIn, activeTab, progress.activeViewRole, progress.role, progress.userIdentifier, progress.email, progress.userName]);
 
   // Track active study seconds live from count-up stopwatch
   const handleStudyTimeTick = useCallback((addedSeconds: number = 1) => {
     setProgress((prev) => {
       const increment = typeof addedSeconds === 'number' && addedSeconds > 0 ? addedSeconds : 1;
       const updatedTotal = (prev.totalStudySeconds || 0) + increment;
-      const updated = {
-        ...prev,
-        totalStudySeconds: updatedTotal,
-      };
-      saveUserProgress(updated);
 
       // Track daily study seconds in local storage for analytics
       try {
@@ -217,7 +360,10 @@ export default function App() {
         // ignore
       }
 
-      return updated;
+      return {
+        ...prev,
+        totalStudySeconds: updatedTotal,
+      };
     });
   }, []);
 
@@ -228,116 +374,173 @@ export default function App() {
   };
 
   // Update specific settings (Font, Theme, Brightness, User Name, Avatar, Language)
+  // Protected so updating UI/profile settings can NEVER strip auth state while signed in
   const handleUpdateSettings = (updates: Partial<UserProgress>) => {
-    setProgress((prev) => {
-      const next = {
-        ...prev,
-        ...updates,
-      };
-      if (updates.appLanguage) {
-        const normalized = updates.appLanguage === 'en' ? 'en' : 'kh';
-        try {
-          localStorage.setItem('currentLang', normalized);
-          localStorage.setItem('eng_kh_app_language', normalized);
-        } catch {
-          // ignore
-        }
+    const safeUpdates: Partial<UserProgress> = { ...updates };
+    if (isLoggedInRef.current) {
+      if (safeUpdates.isAuthenticated === false) delete safeUpdates.isAuthenticated;
+      if (safeUpdates.hasCompletedOnboarding === false) delete safeUpdates.hasCompletedOnboarding;
+      if (safeUpdates.userIdentifier === '') delete safeUpdates.userIdentifier;
+    }
+
+    if (safeUpdates.appLanguage) {
+      const normalized = safeUpdates.appLanguage === 'en' ? 'en' : 'kh';
+      try {
+        localStorage.setItem('currentLang', normalized);
+        localStorage.setItem('eng_kh_app_language', normalized);
+      } catch {
+        // ignore
       }
-      saveUserProgress(next);
-      if (updates.avatarUrl !== undefined) {
-        saveAndSyncAvatar(updates.avatarUrl, next.userIdentifier, next.userName);
-      }
-      if (updates.avatarCrop !== undefined) {
-        saveAndSyncAvatarCrop(updates.avatarCrop, next.userIdentifier, next.userName);
-      }
-      if (updates.themeColor || updates.themeBrightness) {
-        applyThemeGlobally(next.themeColor, next.themeBrightness);
-      }
-      return next;
-    });
+    }
+
+    const current = progressRef.current;
+    const nextSnapshot: UserProgress = {
+      ...current,
+      ...safeUpdates,
+    };
+
+    if (safeUpdates.avatarUrl !== undefined) {
+      saveAndSyncAvatar(safeUpdates.avatarUrl, nextSnapshot.userIdentifier, nextSnapshot.userName);
+    }
+    if (safeUpdates.avatarCrop !== undefined) {
+      saveAndSyncAvatarCrop(safeUpdates.avatarCrop, nextSnapshot.userIdentifier, nextSnapshot.userName);
+    }
+    if (safeUpdates.themeColor || safeUpdates.themeBrightness) {
+      applyThemeGlobally(nextSnapshot.themeColor, nextSnapshot.themeBrightness);
+    }
+
+    setProgress((prev) => ({
+      ...prev,
+      ...safeUpdates,
+    }));
   };
 
   // Keep theme dynamically synced with DOM on state changes
   useEffect(() => {
-    applyThemeGlobally(progress.themeColor, progress.themeBrightness);
+    try {
+      applyThemeGlobally(progress.themeColor, progress.themeBrightness);
+    } catch {
+      // ignore DOM theme errors
+    }
   }, [progress.themeColor, progress.themeBrightness]);
 
   // Complete Onboarding or edit Profile
-  const handleCompleteOnboarding = (updatedData: Partial<UserProgress>) => {
-    const checkId = updatedData.userIdentifier || progress.userIdentifier;
-    if (!isEditingProfile && checkId && getAccountApprovalStatus(checkId) !== 'approved') {
+  const handleCompleteOnboarding = (updatedData: Partial<UserProgress>, isProfileEdit: boolean = false) => {
+    const editing = isProfileEdit || isEditingProfileRef.current;
+    const checkId = updatedData.userIdentifier || progressRef.current.userIdentifier;
+    if (!editing && checkId && getAccountApprovalStatus(checkId) !== 'approved') {
       setIsLoggedIn(false);
       return;
     }
 
-    setProgress((prev) => {
-      const targetId = updatedData.userIdentifier || prev.userIdentifier;
-      const cleanId = (targetId || '').trim().toLowerCase();
-      const accountProgress = cleanId ? loadAccountProgress(cleanId) : null;
+    // Clear any leftover logout toast immediately on sign-in
+    if (logoutToastTimerRef.current !== null) {
+      window.clearTimeout(logoutToastTimerRef.current);
+      logoutToastTimerRef.current = null;
+    }
+    setLogoutToast('');
 
-      const persistentAvatar = 
-        updatedData.avatarUrl || 
-        (cleanId ? getStoredUserAvatar(cleanId, updatedData.userName || prev.userName) : null) ||
-        accountProgress?.avatarUrl || 
-        prev.avatarUrl;
+    const prev = progressRef.current;
+    const targetId = updatedData.userIdentifier || prev.userIdentifier;
+    const cleanId = (targetId || '').trim().toLowerCase();
+    const accountProgress = cleanId ? loadAccountProgress(cleanId) : null;
 
-      const persistentCrop =
-        updatedData.avatarCrop ||
-        (cleanId ? getStoredAvatarCrop(cleanId, updatedData.userName || prev.userName) : null) ||
-        accountProgress?.avatarCrop ||
-        prev.avatarCrop ||
-        DEFAULT_AVATAR_CROP;
+    const persistentAvatar = sanitizeUserAvatarUrl(
+      updatedData.avatarUrl ||
+      (cleanId ? getStoredUserAvatar(cleanId, updatedData.userName || prev.userName) : null) ||
+      accountProgress?.avatarUrl ||
+      prev.avatarUrl
+    );
 
-      const rawStoredLang = typeof window !== 'undefined' ? (localStorage.getItem('currentLang') || localStorage.getItem('eng_kh_app_language')) : null;
-      const savedLang = (rawStoredLang === 'en' ? 'en' : (rawStoredLang === 'kh' || rawStoredLang === 'km') ? 'kh' : null) as ('km' | 'kh' | 'en') | null;
-      const effectiveLang = updatedData.appLanguage || savedLang || prev.appLanguage || 'en';
+    const persistentCrop =
+      updatedData.avatarCrop ||
+      (cleanId ? getStoredAvatarCrop(cleanId, updatedData.userName || prev.userName) : null) ||
+      accountProgress?.avatarCrop ||
+      prev.avatarCrop ||
+      DEFAULT_AVATAR_CROP;
 
-      const merged: UserProgress = {
-        ...(accountProgress || prev),
-        ...updatedData,
-        appLanguage: effectiveLang,
-        avatarUrl: persistentAvatar || undefined,
-        avatarCrop: persistentCrop,
-        hasCompletedOnboarding: true,
-        isAuthenticated: true,
-      };
-      saveUserProgress(merged);
-      if (persistentAvatar && cleanId) {
-        saveAndSyncAvatar(persistentAvatar, cleanId, merged.userName);
+    let rawStoredLang: string | null = null;
+    try {
+      rawStoredLang = typeof window !== 'undefined' ? (localStorage.getItem('currentLang') || localStorage.getItem('eng_kh_app_language')) : null;
+    } catch {
+      rawStoredLang = null;
+    }
+    const savedLang = (rawStoredLang === 'en' ? 'en' : (rawStoredLang === 'kh' || rawStoredLang === 'km') ? 'kh' : null) as ('km' | 'kh' | 'en') | null;
+    const effectiveLang = updatedData.appLanguage || savedLang || prev.appLanguage || 'en';
+
+    const merged: UserProgress = {
+      ...(accountProgress || prev),
+      ...updatedData,
+      appLanguage: effectiveLang,
+      avatarUrl: persistentAvatar || undefined,
+      avatarCrop: persistentCrop,
+      hasCompletedOnboarding: true,
+      isAuthenticated: true,
+    };
+
+    if (!editing && !isAuthorizedForRoleSwitching({
+      userIdentifier: merged.userIdentifier,
+      email: merged.email,
+      phoneNumber: merged.phoneNumber,
+      role: merged.role,
+      userName: merged.userName,
+    })) {
+      try {
+        localStorage.removeItem('eng_kh_selected_role');
+        localStorage.removeItem('eng_kh_active_view_role');
+      } catch {
+        // ignore
       }
-      if (persistentCrop && cleanId) {
-        saveAndSyncAvatarCrop(persistentCrop, cleanId, merged.userName);
-      }
-      return merged;
-    });
+      delete merged.activeViewRole;
+    }
+
+    saveUserProgress(merged);
+    if (persistentAvatar && cleanId) {
+      saveAndSyncAvatar(persistentAvatar, cleanId, merged.userName);
+    }
+    if (persistentCrop && cleanId) {
+      saveAndSyncAvatarCrop(persistentCrop, cleanId, merged.userName);
+    }
+
+    setProgress(merged);
     setIsLoggedIn(true);
     setIsEditingProfile(false);
   };
 
   // Developer/Admin direct bypass of onboarding modal on app update
   const handleSkipToDashboard = () => {
-    setProgress((prev) => {
-      const devProgress = loadAccountProgress('phonphaihdvk@gmail.com');
-      const rawStoredLang = typeof window !== 'undefined' ? (localStorage.getItem('currentLang') || localStorage.getItem('eng_kh_app_language')) : null;
-      const savedLang = (rawStoredLang === 'en' ? 'en' : (rawStoredLang === 'kh' || rawStoredLang === 'km') ? 'kh' : null) as ('km' | 'kh' | 'en') | null;
-      const effectiveLang = savedLang || prev.appLanguage || 'en';
+    if (logoutToastTimerRef.current !== null) {
+      window.clearTimeout(logoutToastTimerRef.current);
+      logoutToastTimerRef.current = null;
+    }
+    setLogoutToast('');
 
-      const merged: UserProgress = {
-        ...(devProgress || prev),
-        userName: prev.userName && prev.userName !== 'Dara' ? prev.userName : 'Phon Phai',
-        email: prev.email || 'phonphaihdvk@gmail.com',
-        phoneNumber: prev.phoneNumber || '012889900',
-        role: 'Developer',
-        userIdentifier: prev.userIdentifier || 'phonphaihdvk@gmail.com',
-        appLanguage: effectiveLang,
-        hasCompletedOnboarding: true,
-        hasCompletedPlacementTest: true,
-        unlockedLevels: ['beginner', 'intermediate', 'advanced'],
-        isAuthenticated: true,
-      };
-      saveUserProgress(merged);
-      return merged;
-    });
+    const prev = progressRef.current;
+    const devProgress = loadAccountProgress('phonphaihdvk@gmail.com');
+    let rawStoredLang: string | null = null;
+    try {
+      rawStoredLang = typeof window !== 'undefined' ? (localStorage.getItem('currentLang') || localStorage.getItem('eng_kh_app_language')) : null;
+    } catch {
+      rawStoredLang = null;
+    }
+    const savedLang = (rawStoredLang === 'en' ? 'en' : (rawStoredLang === 'kh' || rawStoredLang === 'km') ? 'kh' : null) as ('km' | 'kh' | 'en') | null;
+    const effectiveLang = savedLang || prev.appLanguage || 'en';
+
+    const merged: UserProgress = {
+      ...(devProgress || prev),
+      userName: prev.userName && prev.userName !== 'Dara' ? prev.userName : 'Phon Phai',
+      email: prev.email || 'phonphaihdvk@gmail.com',
+      phoneNumber: prev.phoneNumber || '012889900',
+      role: 'Developer',
+      userIdentifier: prev.userIdentifier || 'phonphaihdvk@gmail.com',
+      appLanguage: effectiveLang,
+      hasCompletedOnboarding: true,
+      hasCompletedPlacementTest: true,
+      unlockedLevels: ['beginner', 'intermediate', 'advanced'],
+      isAuthenticated: true,
+    };
+    saveUserProgress(merged);
+    setProgress(merged);
     setIsLoggedIn(true);
     setIsEditingProfile(false);
   };
@@ -382,15 +585,13 @@ export default function App() {
         }
       }
 
-      const updated: UserProgress = {
+      return {
         ...prev,
         role: newRole,
         activeViewRole: newRole,
         isDeveloperMode: newRole === 'Developer',
         unlockedLevels: computedUnlocked,
       };
-      saveUserProgress(updated);
-      return updated;
     });
 
     const roleName = newRole === 'Student' 
@@ -420,7 +621,7 @@ export default function App() {
 
     setProgress((prev) => {
       const mergedUnlocked = Array.from(new Set([...(prev.unlockedLevels || ['beginner']), ...unlockedLevels]));
-      const updated: UserProgress = {
+      return {
         ...prev,
         hasCompletedPlacementTest: true,
         placementTestScore: scorePercent,
@@ -432,8 +633,6 @@ export default function App() {
         certificateId: prev.certificateId || certId,
         certificateIssuedDate: prev.certificateIssuedDate || issueDate,
       };
-      saveUserProgress(updated);
-      return updated;
     });
 
     setIsPlacementTestOpen(false);
@@ -454,16 +653,12 @@ export default function App() {
 
   // Developer Bypass of Placement Test (Requirement 1)
   const handleBypassPlacementDev = () => {
-    setProgress((prev) => {
-      const updated: UserProgress = {
-        ...prev,
-        hasCompletedPlacementTest: true,
-        unlockedLevels: ['beginner', 'intermediate', 'advanced'],
-        role: 'Developer',
-      };
-      saveUserProgress(updated);
-      return updated;
-    });
+    setProgress((prev) => ({
+      ...prev,
+      hasCompletedPlacementTest: true,
+      unlockedLevels: ['beginner', 'intermediate', 'advanced'],
+      role: 'Developer',
+    }));
     setIsPlacementTestOpen(false);
     setRoleToast(isEn ? '⚡ Developer Mode: Bypassed placement test and unlocked all levels!' : '⚡ Developer Mode: បានរំលងការធ្វើតេស្ត និងដោះសោគ្រប់កម្រិតទាំងអស់!');
     setTimeout(() => {
@@ -502,9 +697,14 @@ export default function App() {
     setIsLogoutConfirmOpen(true);
   };
 
-  // Confirmed Logout execution
+  // Confirmed Logout execution (ONLY explicit entry point that clears auth session)
   const handleConfirmLogout = () => {
     setIsLogoutConfirmOpen(false);
+
+    if (logoutToastTimerRef.current !== null) {
+      window.clearTimeout(logoutToastTimerRef.current);
+      logoutToastTimerRef.current = null;
+    }
 
     try {
       clearUserSession();
@@ -517,14 +717,16 @@ export default function App() {
     setIsLoggedIn(false);
     setIsEditingProfile(false);
 
-    // 2. Close all child dialogs
+    // 2. Close all child dialogs/modals cleanly
     setIsSettingsOpen(false);
     setIsAdminBrandingOpen(false);
     setIsAdminMembersOpen(false);
     setIsCertificateOpen(false);
     setIsPersonalQrOpen(false);
+    setIsChangePasswordOpen(false);
+    setIsPlacementTestOpen(false);
 
-    // 3. Reset state and ensure no stale data in session
+    // 3. Reset in-memory session state cleanly
     const fresh = getFreshUserProgress();
     fresh.hasCompletedOnboarding = false;
     fresh.isAuthenticated = false;
@@ -536,13 +738,13 @@ export default function App() {
     fresh.avatarCrop = { ...DEFAULT_AVATAR_CROP };
 
     setProgress(fresh);
-    saveUserProgress(fresh);
-
     setActiveTab('lessons');
-    const isEn = progress.appLanguage === 'en';
-    setLogoutToast(isEn ? 'Logged out successfully!' : 'អ្នកបានចាកចេញពីគណនីដោយជោគជ័យ! (Logged out successfully)');
-    setTimeout(() => {
+
+    const currentIsEn = progressRef.current.appLanguage === 'en';
+    setLogoutToast(currentIsEn ? 'Logged out successfully!' : 'អ្នកបានចាកចេញពីគណនីដោយជោគជ័យ! (Logged out successfully)');
+    logoutToastTimerRef.current = window.setTimeout(() => {
       setLogoutToast('');
+      logoutToastTimerRef.current = null;
     }, 4000);
   };
 
@@ -750,8 +952,8 @@ export default function App() {
             id="toast-logout-success"
             className="fixed top-6 left-1/2 -translate-x-1/2 z-[110] animate-in fade-in slide-in-from-top-4 duration-300 pointer-events-none"
           >
-            <div className="flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-emerald-600/95 backdrop-blur-md text-white shadow-2xl font-khmer text-sm font-semibold border border-emerald-400/40 ring-4 ring-emerald-500/20">
-              <CheckCircle2 className="w-5 h-5 text-white shrink-0" />
+            <div className="flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-gradient-to-r from-indigo-600/95 via-purple-600/95 to-fuchsia-600/95 backdrop-blur-md text-white shadow-2xl font-khmer text-sm font-semibold border border-purple-300/40 ring-4 ring-purple-500/20">
+              <PiIconBadge size="xs" />
               <span>{logoutToast}</span>
             </div>
           </div>
@@ -818,7 +1020,7 @@ export default function App() {
           const cleanName = getCleanDisplayName(progress.userName);
           const genderHonorific = progress.gender === 'female' ? 'កញ្ញា ' : progress.gender === 'male' ? 'លោក ' : '';
           return (
-            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-2.5 sm:p-3.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 print:hidden">
+            <div className="bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-2.5 sm:p-3.5 shadow-xs flex flex-col md:grid md:grid-cols-[1fr_auto_1fr] md:items-center gap-3 print:hidden">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   onClick={handleOpenProfile}
@@ -835,52 +1037,40 @@ export default function App() {
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <div className={`w-full h-full flex items-center justify-center text-white font-bold ${activeColorObj.bgClass}`}>
-                        {cleanName ? cleanName[0].toUpperCase() : 'U'}
-                      </div>
+                      <DefaultSilhouetteAvatar className="rounded-full" />
                     )}
                   </div>
                 </button>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className={`text-sm sm:text-base font-bold text-slate-900 ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                    <span className={`text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 ${isEn ? 'font-sans' : 'font-khmer'}`}>
                       {isEn ? `Hello, ${cleanName}! 👋` : `សួស្តី ${genderHonorific}${cleanName}! 👋`}
                     </span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium font-mono">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-slate-700 font-medium font-mono">
                       {progress.currentLevel.toUpperCase()}
                     </span>
                     {allCompleted && (
-                      <span className={`text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold flex items-center gap-1 ${isEn ? 'font-sans' : 'font-khmer'}`}>
-                        <CheckCircle2 className="w-3 h-3 text-amber-600" />
+                      <span className={`text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-200/80 dark:border-amber-700/60 font-bold flex items-center gap-1 ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                        <CheckCircle2 className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                         {isEn ? 'All Levels Completed (Graduate)' : 'បញ្ចប់គ្រប់កម្រិត (Graduate)'}
                       </span>
                     )}
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium tracking-tight">
                     {isEn 
-                      ? 'Learn & Grow Together • Angkor English'
-                      : 'រៀន និងរីកចម្រើនជាមួយគ្នា • Angkor English'}
+                      ? `${PI_BRAND.taglineEn} • ${brand.appName || PI_BRAND.name}`
+                      : `${PI_BRAND.taglineKh} • ${brand.appName || PI_BRAND.name}`}
                   </p>
                 </div>
               </div>
 
-              {/* Center Widget: Live Digital Clock & Current Date Badge with Static Rainbow Border */}
-              <div className="flex justify-center items-center shrink-0 my-1 md:my-0">
+              {/* Center Widget: Live Digital Clock & Current Date Badge Centered Horizontally on Desktop */}
+              <div className="flex mx-auto justify-center items-center text-center shrink-0 my-1 md:my-0">
                 <LiveClockDateBadge isEn={isEn} />
               </div>
 
-              {/* Clean Learning Stats Summary */}
-              <div className="flex items-center gap-2 self-start md:self-auto flex-wrap shrink-0">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-xs font-semibold shadow-2xs">
-                  <span className="text-sm">🔥</span>
-                  <span>{progress.streakDays || 1} {isEn ? 'Day Streak' : 'ថ្ងៃបន្តបន្ទាប់ (Streak)'}</span>
-                </div>
-
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold shadow-2xs">
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>{progress.xp || 0} XP</span>
-                </div>
-              </div>
+              {/* Balancing Right Track for True Desktop Horizontal Centering */}
+              <div className="hidden md:block" aria-hidden="true" />
             </div>
           );
         })()}
@@ -1065,19 +1255,24 @@ export default function App() {
 
       {/* Dynamic Branded Footer (hidden during full-screen games; z-[5] strictly below z-50/z-[60] modals) */}
       {!isFullscreenGameActive && (
-        <footer className="relative z-[5] mt-auto border-t border-slate-200/80 bg-white/75 backdrop-blur-xs py-3 sm:py-4 print:hidden">
-          <div className="w-full max-w-none px-4 sm:px-6 md:px-10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <footer className="relative z-[5] mt-auto border-t border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 py-3 sm:py-4 print:hidden">
+          <div className="w-full max-w-none px-4 sm:px-6 md:px-10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <div className="flex items-center gap-2">
-              <BrandLogo brand={brand} size="sm" />
-              <span className="font-semibold text-slate-800">{brand.appName}</span>
+              <PiHomeScreenBrand
+                variant="compact"
+                size="sm"
+                title={brand.appName || PI_BRAND.name}
+                subtitle={brand.taglineEn || PI_BRAND.taglineEn}
+                syncHead={false}
+              />
               <span>—</span>
-              <span className="font-khmer text-slate-700 font-medium">
-                {brand.appNameKh} ({brand.taglineKh})
+              <span className="font-khmer text-slate-700 dark:text-slate-200 font-medium">
+                {brand.appNameKh || PI_BRAND.nameKh} ({brand.taglineKh || PI_BRAND.taglineKh})
               </span>
             </div>
 
-            <div className="text-[11px] text-slate-400 font-khmer">
-              <span>© {new Date().getFullYear()} {brand.appName} • Learn & Grow Together</span>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-khmer">
+              <span>© {new Date().getFullYear()} {brand.appName || PI_BRAND.name} • {brand.taglineEn || PI_BRAND.taglineEn}</span>
             </div>
           </div>
         </footer>
@@ -1107,7 +1302,7 @@ export default function App() {
           brand={brand}
           initialTab="register"
           onComplete={(updated) => {
-            handleCompleteOnboarding(updated);
+            handleCompleteOnboarding(updated, true);
             setIsEditingProfile(false);
           }}
           onSkipToDashboard={handleSkipToDashboard}
@@ -1233,13 +1428,21 @@ export default function App() {
           id="toast-logout-success"
           className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] animate-in fade-in slide-in-from-top-4 duration-300 pointer-events-none"
         >
-          <div className="flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-emerald-600/95 backdrop-blur-md text-white shadow-2xl font-khmer text-sm font-semibold border border-emerald-400/40 ring-4 ring-emerald-500/20">
-            <CheckCircle2 className="w-5 h-5 text-white shrink-0" />
+          <div className="flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-gradient-to-r from-indigo-600/95 via-purple-600/95 to-fuchsia-600/95 backdrop-blur-md text-white shadow-2xl font-khmer text-sm font-semibold border border-purple-300/40 ring-4 ring-purple-500/20">
+            <PiIconBadge size="xs" />
             <span>{logoutToast}</span>
           </div>
         </div>
       )}
 
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <AppContent />
+    </AppErrorBoundary>
   );
 }
