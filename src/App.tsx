@@ -367,10 +367,13 @@ function AppContent() {
     });
   }, []);
 
-  // Sync brand settings with localStorage
+  // Sync brand settings with localStorage & theme accent
   const handleSaveBrand = (newConfig: AppBrandConfig) => {
     setBrand(newConfig);
     saveBrandConfig(newConfig);
+    if (newConfig.brandAccent) {
+      handleUpdateSettings({ themeColor: newConfig.brandAccent });
+    }
   };
 
   // Update specific settings (Font, Theme, Brightness, User Name, Avatar, Language)
@@ -805,6 +808,18 @@ function AppContent() {
           score: result.score,
           total: result.total,
           date: result.timestamp,
+          lessonId: result.lessonId,
+          title: result.title,
+          mode: result.mode,
+          correctCount: result.correctCount,
+          wrongCount: result.wrongCount,
+          skippedCount: result.skippedCount,
+          averagePercent: result.accuracy,
+          grade: result.grade,
+          durationSeconds: result.durationSeconds,
+          xpEarned: result.xpEarned,
+          certificateEarned: result.certificateEarned,
+          reviewItems: result.reviewItems,
         },
       ];
 
@@ -1291,6 +1306,7 @@ function AppContent() {
         isOpen={isAdminBrandingOpen}
         onClose={() => setIsAdminBrandingOpen(false)}
         brand={brand}
+        activeThemeColor={progress.themeColor}
         onSaveBrand={handleSaveBrand}
       />
 

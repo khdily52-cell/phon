@@ -5,7 +5,8 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { 
-  Volume2, 
+  Volume2,
+  VolumeX,
   X, 
   RotateCcw, 
   Trophy, 
@@ -1027,6 +1028,7 @@ export default function SoundSafariGame({ onExit, progress, onUpdateProgress }: 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [isAnswering, setIsAnswering] = useState<boolean>(false);
   const [showResultsModal, setShowResultsModal] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(false);
 
   // Deck of 20 questions for the current level
   const [questionDeck, setQuestionDeck] = useState<Item[]>(() => shuffle(currentLevelConfig.items));
@@ -1049,13 +1051,13 @@ export default function SoundSafariGame({ onExit, progress, onUpdateProgress }: 
 
   // Auto-speak once when a new question loads
   useEffect(() => {
-    if (!showResultsModal && !showLevelModal) {
+    if (!showResultsModal && !showLevelModal && !isMuted) {
       const timer = setTimeout(() => {
         playAudioPrompt();
       }, 250);
       return () => clearTimeout(timer);
     }
-  }, [roundIndex, playAudioPrompt, showResultsModal, showLevelModal]);
+  }, [roundIndex, playAudioPrompt, showResultsModal, showLevelModal, isMuted]);
 
   // Reset to a new level
   const handleSelectLevel = (lvlNum: number) => {
@@ -1087,12 +1089,12 @@ export default function SoundSafariGame({ onExit, progress, onUpdateProgress }: 
     if (isMatch) {
       setCorrectCount((c) => c + 1);
       setScore((s) => s + 100);
-      speak(`Correct! ${item.word}`);
+      if (!isMuted) speak(`Correct! ${item.word}`);
       if (onUpdateProgress && progress) {
         onUpdateProgress({ xp: (progress.xp || 0) + 25 });
       }
     } else {
-      speak(`Try again! Can you find the ${currentItem.word}?`);
+      if (!isMuted) speak(`Try again! Can you find the ${currentItem.word}?`);
     }
 
     // Auto-advance after brief visual reinforcement
@@ -1242,13 +1244,14 @@ export default function SoundSafariGame({ onExit, progress, onUpdateProgress }: 
       )}
 
       {/* 2. TOP DAYLIGHT HEADER BAR */}
-      <header className="relative z-30 flex items-center justify-between p-3.5 sm:p-5 bg-white/80 backdrop-blur-md border-b border-sky-200/80 shadow-sm">
+      <header className="relative z-30 flex items-center justify-between gap-2 sm:gap-3 p-3.5 sm:p-5 bg-white/85 backdrop-blur-md border-b border-sky-200/80 shadow-sm">
         
-        {/* Top-left: ONLY a clean single "✕" icon button for exit (no text) + Level Switcher */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* Top-left: Clean single "✕" icon button for exit + Level Switcher */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
+            type="button"
             onClick={onExit}
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white hover:bg-rose-500 hover:text-white text-slate-700 shadow-md border border-slate-200 transition-all flex items-center justify-center cursor-pointer active:scale-95 group"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white hover:bg-rose-500 hover:text-white text-slate-700 shadow-md border border-slate-200 transition-all flex items-center justify-center cursor-pointer active:scale-95 group shrink-0"
             aria-label="Exit"
             title="Exit"
           >
@@ -1256,27 +1259,50 @@ export default function SoundSafariGame({ onExit, progress, onUpdateProgress }: 
           </button>
 
           <button
+            type="button"
             onClick={() => setShowLevelModal(true)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 text-xs font-bold text-slate-700 shadow-sm transition active:scale-95 cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 text-xs font-bold text-slate-700 shadow-sm transition active:scale-95 cursor-pointer shrink-0"
             title="Select Level"
           >
-            <Layers className="w-3.5 h-3.5 text-emerald-600" />
-            <span className="font-mono text-emerald-700 font-bold">Level {currentLevelConfig.levelNumber}</span>
+            <Layers className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="font-mono text-emerald-700 font-bold whitespace-nowrap">Level {currentLevelConfig.levelNumber}</span>
           </button>
         </div>
 
-        {/* Top-right: Display "Round [X]/20" and "Correct: [Y]/20" */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="px-3.5 py-2 rounded-2xl bg-white/90 backdrop-blur-sm border border-slate-200 shadow-sm text-slate-700 font-bold text-xs sm:text-sm">
-            <span className="text-slate-500 font-medium">Round </span>
+        {/* Top-right: Round, Correct, and Sound Toggle */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="px-2.5 sm:px-3.5 py-2 rounded-2xl bg-white/95 border border-slate-200 shadow-sm text-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap shrink-0">
+            <span className="hidden xs:inline text-slate-500 font-medium">Round </span>
             <span className="font-mono text-emerald-600 font-black">{roundIndex + 1}</span>
             <span className="font-mono text-slate-400">/20</span>
           </div>
-          <div className="px-3.5 py-2 rounded-2xl bg-white/90 backdrop-blur-sm border border-slate-200 shadow-sm text-slate-700 font-bold text-xs sm:text-sm">
-            <span className="text-slate-500 font-medium">Correct: </span>
+          <div className="px-2.5 sm:px-3.5 py-2 rounded-2xl bg-white/95 border border-slate-200 shadow-sm text-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap shrink-0">
+            <span className="hidden sm:inline text-slate-500 font-medium">Correct: </span>
             <span className="font-mono text-emerald-600 font-black">{correctCount}</span>
             <span className="font-mono text-slate-400">/20</span>
           </div>
+          <button
+            type="button"
+            id="btn-safari-audio-toggle"
+            onClick={() => {
+              const next = !isMuted;
+              setIsMuted(next);
+              if (next && typeof window !== "undefined" && "speechSynthesis" in window) {
+                try {
+                  window.speechSynthesis.cancel();
+                } catch {}
+              }
+            }}
+            className={`shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl border transition cursor-pointer flex items-center justify-center shadow-sm ${
+              isMuted
+                ? 'bg-slate-100 border-slate-300 text-slate-500 hover:bg-slate-200'
+                : 'bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100'
+            }`}
+            aria-label={isMuted ? 'Unmute Auto-Audio' : 'Mute Auto-Audio'}
+            title={isMuted ? 'Unmute Auto-Audio' : 'Mute Auto-Audio'}
+          >
+            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </button>
         </div>
       </header>
 

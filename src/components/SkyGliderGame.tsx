@@ -1074,42 +1074,42 @@ export const SkyGliderGame: React.FC<SkyGliderGameProps> = ({
     >
       {/* 1. TOP CONTROL & HUD BAR (CLEAN INTERNATIONAL ENGLISH HUD) */}
       <header className={fullscreen 
-        ? "absolute top-0 inset-x-0 z-30 p-3 sm:p-5 flex items-center justify-between gap-3 pointer-events-none"
-        : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between gap-3"
+        ? "absolute top-0 inset-x-0 z-30 p-3 sm:p-5 flex items-center justify-between gap-2 sm:gap-3 pointer-events-none"
+        : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between gap-2 sm:gap-3"
       }>
-        <div className="flex items-center gap-2.5 pointer-events-auto">
+        <div className="flex items-center gap-2 sm:gap-2.5 pointer-events-auto min-w-0 flex-1">
           {(onClose || onBackToNav) && (
             <button
               type="button"
               onClick={handleExit}
-              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-2xl bg-slate-900/85 hover:bg-slate-800 text-white backdrop-blur-md border border-slate-700/80 shadow-xl transition active:scale-95 cursor-pointer font-bold text-xs sm:text-sm"
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-2xl bg-slate-900/85 hover:bg-slate-800 text-white backdrop-blur-md border border-slate-700/80 shadow-xl transition active:scale-95 cursor-pointer font-bold text-xs sm:text-sm shrink-0"
               title="Exit Flight"
             >
-              <X className="w-4 h-4 text-rose-400" />
+              <X className="w-4 h-4 text-rose-400 shrink-0" />
               <span>Exit</span>
             </button>
           )}
 
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-400 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-sky-300 shrink-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-sky-400 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-sky-300 shrink-0">
             <Sparkles className="w-5 h-5" />
           </div>
 
-          <div className="hidden xs:block text-white font-sans">
+          <div className="hidden xs:block text-white font-sans min-w-0">
             <div className="text-sm sm:text-base font-black tracking-tight flex items-center gap-2">
-              <span>Sky Glider</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 uppercase">
+              <span className="truncate">Sky Glider</span>
+              <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 uppercase shrink-0">
                 {speedMode}
               </span>
             </div>
-            <div className="text-[11px] text-slate-400 font-khmer">ហោះហើរលើមេឃ</div>
+            <div className="text-[11px] text-slate-400 font-khmer truncate">ហោះហើរលើមេឃ</div>
           </div>
         </div>
 
         {/* Live HUD Badges */}
         {gameState === 'playing' && (
-          <div className="flex items-center gap-2 sm:gap-3 pointer-events-auto font-sans">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 pointer-events-auto font-sans shrink-0">
             {/* Lives */}
-            <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur-md border border-rose-500/40 text-rose-400">
+            <div className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur-md border border-rose-500/40 text-rose-400 shrink-0">
               {[...Array(3)].map((_, i) => (
                 <Heart
                   key={i}
@@ -1121,13 +1121,13 @@ export const SkyGliderGame: React.FC<SkyGliderGameProps> = ({
             </div>
 
             {/* Score */}
-            <div className="px-3 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur-md border border-amber-500/40 text-amber-300 font-mono font-bold text-xs sm:text-sm">
+            <div className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur-md border border-amber-500/40 text-amber-300 font-mono font-bold text-xs sm:text-sm shrink-0 whitespace-nowrap">
               {score} PTS
             </div>
 
             {/* Combo Streak */}
             {streak > 1 && (
-              <div className="hidden xs:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-purple-900/80 backdrop-blur-md border border-purple-500/50 text-purple-300 font-bold text-xs animate-bounce">
+              <div className="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-purple-900/80 backdrop-blur-md border border-purple-500/50 text-purple-300 font-bold text-xs animate-bounce shrink-0">
                 <Flame className="w-3.5 h-3.5 fill-current" />
                 <span>x{streak}</span>
               </div>
@@ -1136,10 +1136,11 @@ export const SkyGliderGame: React.FC<SkyGliderGameProps> = ({
             {/* Audio Toggle */}
             <button
               type="button"
+              id="btn-skyglider-audio-toggle"
               onClick={toggleMusicMute}
-              className={`px-2.5 py-1.5 rounded-xl backdrop-blur-md border text-base leading-none transition cursor-pointer ${
+              className={`shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl backdrop-blur-md border text-base leading-none transition cursor-pointer flex items-center justify-center ${
                 isMusicMuted
-                  ? 'bg-slate-900/80 border-slate-700/80 text-slate-400 hover:bg-slate-800'
+                  ? 'bg-slate-900/85 border-slate-700/80 text-slate-400 hover:bg-slate-800'
                   : 'bg-indigo-500/25 border-indigo-400/50 text-amber-300 hover:bg-indigo-500/35'
               }`}
               aria-label={isMusicMuted ? 'Unmute Music & Audio' : 'Mute Music & Audio'}

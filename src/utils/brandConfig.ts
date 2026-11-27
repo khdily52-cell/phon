@@ -3,6 +3,15 @@ import { PI_BRAND } from '../components/PiHomeScreenBrand';
 
 const BRAND_STORAGE_KEY = 'aea_brand_config_v1';
 
+export const DEFAULT_PASS_THRESHOLD_PERCENT = 80;
+
+export function clampPassThreshold(value?: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return DEFAULT_PASS_THRESHOLD_PERCENT;
+  }
+  return Math.min(100, Math.max(50, Math.round(value)));
+}
+
 export const DEFAULT_BRAND_CONFIG: AppBrandConfig = {
   appName: PI_BRAND.name,
   appNameKh: PI_BRAND.nameKh,
@@ -12,6 +21,8 @@ export const DEFAULT_BRAND_CONFIG: AppBrandConfig = {
   logoIconName: 'sparkles',
   logoEmoji: 'π',
   logoImageUrl: '',
+  brandAccent: 'purple',
+  passThresholdPercent: DEFAULT_PASS_THRESHOLD_PERCENT,
 };
 
 const LEGACY_APP_NAMES = new Set([
@@ -45,6 +56,8 @@ export function loadBrandConfig(): AppBrandConfig {
         !parsed.taglineEn || LEGACY_TAGLINES_EN.has(parsed.taglineEn.trim())
           ? DEFAULT_BRAND_CONFIG.taglineEn
           : parsed.taglineEn,
+      brandAccent: parsed.brandAccent || DEFAULT_BRAND_CONFIG.brandAccent,
+      passThresholdPercent: clampPassThreshold(parsed.passThresholdPercent),
     };
     return normalized;
   } catch {
@@ -52,10 +65,19 @@ export function loadBrandConfig(): AppBrandConfig {
   }
 }
 
+export function getLevelPassThreshold(): number {
+  return clampPassThreshold(loadBrandConfig().passThresholdPercent);
+}
+
 export function saveBrandConfig(config: AppBrandConfig): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(config));
+    const normalized: AppBrandConfig = {
+      ...DEFAULT_BRAND_CONFIG,
+      ...config,
+      passThresholdPercent: clampPassThreshold(config.passThresholdPercent),
+    };
+    localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(normalized));
   } catch (e) {
     console.error('Failed to save brand config', e);
   }

@@ -1,19 +1,18 @@
 import React, { useState } from 'react';
-import { 
-  BookOpen, 
-  Volume2, 
-  Sparkles, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Clock, 
-  Compass, 
-  History, 
-  HelpCircle, 
-  Search, 
+import {
+  Volume2,
+  Sparkles,
+  AlertTriangle,
+  Clock,
+  HelpCircle,
+  Search,
   Layers,
-  Calendar,
   Zap,
-  ArrowRight
+  ArrowRight,
+  ChevronDown,
+  History,
+  Compass,
+  Sun,
 } from 'lucide-react';
 import { EnglishTense, UserProgress } from '../types';
 import { ENGLISH_TENSES } from '../data/tensesData';
@@ -26,6 +25,52 @@ interface TensesExplorerProps {
   onStartPracticeQuiz?: (tenseId: string) => void;
 }
 
+const TENSE_SECTIONS: Array<{
+  category: 'present' | 'past' | 'future';
+  titleEn: string;
+  titleKh: string;
+  subtitleEn: string;
+  subtitleKh: string;
+  badgeClass: string;
+  headerAccent: string;
+  iconBg: string;
+  Icon: React.FC<{ className?: string }>;
+}> = [
+  {
+    category: 'present',
+    titleEn: '1. Present Tenses',
+    titleKh: 'បច្ចុប្បន្នកាល',
+    subtitleEn: 'Habits, ongoing actions, life experiences & actions up to now',
+    subtitleKh: 'ទម្លាប់ប្រចាំថ្ងៃ សកម្មភាពកំពុងបន្ត និងបទពិសោធន៍មកដល់បច្ចុប្បន្ន',
+    badgeClass: 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60',
+    headerAccent: 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/60 dark:bg-slate-900/90',
+    iconBg: 'bg-emerald-100 dark:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60',
+    Icon: Sun,
+  },
+  {
+    category: 'past',
+    titleEn: '2. Past Tenses',
+    titleKh: 'អតីតកាល',
+    subtitleEn: 'Completed events, past actions in progress & earlier past sequences',
+    subtitleKh: 'សកម្មភាពបានបញ្ចប់ កំពុងកើតក្នុងអតីតកាល និងកើតមុនសកម្មភាពមួយទៀត',
+    badgeClass: 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-700/60',
+    headerAccent: 'border-amber-200 dark:border-amber-800/70 bg-amber-50/60 dark:bg-slate-900/90',
+    iconBg: 'bg-amber-100 dark:bg-amber-900/70 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-700/60',
+    Icon: History,
+  },
+  {
+    category: 'future',
+    titleEn: '3. Future Tenses',
+    titleKh: 'អនាគតកាល',
+    subtitleEn: 'Decisions, predictions, future progress & future completion',
+    subtitleKh: 'គម្រោងការណ៍ ការទស្សន៍ទាយ និងសកម្មភាពនឹងកើត ឬបញ្ចប់នៅពេលអនាគត',
+    badgeClass: 'bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-700/60',
+    headerAccent: 'border-sky-200 dark:border-sky-800/70 bg-sky-50/60 dark:bg-slate-900/90',
+    iconBg: 'bg-sky-100 dark:bg-sky-900/70 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-700/60',
+    Icon: Compass,
+  },
+];
+
 export const TensesExplorer: React.FC<TensesExplorerProps> = ({
   progress,
   onPracticeTenseQuiz,
@@ -34,7 +79,12 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
   const handleQuiz = onPracticeTenseQuiz || onStartPracticeQuiz || (() => {});
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'present' | 'past' | 'future'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [expandedTenseId, setExpandedTenseId] = useState<string | null>('tense-present-simple');
+  const [expandedTenseId, setExpandedTenseId] = useState<string | null>(null);
+  const [openSections, setOpenSections] = useState<Record<'present' | 'past' | 'future', boolean>>({
+    present: true,
+    past: true,
+    future: true,
+  });
   const [showFormulaTable, setShowFormulaTable] = useState(false);
   const [isGrammarPlayerOpen, setIsGrammarPlayerOpen] = useState(false);
   const [selectedGrammarLevel, setSelectedGrammarLevel] = useState<GrammarCefrLevel>('A1');
@@ -42,11 +92,11 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
 
   const filteredTenses = ENGLISH_TENSES.filter((t) => {
     const matchesCat = selectedCategory === 'all' || t.category === selectedCategory;
-    const matchesSearch = 
+    const matchesSearch =
       t.tenseNameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.tenseNameKh.toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.formulaPositive.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.signalWords.some(w => w.toLowerCase().includes(searchQuery.toLowerCase()));
+      t.signalWords.some((w) => w.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchesCat && matchesSearch;
   });
 
@@ -54,29 +104,255 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
     await speakEnglish(text, progress.speechRate);
   };
 
+  const toggleSection = (cat: 'present' | 'past' | 'future') => {
+    setOpenSections((prev) => ({ ...prev, [cat]: !prev[cat] }));
+  };
+
+  const visibleSections = TENSE_SECTIONS.filter((sec) => {
+    if (selectedCategory !== 'all' && sec.category !== selectedCategory) return false;
+    return filteredTenses.some((t) => t.category === sec.category);
+  });
+
+  const renderTenseCard = (tense: EnglishTense) => {
+    const isExpanded = expandedTenseId === tense.id;
+    const categoryColors = {
+      present: 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60',
+      past: 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-700/60',
+      future: 'bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-700/60',
+    }[tense.category];
+
+    return (
+      <div
+        key={tense.id}
+        id={`tense-card-${tense.id}`}
+        className={`bg-white dark:bg-slate-900/90 rounded-2xl border transition-all duration-200 overflow-hidden shadow-xs ${
+          isExpanded
+            ? 'border-indigo-400 dark:border-indigo-500 ring-2 ring-indigo-500/15 dark:ring-indigo-500/20'
+            : 'border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600'
+        }`}
+      >
+        {/* Compact Card Header Accordion Trigger */}
+        <button
+          type="button"
+          onClick={() => setExpandedTenseId(isExpanded ? null : tense.id)}
+          className="w-full p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer select-none hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors text-left"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-bold text-sm shrink-0 border border-indigo-200/80 dark:border-indigo-700/70">
+              {tense.number}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
+                  {tense.tenseNameEn}
+                </h3>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold uppercase tracking-wider ${categoryColors}`}>
+                  {tense.category}
+                </span>
+              </div>
+              <p className="font-khmer text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate">
+                {!isEn ? `${tense.tenseNameKh} • ` : ''}
+                {tense.illustrationTag}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden md:inline-block font-mono text-[11px] bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-2.5 py-1 rounded-lg text-slate-700 dark:text-indigo-200">
+              {tense.formulaPositive}
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300">
+              <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''}`} />
+            </div>
+          </div>
+        </button>
+
+        {/* Expanded Detailed Lesson Content */}
+        {isExpanded && (
+          <div className="p-4 sm:p-5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-4 bg-slate-50/50 dark:bg-slate-950/60 animate-in fade-in duration-200">
+            {/* Detailed Explanation */}
+            <div className="bg-indigo-50/80 dark:bg-slate-900/90 rounded-xl p-4 border border-indigo-200/80 dark:border-indigo-700/60 space-y-1.5">
+              <div className="flex items-center gap-2 font-bold text-xs text-indigo-900 dark:text-indigo-300">
+                <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <span>{isEn ? 'How & When to Use' : 'របៀបប្រើប្រាស់ និងអត្ថន័យ (How & When to Use)'}</span>
+              </div>
+              {!isEn && (
+                <p className="font-khmer text-xs sm:text-sm text-indigo-950 dark:text-slate-100 leading-relaxed">
+                  {tense.explanationKh}
+                </p>
+              )}
+              <p className="text-xs sm:text-sm text-indigo-900/90 dark:text-slate-300 font-sans leading-relaxed">
+                {tense.explanationEn}
+              </p>
+            </div>
+
+            {/* 3 Formulas: +, -, ? */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="bg-white dark:bg-slate-900/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-2xs">
+                <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 mb-1.5 flex items-center gap-1.5">
+                  <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-900/80 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-[10px]">
+                    +
+                  </span>
+                  <span>{isEn ? 'Affirmative' : 'Affirmative (ស្រប)'}</span>
+                </div>
+                <div className="font-mono text-xs text-slate-800 dark:text-emerald-200 font-semibold bg-emerald-50/60 dark:bg-slate-800/90 p-2 rounded-lg border border-emerald-200/70 dark:border-emerald-800/60">
+                  {tense.formulaPositive}
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-2xs">
+                <div className="text-[11px] font-bold text-rose-700 dark:text-rose-300 mb-1.5 flex items-center gap-1.5">
+                  <span className="w-4 h-4 rounded-full bg-rose-100 dark:bg-rose-900/80 text-rose-700 dark:text-rose-300 flex items-center justify-center font-bold text-[10px]">
+                    -
+                  </span>
+                  <span>{isEn ? 'Negative' : 'Negative (បដិសេធ)'}</span>
+                </div>
+                <div className="font-mono text-xs text-slate-800 dark:text-rose-200 font-semibold bg-rose-50/60 dark:bg-slate-800/90 p-2 rounded-lg border border-rose-200/70 dark:border-rose-800/60">
+                  {tense.formulaNegative}
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-2xs">
+                <div className="text-[11px] font-bold text-sky-700 dark:text-sky-300 mb-1.5 flex items-center gap-1.5">
+                  <span className="w-4 h-4 rounded-full bg-sky-100 dark:bg-sky-900/80 text-sky-700 dark:text-sky-300 flex items-center justify-center font-bold text-[10px]">
+                    ?
+                  </span>
+                  <span>{isEn ? 'Interrogative' : 'Interrogative (សំណួរ)'}</span>
+                </div>
+                <div className="font-mono text-xs text-slate-800 dark:text-sky-200 font-semibold bg-sky-50/60 dark:bg-slate-800/90 p-2 rounded-lg border border-sky-200/70 dark:border-sky-800/60">
+                  {tense.formulaQuestion}
+                </div>
+              </div>
+            </div>
+
+            {/* Signal Words */}
+            <div className="bg-white dark:bg-slate-900/90 p-4 rounded-xl border border-slate-200 dark:border-slate-700/80">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100 mb-2">
+                <Clock className="w-3.5 h-3.5 text-slate-500 dark:text-indigo-400" />
+                <span>{isEn ? 'Signal Words / Time Markers' : 'សញ្ញាសម្គាល់កាល (Signal Words / Time Markers)'}</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {tense.signalWords.map((word, idx) => (
+                  <span
+                    key={idx}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200"
+                  >
+                    {word}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Real-World Examples with Audio */}
+            <div className="bg-white dark:bg-slate-900/90 p-4 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                  <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>{isEn ? 'Real-World Examples with Audio' : 'ប្រយោគគំរូជាក់ស្តែង (Real-world Examples with Audio)'}</span>
+                </div>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-khmer">
+                  {isEn ? 'Tap audio icon to listen' : 'ចុចរូបសំឡេងដើម្បីស្តាប់'}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {tense.examples.map((ex, exIdx) => (
+                  <div
+                    key={exIdx}
+                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100/80 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 flex items-start justify-between gap-3 transition-colors"
+                  >
+                    <div>
+                      <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+                        {ex.en}
+                      </div>
+                      {!isEn && (
+                        <div className="font-khmer text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                          {ex.kh}
+                        </div>
+                      )}
+                      {ex.note && !isEn && (
+                        <span className="inline-block font-khmer text-[11px] text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/70 dark:border-indigo-800/60 px-2 py-0.5 rounded-md mt-1.5">
+                          {ex.note}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSpeak(ex.en)}
+                      title="Listen to native pronunciation"
+                      className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-600 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 transition cursor-pointer shrink-0 shadow-2xs"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Common Mistake Warning */}
+            <div className="bg-amber-50/80 dark:bg-slate-900/90 border border-amber-200 dark:border-amber-700/60 rounded-xl p-4 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-300">
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>{isEn ? 'Common Learner Mistakes' : 'កំហុសទូទៅដែលគួរប្រយ័ត្ន (Common Learner Mistakes)'}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-0.5">
+                <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200 font-mono">
+                  ❌ {tense.commonMistake.wrong}
+                </div>
+                <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200 font-mono">
+                  ✅ {tense.commonMistake.right}
+                </div>
+              </div>
+              {!isEn && (
+                <p className="font-khmer text-xs text-amber-950 dark:text-slate-200 pt-0.5 leading-relaxed">
+                  {tense.commonMistake.explanationKh}
+                </p>
+              )}
+            </div>
+
+            {/* Practice Button */}
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => handleQuiz(tense.id)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
+              >
+                <HelpCircle className="w-4 h-4" />
+                <span>Practice Quiz for {tense.tenseNameEn}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-6">
-      
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
+      <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-5 sm:p-7 shadow-sm relative overflow-hidden">
         <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
-        
+
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-semibold">
               <Zap className="w-3.5 h-3.5 text-blue-400" />
-              <span>Comprehensive Master Guide • គ្រប់ទាំង ១២ កាល</span>
+              <span>{isEn ? 'Comprehensive Master Guide • All 12 Tenses' : 'Comprehensive Master Guide • គ្រប់ទាំង ១២ កាល'}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              All 12 English Tenses (វេយ្យាករណ៍កាលទាំង ១២)
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              {isEn ? 'All 12 English Tenses' : 'All 12 English Tenses (វេយ្យាករណ៍កាលទាំង ១២)'}
             </h1>
-            <p className="font-khmer text-sm sm:text-base text-slate-300 leading-relaxed">
-              ស្វែងយល់អំពីរូបមន្ត សញ្ញាសម្គាល់ (Signal Words) របៀបប្រើប្រាស់ជាក់ស្តែង ឧទាហរណ៍អមសំឡេង និងកំហុសទូទៅដែលគួរជៀសវាង។
+            <p className="font-khmer text-xs sm:text-sm text-slate-200 leading-relaxed">
+              {isEn
+                ? 'Explore all 12 tenses organized into Present, Past, and Future sections with formulas, signal words, audio examples, and common mistakes.'
+                : 'ស្វែងយល់អំពីរូបមន្ត សញ្ញាសម្គាល់ (Signal Words) របៀបប្រើប្រាស់ជាក់ស្តែង ឧទាហរណ៍អមសំឡេង និងកំហុសទូទៅដែលគួរជៀសវាង។'}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <button
+              type="button"
               onClick={() => setShowFormulaTable(!showFormulaTable)}
               className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold transition backdrop-blur-xs flex items-center gap-2 cursor-pointer"
             >
@@ -111,13 +387,13 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
                 setSelectedGrammarLevel(grp.level);
                 setIsGrammarPlayerOpen(true);
               }}
-              className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 hover:bg-sky-50/70 dark:hover:bg-sky-950/40 hover:border-sky-300 transition text-left flex flex-col justify-between gap-2 cursor-pointer group"
+              className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 hover:bg-sky-50/70 dark:hover:bg-sky-950/40 hover:border-sky-300 dark:hover:border-sky-600 transition text-left flex flex-col justify-between gap-2 cursor-pointer group"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${grp.badgeClass}`}>
                   {grp.titleEn}
                 </span>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-600 group-hover:translate-x-0.5 transition-all" />
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-400 group-hover:translate-x-0.5 transition-all" />
               </div>
               <div>
                 {!isEn && (
@@ -136,17 +412,18 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
 
       {/* Summary Formula Quick Chart (Collapsible) */}
       {showFormulaTable && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs animate-in fade-in slide-in-from-top-4 duration-200">
+        <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 sm:p-6 shadow-xs animate-in fade-in slide-in-from-top-4 duration-200">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Layers className="w-5 h-5 text-indigo-600" />
-              <h2 className="text-base font-bold text-slate-900">
-                12 English Tenses Formulas At A Glance (តារាងរូបមន្តសង្ខេប)
+              <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                {isEn ? '12 English Tenses Formulas At A Glance' : '12 English Tenses Formulas At A Glance (តារាងរូបមន្តសង្ខេប)'}
               </h2>
             </div>
             <button
+              type="button"
               onClick={() => setShowFormulaTable(false)}
-              className="text-xs text-slate-400 hover:text-slate-600 font-medium"
+              className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white font-medium cursor-pointer"
             >
               Close
             </button>
@@ -155,22 +432,22 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-700 font-bold">
+                <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 font-bold">
                   <th className="py-2.5 px-3">#</th>
-                  <th className="py-2.5 px-3">Tense (ភាសាអង់គ្លេស)</th>
-                  <th className="py-2.5 px-3 font-khmer">ឈ្មោះខ្មែរ</th>
+                  <th className="py-2.5 px-3">Tense</th>
+                  {!isEn && <th className="py-2.5 px-3 font-khmer">ឈ្មោះខ្មែរ</th>}
                   <th className="py-2.5 px-3">Positive Formula (+)</th>
                   <th className="py-2.5 px-3">Key Signal Words</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-200">
                 {ENGLISH_TENSES.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-2.5 px-3 font-bold text-slate-400">{t.number}</td>
-                    <td className="py-2.5 px-3 font-semibold text-slate-900">{t.tenseNameEn}</td>
-                    <td className="py-2.5 px-3 font-khmer text-slate-800">{t.tenseNameKh}</td>
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-indigo-700 font-semibold">{t.formulaPositive}</td>
-                    <td className="py-2.5 px-3 text-slate-500">{t.signalWords.slice(0, 3).join(', ')}</td>
+                  <tr key={t.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/60 transition-colors">
+                    <td className="py-2.5 px-3 font-bold text-slate-400 dark:text-slate-500">{t.number}</td>
+                    <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">{t.tenseNameEn}</td>
+                    {!isEn && <td className="py-2.5 px-3 font-khmer text-slate-800 dark:text-slate-200">{t.tenseNameKh}</td>}
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-indigo-700 dark:text-indigo-300 font-semibold">{t.formulaPositive}</td>
+                    <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">{t.signalWords.slice(0, 3).join(', ')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -184,14 +461,15 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
         {/* Category tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl">
           {[
-            { id: 'all', label: 'All 12 Tenses (ទាំង ១២)' },
-            { id: 'present', label: 'Present (បច្ចុប្បន្ន)' },
-            { id: 'past', label: 'Past (អតីតកាល)' },
-            { id: 'future', label: 'Future (អនាគតកាល)' },
+            { id: 'all', label: isEn ? 'All 12 Tenses' : 'All 12 Tenses (ទាំង ១២)' },
+            { id: 'present', label: isEn ? 'Present' : 'Present (បច្ចុប្បន្ន)' },
+            { id: 'past', label: isEn ? 'Past' : 'Past (អតីតកាល)' },
+            { id: 'future', label: isEn ? 'Future' : 'Future (អនាគតកាល)' },
           ].map((cat) => (
             <button
               key={cat.id}
-              onClick={() => setSelectedCategory(cat.id as any)}
+              type="button"
+              onClick={() => setSelectedCategory(cat.id as 'all' | 'present' | 'past' | 'future')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                 selectedCategory === cat.id
                   ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-sky-300 shadow-xs font-bold'
@@ -227,205 +505,66 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
         </div>
       </div>
 
-      {/* Tenses List */}
-      <div className="space-y-4">
-        {filteredTenses.map((tense) => {
-          const isExpanded = expandedTenseId === tense.id;
+      {/* 3 Main Grouped Sections: Present, Past, Future */}
+      <div className="space-y-6">
+        {visibleSections.length === 0 ? (
+          <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            {isEn ? 'No tenses match your search.' : 'មិនមានកាលណាត្រូវនឹងការស្វែងរករបស់អ្នកទេ។'}
+          </div>
+        ) : (
+          visibleSections.map((section) => {
+            const sectionTenses = filteredTenses.filter((t) => t.category === section.category);
+            const isSectionOpen = openSections[section.category] || Boolean(searchQuery.trim());
+            const SectionIcon = section.Icon;
 
-          const categoryColors = {
-            present: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-            past: 'bg-amber-50 text-amber-800 border-amber-200',
-            future: 'bg-blue-50 text-blue-800 border-blue-200',
-          }[tense.category];
-
-          return (
-            <div
-              key={tense.id}
-              className={`bg-white rounded-2xl border transition-all duration-200 overflow-hidden shadow-xs ${
-                isExpanded ? 'border-indigo-300 ring-2 ring-indigo-500/10' : 'border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              {/* Card Header Accordion Trigger */}
-              <div
-                onClick={() => setExpandedTenseId(isExpanded ? null : tense.id)}
-                className="p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer select-none hover:bg-slate-50/50 transition-colors"
+            return (
+              <section
+                key={section.category}
+                id={`tense-section-${section.category}`}
+                className="rounded-3xl border border-slate-200/90 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/60 shadow-xs overflow-hidden"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0 border border-indigo-100">
-                    {tense.number}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                        {tense.tenseNameEn}
-                      </h2>
-                      <span className={`text-[11px] px-2 py-0.5 rounded-full border font-semibold uppercase tracking-wider ${categoryColors}`}>
-                        {tense.category}
-                      </span>
+                {/* Section Header */}
+                <button
+                  type="button"
+                  onClick={() => toggleSection(section.category)}
+                  className={`w-full p-4 sm:p-5 flex items-center justify-between gap-3 border-b transition-colors cursor-pointer text-left ${section.headerAccent} ${
+                    isSectionOpen ? 'border-slate-200/80 dark:border-slate-700/80' : 'border-transparent'
+                  }`}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${section.iconBg}`}>
+                      <SectionIcon className="w-5 h-5" />
                     </div>
-                    <p className="font-khmer text-xs sm:text-sm text-slate-600 mt-0.5">
-                      {tense.tenseNameKh} • {tense.illustrationTag}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="hidden md:inline-block font-mono text-xs bg-slate-100 px-3 py-1 rounded-lg text-slate-700">
-                    {tense.formulaPositive}
-                  </span>
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
-                    <span className="text-xs font-bold">{isExpanded ? '▲' : '▼'}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Expanded Detailed Lesson Content */}
-              {isExpanded && (
-                <div className="p-4 sm:p-6 border-t border-slate-100 space-y-5 bg-slate-50/30 animate-in fade-in duration-200">
-                  
-                  {/* Detailed Explanation in Khmer */}
-                  <div className="bg-indigo-50/70 rounded-xl p-4 border border-indigo-100">
-                    <div className="flex items-center gap-2 font-bold text-xs text-indigo-900 mb-1">
-                      <Sparkles className="w-4 h-4 text-indigo-600" />
-                      <span>របៀបប្រើប្រាស់ និងអត្ថន័យ (How & When to Use)</span>
-                    </div>
-                    <p className="font-khmer text-xs sm:text-sm text-indigo-950 leading-relaxed">
-                      {tense.explanationKh}
-                    </p>
-                    <p className="text-xs text-indigo-800/80 mt-1 font-sans italic">
-                      {tense.explanationEn}
-                    </p>
-                  </div>
-
-                  {/* 3 Formulas: +, -, ? */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
-                      <div className="text-[11px] font-bold text-emerald-700 mb-1 flex items-center gap-1.5">
-                        <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-[10px]">+</span>
-                        <span>Affirmative (ស្រប)</span>
-                      </div>
-                      <div className="font-mono text-xs text-slate-800 font-semibold bg-emerald-50/40 p-2 rounded-lg border border-emerald-100">
-                        {tense.formulaPositive}
-                      </div>
-                    </div>
-
-                    <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
-                      <div className="text-[11px] font-bold text-rose-700 mb-1 flex items-center gap-1.5">
-                        <span className="w-4 h-4 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-[10px]">-</span>
-                        <span>Negative (បដិសេធ)</span>
-                      </div>
-                      <div className="font-mono text-xs text-slate-800 font-semibold bg-rose-50/40 p-2 rounded-lg border border-rose-100">
-                        {tense.formulaNegative}
-                      </div>
-                    </div>
-
-                    <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
-                      <div className="text-[11px] font-bold text-blue-700 mb-1 flex items-center gap-1.5">
-                        <span className="w-4 h-4 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-[10px]">?</span>
-                        <span>Interrogative (សំណួរ)</span>
-                      </div>
-                      <div className="font-mono text-xs text-slate-800 font-semibold bg-blue-50/40 p-2 rounded-lg border border-blue-100">
-                        {tense.formulaQuestion}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Signal Words */}
-                  <div className="bg-white p-4 rounded-xl border border-slate-200">
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-800 mb-2">
-                      <Clock className="w-3.5 h-3.5 text-slate-500" />
-                      <span>សញ្ញាសម្គាល់កាល (Signal Words / Time Markers)</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {tense.signalWords.map((word, idx) => (
-                        <span
-                          key={idx}
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200/80 text-xs font-medium text-slate-700"
-                        >
-                          {word}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
+                          {isEn ? section.titleEn : `${section.titleEn} (${section.titleKh})`}
+                        </h2>
+                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${section.badgeClass}`}>
+                          {sectionTenses.length} {sectionTenses.length === 1 ? 'Tense' : 'Tenses'}
                         </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Real-World Examples with Audio */}
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="text-xs font-bold text-slate-800 flex items-center gap-2">
-                        <Volume2 className="w-4 h-4 text-emerald-600" />
-                        <span>ប្រយោគគំរូជាក់ស្តែង (Real-world Examples with Audio)</span>
                       </div>
-                      <span className="text-[11px] text-slate-400 font-khmer">ចុចរូបសំឡេងដើម្បីស្តាប់</span>
-                    </div>
-
-                    <div className="space-y-2">
-                      {tense.examples.map((ex, exIdx) => (
-                        <div
-                          key={exIdx}
-                          className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-100 flex items-start justify-between gap-3 transition-colors"
-                        >
-                          <div>
-                            <div className="text-xs sm:text-sm font-semibold text-slate-900">
-                              {ex.en}
-                            </div>
-                            <div className="font-khmer text-xs text-slate-600 mt-0.5">
-                              {ex.kh}
-                            </div>
-                            {ex.note && (
-                              <span className="inline-block font-khmer text-[11px] text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md mt-1">
-                                {ex.note}
-                              </span>
-                            )}
-                          </div>
-                          <button
-                            onClick={() => handleSpeak(ex.en)}
-                            title="Listen to native pronunciation"
-                            className="p-2 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 transition cursor-pointer shrink-0 shadow-2xs"
-                          >
-                            <Volume2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ))}
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate font-khmer">
+                        {isEn ? section.subtitleEn : section.subtitleKh}
+                      </p>
                     </div>
                   </div>
 
-                  {/* Common Mistake Warning */}
-                  <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
-                      <AlertTriangle className="w-4 h-4 text-amber-600" />
-                      <span>កំហុសទូទៅដែលគួរប្រយ័ត្ន (Common Learner Mistakes)</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
-                      <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 font-mono">
-                        ❌ {tense.commonMistake.wrong}
-                      </div>
-                      <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono">
-                        ✅ {tense.commonMistake.right}
-                      </div>
-                    </div>
-                    <p className="font-khmer text-xs text-amber-950 mt-1">
-                      {tense.commonMistake.explanationKh}
-                    </p>
+                  <div className="w-8 h-8 rounded-xl bg-white/80 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
+                    <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isSectionOpen ? 'rotate-180' : ''}`} />
                   </div>
+                </button>
 
-                  {/* Practice Button */}
-                  <div className="flex justify-end pt-2">
-                    <button
-                      onClick={() => handleQuiz(tense.id)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
-                    >
-                      <HelpCircle className="w-4 h-4" />
-                      <span>Practice Quiz for {tense.tenseNameEn}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
+                {/* Compact Tenses inside this Section (Click a tense to expand its full options & guide) */}
+                {isSectionOpen && (
+                  <div className="p-3 sm:p-4 space-y-2.5 bg-slate-50/40 dark:bg-slate-950/30">
+                    {sectionTenses.map((tense) => renderTenseCard(tense))}
                   </div>
-
-                </div>
-              )}
-
-            </div>
-          );
-        })}
+                )}
+              </section>
+            );
+          })
+        )}
       </div>
 
       <GrammarLessonPlayer
@@ -439,3 +578,4 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
     </div>
   );
 };
+

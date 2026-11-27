@@ -670,9 +670,225 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
 </html>`;
   };
 
+  // Trim any trailing solid-white margin beyond clean padding so exported mobile/desktop PNGs never have a tall blank tail
+  const trimExcessBottomWhiteSpace = async (blob: Blob, bottomPaddingPx = 20): Promise<Blob> => {
+    try {
+      const objectUrl = URL.createObjectURL(blob);
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = objectUrl;
+      });
+      URL.revokeObjectURL(objectUrl);
+
+      if (!img.width || !img.height) return blob;
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return blob;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let lastContentRow = canvas.height - 1;
+      let foundContent = false;
+      const xStep = Math.max(1, Math.floor(canvas.width / 250));
+
+      for (let y = canvas.height - 1; y >= 0; y--) {
+        const rowOffset = y * canvas.width * 4;
+        for (let x = 0; x < canvas.width; x += xStep) {
+          const idx = rowOffset + x * 4;
+          const r = imgData[idx];
+          const g = imgData[idx + 1];
+          const b = imgData[idx + 2];
+          const a = imgData[idx + 3];
+          if (a > 12 && (r < 246 || g < 246 || b < 246)) {
+            lastContentRow = y;
+            foundContent = true;
+            break;
+          }
+        }
+        if (foundContent) break;
+      }
+
+      if (!foundContent) return blob;
+
+      const targetHeight = Math.min(canvas.height, lastContentRow + 1 + bottomPaddingPx);
+      if (canvas.height - targetHeight <= 24) {
+        return blob;
+      }
+
+      const trimmedCanvas = document.createElement('canvas');
+      trimmedCanvas.width = canvas.width;
+      trimmedCanvas.height = targetHeight;
+      const tCtx = trimmedCanvas.getContext('2d');
+      if (!tCtx) return blob;
+
+      tCtx.fillStyle = '#ffffff';
+      tCtx.fillRect(0, 0, trimmedCanvas.width, trimmedCanvas.height);
+      tCtx.drawImage(canvas, 0, 0, canvas.width, targetHeight, 0, 0, canvas.width, targetHeight);
+
+      const trimmedBlob = await new Promise<Blob | null>((res) =>
+        trimmedCanvas.toBlob(res, 'image/png')
+      );
+      return trimmedBlob || blob;
+    } catch {
+      return blob;
+    }
+  };
+
+  // Build an isolated content-only clone (no ignored toolbars, no hidden desktop table inflating mobile, static values instead of inputs)
+  const buildTightExportClone = (sourceEl: HTMLElement): { host: HTMLElement; target: HTMLElement } => {
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768;
+    const sourceRect = sourceEl.getBoundingClientRect();
+    const targetWidth = Math.max(320, Math.round(sourceRect.width || (isMobileViewport ? 390 : 900)));
+
+    const host = document.createElement('div');
+    host.style.position = 'fixed';
+    host.style.left = '-99999px';
+    host.style.top = '0';
+    host.style.width = `${targetWidth}px`;
+    host.style.height = 'auto';
+    host.style.minHeight = '0';
+    host.style.margin = '0';
+    host.style.padding = '0';
+    host.style.backgroundColor = '#ffffff';
+    host.style.pointerEvents = 'none';
+    host.style.zIndex = '-1';
+
+    const clone = sourceEl.cloneNode(true) as HTMLElement;
+    clone.id = 'timetable-grid-export';
+    clone.style.width = `${targetWidth}px`;
+    clone.style.height = 'auto';
+    clone.style.minHeight = '0';
+    clone.style.maxHeight = 'none';
+    clone.style.margin = '0';
+    clone.style.overflow = 'visible';
+    clone.style.backgroundColor = '#ffffff';
+    clone.style.color = '#0f172a';
+    clone.style.boxShadow = 'none';
+
+    // Remove dark: utility classes on clone tree so paper export always stays high-contrast on white
+    const stripDarkClasses = (node: Element) => {
+      if (node.classList && node.classList.length > 0) {
+        Array.from(node.classList).forEach((cls) => {
+          if (cls.startsWith('dark:')) node.classList.remove(cls);
+        });
+      }
+      Array.from(node.children).forEach(stripDarkClasses);
+    };
+    stripDarkClasses(clone);
+
+    // Strip ignored toolbars, edit buttons, and empty signature prompts BEFORE measuring exact height
+    clone
+      .querySelectorAll('[data-html2canvas-ignore="true"], [data-print-hidden="true"]')
+      .forEach((el) => el.remove());
+
+    // Keep only the active responsive view so neither hidden table nor mobile cards distort bounds
+    const mobileCardsEl = clone.querySelector('#timetable-mobile-cards') as HTMLElement | null;
+    const desktopTableEl = clone.querySelector('#timetable-table-wrapper') as HTMLElement | null;
+
+    if (isMobileViewport) {
+      desktopTableEl?.remove();
+      if (mobileCardsEl) {
+        mobileCardsEl.classList.remove('print:hidden', 'md:hidden', 'hidden');
+        mobileCardsEl.classList.add('block');
+      }
+    } else {
+      mobileCardsEl?.remove();
+      if (desktopTableEl) {
+        desktopTableEl.classList.remove('hidden', 'md:block');
+        desktopTableEl.classList.add('block');
+      }
+    }
+
+    // Swap interactive/static helper wrappers where present
+    clone.querySelectorAll('.timetable-interactive-field').forEach((el) => el.remove());
+    clone.querySelectorAll('.timetable-static-display').forEach((el) => {
+      el.classList.remove('hidden');
+      (el as HTMLElement).style.display = 'block';
+    });
+
+    // Convert any remaining <select> and <input> elements (e.g. mobile cards) into crisp static text
+    const sourceSelects = Array.from(sourceEl.querySelectorAll('select'));
+    const cloneSelects = Array.from(clone.querySelectorAll('select'));
+    cloneSelects.forEach((sel) => {
+      const idx = cloneSelects.indexOf(sel);
+      const liveSel = sourceSelects[idx];
+      const selectedLabel =
+        (liveSel && liveSel.options[liveSel.selectedIndex]?.text) ||
+        sel.options[sel.selectedIndex]?.text ||
+        sel.value;
+      const staticPill = document.createElement('div');
+      staticPill.textContent = selectedLabel;
+      staticPill.className = sel.className
+        .replace(/\bappearance-none\b/g, '')
+        .replace(/\bcursor-pointer\b/g, '')
+        .replace(/\bpr-7\b/g, 'pr-2');
+      staticPill.style.display = 'inline-block';
+      staticPill.style.width = sel.className.includes('w-full') ? '100%' : 'auto';
+      sel.parentElement?.querySelectorAll('svg').forEach((svg) => {
+        if (svg.classList.contains('pointer-events-none')) svg.remove();
+      });
+      sel.replaceWith(staticPill);
+    });
+
+    const sourceInputs = Array.from(sourceEl.querySelectorAll('input[type="text"]')) as HTMLInputElement[];
+    const cloneInputs = Array.from(clone.querySelectorAll('input[type="text"]')) as HTMLInputElement[];
+    cloneInputs.forEach((inp, idx) => {
+      const liveVal = sourceInputs[idx]?.value ?? inp.value;
+      const valText = (liveVal || '').trim();
+      if (!valText) {
+        inp.parentElement?.remove();
+      } else {
+        const staticTopic = document.createElement('div');
+        staticTopic.textContent = valText;
+        staticTopic.className =
+          'w-full bg-slate-50 border border-slate-200 rounded-lg py-1 px-2.5 text-xs font-semibold text-slate-800 font-khmer break-words';
+        inp.replaceWith(staticTopic);
+      }
+    });
+
+    // In mobile day cards, keep only the selected skill pill for clean compact proportions
+    if (isMobileViewport && mobileCardsEl) {
+      mobileCardsEl.querySelectorAll('div.flex.flex-wrap').forEach((row) => {
+        const buttons = Array.from(row.querySelectorAll('button'));
+        if (buttons.length > 1) {
+          buttons.forEach((btn) => {
+            if (!btn.className.includes('shadow-2xs')) {
+              btn.remove();
+            } else {
+              btn.classList.remove('cursor-pointer');
+            }
+          });
+        }
+      });
+    }
+
+    // Compact signature vertical gap when no handwritten signature image is present
+    clone.querySelectorAll('#signature-slot-student, #signature-slot-teacher').forEach((slot) => {
+      const hasImg = Boolean(slot.querySelector('img'));
+      if (!hasImg) {
+        const spacer = slot.querySelector('div.relative');
+        if (spacer) {
+          (spacer as HTMLElement).style.height = '18px';
+        }
+      }
+    });
+
+    host.appendChild(clone);
+    document.body.appendChild(host);
+    return { host, target: clone };
+  };
+
   // ACTION 1 ("🖼️ រក្សាទុកជារូបភាព"): Directly triggers browser file download (Ankor_Timetable.png) via Blob anchor tag without opening any new tab
   const handleSaveImage = async () => {
     setIsSavingImage(true);
+    let exportHost: HTMLElement | null = null;
     try {
       persistPlanData();
 
@@ -684,33 +900,49 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
 
       let pngBlob: Blob | null = null;
 
-      // Primary: Convert timetable-grid node to PNG blob using html-to-image
+      // Primary: Capture isolated tight content wrapper using html-to-image
       if (timetableRef.current) {
         try {
-          pngBlob = await toBlob(timetableRef.current, {
+          const built = buildTightExportClone(timetableRef.current);
+          exportHost = built.host;
+          const exportTarget = built.target;
+
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          );
+
+          const rect = exportTarget.getBoundingClientRect();
+          const captureWidth = Math.max(320, Math.ceil(rect.width || exportTarget.scrollWidth));
+          const captureHeight = Math.max(120, Math.ceil(rect.height || exportTarget.scrollHeight));
+
+          pngBlob = await toBlob(exportTarget, {
             backgroundColor: '#ffffff',
+            width: captureWidth,
+            height: captureHeight,
             pixelRatio: 2,
-            filter: (domNode: HTMLElement) => {
-              if (domNode && domNode.getAttribute) {
-                if (domNode.getAttribute('data-html2canvas-ignore') === 'true') return false;
-                if (domNode.getAttribute('data-print-hidden') === 'true') return false;
-              }
-              if (domNode && domNode.classList && domNode.classList.contains('print:hidden')) {
-                return false;
-              }
-              return true;
+            style: {
+              margin: '0',
+              height: 'auto',
+              minHeight: '0',
+              maxHeight: 'none',
             },
           });
         } catch (captureErr) {
           console.warn('html-to-image capture fallback needed:', captureErr);
+        } finally {
+          if (exportHost && exportHost.parentNode) {
+            exportHost.parentNode.removeChild(exportHost);
+            exportHost = null;
+          }
         }
       }
 
       // Secondary Fallback: Generate SVG/Canvas rasterized PNG blob directly
       if (!pngBlob) {
+        const fallbackHeight = 960;
         const svgContent = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1100">
-            <foreignObject width="1000" height="1100">
+          <svg xmlns="http://www.w3.org/2000/svg" width="960" height="${fallbackHeight}">
+            <foreignObject width="960" height="${fallbackHeight}">
               <div xmlns="http://www.w3.org/1999/xhtml">
                 ${generateCleanTimetableHtml({
                   studentName,
@@ -735,8 +967,8 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
         });
 
         const canvas = document.createElement('canvas');
-        canvas.width = 1000;
-        canvas.height = 1100;
+        canvas.width = 960;
+        canvas.height = fallbackHeight;
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.fillStyle = '#ffffff';
@@ -748,6 +980,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
       }
 
       if (pngBlob) {
+        pngBlob = await trimExcessBottomWhiteSpace(pngBlob, 20);
         // Direct browser file download via anchor <a> tag without window.open()
         const downloadUrl = URL.createObjectURL(pngBlob);
         const downloadAnchor = document.createElement('a');

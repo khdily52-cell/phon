@@ -27,12 +27,15 @@ import {
   Video,
   Play,
   Languages,
-  FileEdit
+  FileEdit,
+  History
 } from 'lucide-react';
-import { QuizQuestion, QuizOption, DifficultyLevel, UserProgress, QuizResult, Lesson } from '../types';
+import { QuizQuestion, QuizOption, DifficultyLevel, UserProgress, QuizResult, Lesson, QuizHistoryEntry, QuizReviewItem } from '../types';
 import { getAllQuizQuestions, getAllLessons } from '../utils/customContentStorage';
 import { speakEnglish, stopSpeaking, subscribeAudioState, playCorrectSound, playIncorrectSound, playFanfareSound, unlockAudioContext } from '../utils/audio';
 import { isLevelUnlocked } from '../utils/progression';
+import { getLevelPassThreshold } from '../utils/brandConfig';
+import { QuizHistoryTableView, QuizAnswerReviewView, computeQuizGrade } from './QuizHistoryAndReview';
 import { getComprehensiveQuizForLesson } from '../utils/lessonQuizGenerator';
 import { assignUniqueQuizIllustrations, resolveFruitAndVegIllustration, resolveAnimalIllustration, ANIMAL_IMAGE_MAP, cleanAnimalKhmer, PURE_ANIMAL_MAP } from '../utils/quizIllustrationResolver';
 import { GENERAL_STANDARDIZED_QUESTIONS } from '../data/generalStandardizedQuizzes';
@@ -98,7 +101,7 @@ export const LEVEL_CONFIGS = [
     descEn: 'Basic vocabulary, simple daily dialogues',
     descKh: 'វាក្យសព្ទមូលដ្ឋាន ប្រយោគសាមញ្ញប្រចាំថ្ងៃ',
     colorKey: 'emerald',
-    activeClass: 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 text-slate-900',
+    activeClass: 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 text-slate-900 dark:text-slate-100',
     indicatorClass: 'bg-emerald-500 text-white',
     badgeClass: 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800',
     dotColor: '#10b981',
@@ -111,7 +114,7 @@ export const LEVEL_CONFIGS = [
     descEn: 'Common idioms, compound tenses & workplace',
     descKh: 'កាលចម្រុះ សំនួនវោហារ និងការសន្ទនាទូទៅ',
     colorKey: 'blue',
-    activeClass: 'border-sky-500 bg-sky-50/90 dark:bg-sky-950/40 ring-2 ring-sky-500/20 text-slate-900',
+    activeClass: 'border-sky-500 bg-sky-50/90 dark:bg-sky-950/40 ring-2 ring-sky-500/20 text-slate-900 dark:text-slate-100',
     indicatorClass: 'bg-sky-600 text-white',
     badgeClass: 'bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200 border-sky-200 dark:border-sky-800',
     dotColor: '#0284c7',
@@ -124,7 +127,7 @@ export const LEVEL_CONFIGS = [
     descEn: 'Complex grammar, academic & professional nuance',
     descKh: 'វេយ្យាករណ៍ស្មុគស្មាញ និងភាសាជំនាញ',
     colorKey: 'rose',
-    activeClass: 'border-rose-500 bg-rose-50/90 dark:bg-rose-950/40 ring-2 ring-rose-500/20 text-slate-900',
+    activeClass: 'border-rose-500 bg-rose-50/90 dark:bg-rose-950/40 ring-2 ring-rose-500/20 text-slate-900 dark:text-slate-100',
     indicatorClass: 'bg-rose-500 text-white',
     badgeClass: 'bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800',
     dotColor: '#f43f5e',
@@ -137,7 +140,7 @@ export const LEVEL_CONFIGS = [
     descEn: 'Adaptive mix from beginner to advanced',
     descKh: 'សំណួរចម្រុះគ្រប់កម្រិតដំបូងដល់ខ្ពស់',
     colorKey: 'amber',
-    activeClass: 'border-amber-500 bg-amber-50/90 dark:bg-amber-950/40 ring-2 ring-amber-500/20 text-slate-900',
+    activeClass: 'border-amber-500 bg-amber-50/90 dark:bg-amber-950/40 ring-2 ring-amber-500/20 text-slate-900 dark:text-slate-100',
     indicatorClass: 'bg-amber-500 text-white',
     badgeClass: 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800',
     dotColor: '#f59e0b',
@@ -153,7 +156,7 @@ export const FOCUS_CONFIGS = [
     descEn: 'Mixed vocab, audio listening, and grammar',
     descKh: 'សំណួរចម្រុះគ្រប់ទម្រង់ និងការយល់ដឹងទូទៅ',
     colorKey: 'sky',
-    activeClass: 'border-sky-500 bg-sky-50/90 dark:bg-sky-950/40 ring-2 ring-sky-500/20 text-slate-900',
+    activeClass: 'border-sky-500 bg-sky-50/90 dark:bg-sky-950/40 ring-2 ring-sky-500/20 text-slate-900 dark:text-slate-100',
     iconBg: 'bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300',
     indicatorClass: 'bg-sky-500 text-white',
   },
@@ -165,7 +168,7 @@ export const FOCUS_CONFIGS = [
     descEn: 'Word definitions, antonyms & synonyms',
     descKh: 'ពាក្យ អត្ថន័យ សទិសន័យ និងពាក្យផ្ទុយ',
     colorKey: 'emerald',
-    activeClass: 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 text-slate-900',
+    activeClass: 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 text-slate-900 dark:text-slate-100',
     iconBg: 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300',
     indicatorClass: 'bg-emerald-500 text-white',
   },
@@ -177,7 +180,7 @@ export const FOCUS_CONFIGS = [
     descEn: 'Listening comprehension & pronunciation ear',
     descKh: 'ហាត់ស្តាប់ការបញ្ចេញសំឡេង និងការឆ្លើយតប',
     colorKey: 'rose',
-    activeClass: 'border-rose-500 bg-rose-50/90 dark:bg-rose-950/40 ring-2 ring-rose-500/20 text-slate-900',
+    activeClass: 'border-rose-500 bg-rose-50/90 dark:bg-rose-950/40 ring-2 ring-rose-500/20 text-slate-900 dark:text-slate-100',
     iconBg: 'bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300',
     indicatorClass: 'bg-rose-500 text-white',
   },
@@ -189,7 +192,7 @@ export const FOCUS_CONFIGS = [
     descEn: 'Tenses, sentence structures & correct forms',
     descKh: 'កាល ទម្រង់ប្រយោគ និងក្បួនវេយ្យាករណ៍',
     colorKey: 'amber',
-    activeClass: 'border-amber-500 bg-amber-50/90 dark:bg-amber-950/40 ring-2 ring-amber-500/20 text-slate-900',
+    activeClass: 'border-amber-500 bg-amber-50/90 dark:bg-amber-950/40 ring-2 ring-amber-500/20 text-slate-900 dark:text-slate-100',
     iconBg: 'bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300',
     indicatorClass: 'bg-amber-500 text-white',
   },
@@ -203,7 +206,7 @@ export const QUESTION_COUNT_CONFIGS = [
     subEn: 'Standard Exam (Certificate)',
     subKh: 'តេស្តស្តង់ដារ (វិញ្ញាបនបត្រ)',
     colorKey: 'sky',
-    activeClass: 'border-sky-500 bg-sky-50/90 dark:bg-sky-950/40 ring-2 ring-sky-500/20 text-slate-900',
+    activeClass: 'border-sky-500 bg-sky-50/90 dark:bg-sky-950/40 ring-2 ring-sky-500/20 text-slate-900 dark:text-slate-100',
     indicatorClass: 'bg-sky-500 text-white',
   },
   {
@@ -213,7 +216,7 @@ export const QUESTION_COUNT_CONFIGS = [
     subEn: 'In-Depth Practice',
     subKh: 'ការហ្វឹកហាត់ស៊ីជម្រៅ',
     colorKey: 'purple',
-    activeClass: 'border-purple-500 bg-purple-50/90 dark:bg-purple-950/40 ring-2 ring-purple-500/20 text-slate-900',
+    activeClass: 'border-purple-500 bg-purple-50/90 dark:bg-purple-950/40 ring-2 ring-purple-500/20 text-slate-900 dark:text-slate-100',
     indicatorClass: 'bg-purple-600 text-white',
   },
   {
@@ -223,7 +226,7 @@ export const QUESTION_COUNT_CONFIGS = [
     subEn: 'Comprehensive Exam',
     subKh: 'តេស្តធំពេញលេញ',
     colorKey: 'amber',
-    activeClass: 'border-amber-500 bg-amber-50/90 dark:bg-amber-950/40 ring-2 ring-amber-500/20 text-slate-900',
+    activeClass: 'border-amber-500 bg-amber-50/90 dark:bg-amber-950/40 ring-2 ring-amber-500/20 text-slate-900 dark:text-slate-100',
     indicatorClass: 'bg-amber-500 text-white',
   },
 ];
@@ -311,7 +314,9 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
   const [questionCount, setQuestionCount] = useState<number>(20);
   const [questionFilterType, setQuestionFilterType] = useState<string>('all');
   const [isLevelDropdownOpen, setIsLevelDropdownOpen] = useState<boolean>(false);
+  const [isQuestionCountOpen, setIsQuestionCountOpen] = useState<boolean>(false);
   const [isFocusDropdownOpen, setIsFocusDropdownOpen] = useState<boolean>(false);
+  const [isGrammarCardsListOpen, setIsGrammarCardsListOpen] = useState<boolean>(false);
   
   // 24H Cooldown and Lockout states
   const [isLockedModalOpen, setIsLockedModalOpen] = useState(false);
@@ -324,6 +329,8 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
   } | null>(null);
 
   // Active quiz state
+  const [arenaView, setArenaView] = useState<'setup' | 'history' | 'review'>('setup');
+  const [activeReviewEntry, setActiveReviewEntry] = useState<QuizHistoryEntry | null>(null);
   const [isQuizActive, setIsQuizActive] = useState<boolean>(false);
   const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
   const [showKhmerTranslation, setShowKhmerTranslation] = useState<boolean>(!isEn);
@@ -334,7 +341,6 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
   const [activeQuestions, setActiveQuestions] = useState<QuizQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
-  const [isAnswerSubmitted, setIsAnswerSubmitted] = useState<boolean>(false);
   const [userAnswers, setUserAnswers] = useState<{ [qId: string]: string }>({});
   const [score, setScore] = useState<number>(0);
   const [isSpeakingRecording, setIsSpeakingRecording] = useState<boolean>(false);
@@ -342,28 +348,14 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
   const [completedVideos, setCompletedVideos] = useState<{ [qId: string]: boolean }>({});
   const [fillBlankInput, setFillBlankInput] = useState<string>('');
   const [countdownSeconds, setCountdownSeconds] = useState<number>(10);
+  const questionTimesRef = useRef<Record<string, number>>({});
+  const currentQuestionIdRef = useRef<string | null>(null);
 
-  // Interactive feedback state for Lesson Quizzes (Formative Practice Feedback Mode)
-  const [feedbackState, setFeedbackState] = useState<{
-    status: 'correct' | 'incorrect';
-    selectedOptionId: string;
-    correctOptionId: string;
-  } | null>(null);
-  const autoAdvanceTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Strict Mode Separation:
-  // - isLessonQuiz: Per-lesson formative practice quiz with instant interactive feedback (toast/drawer)
-  // - isPlacementExam: Formal standardized test strictly without immediate hints or explanation banners
   const isLessonQuiz = quizMode === 'lesson-checkpoint' || Boolean(initialLessonId) || Boolean(activeQuestions[0]?.lessonId);
-  const isPlacementExam = !isLessonQuiz;
 
-  // Clear auto-advance timer and feedback when question changes or quiz resets
   useEffect(() => {
-    if (autoAdvanceTimerRef.current) {
-      clearTimeout(autoAdvanceTimerRef.current);
-    }
-    setFeedbackState(null);
-  }, [currentIndex, isQuizActive]);
+    currentQuestionIdRef.current = activeQuestions[currentIndex]?.id || null;
+  }, [activeQuestions, currentIndex]);
 
   // 10-second circular countdown timer for active visual questions
   useEffect(() => {
@@ -413,14 +405,17 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
 
   // Completed summary state
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
-  const [reviewFilter, setReviewFilter] = useState<'all' | 'incorrect' | 'correct'>('all');
   const [quizDurationSeconds, setQuizDurationSeconds] = useState<number>(0);
 
   useEffect(() => {
-    let interval: any = null;
+    let interval: ReturnType<typeof setInterval> | null = null;
     if (isQuizActive && !isCompleted) {
       interval = setInterval(() => {
         setQuizDurationSeconds((prev) => prev + 1);
+        const qId = currentQuestionIdRef.current;
+        if (qId) {
+          questionTimesRef.current[qId] = (questionTimesRef.current[qId] || 0) + 1;
+        }
       }, 1000);
     }
     return () => {
@@ -566,162 +561,50 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
 
   const startQuizWithQuestions = (questions: QuizQuestion[]) => {
     stopSpeaking();
-    if (autoAdvanceTimerRef.current) {
-      clearTimeout(autoAdvanceTimerRef.current);
-    }
-    setFeedbackState(null);
+    questionTimesRef.current = {};
     setActiveQuestions(questions);
     setCurrentIndex(0);
     setSelectedOptionId(null);
-    setIsAnswerSubmitted(false);
     setUserAnswers({});
     setScore(0);
     setQuizDurationSeconds(0);
     setCompletedVideos({});
     setFillBlankInput('');
+    setActiveReviewEntry(null);
+    setArenaView('setup');
     setIsCompleted(false);
     setIsQuizActive(true);
-
-    // MANUAL AUDIO TRIGGER ONLY (DISABLE AUTO-PLAY per Requirement 1):
-    // Audio MUST ONLY play when the user explicitly clicks the [🔊 Listen] or [▶️ Play Audio Clip] button
   };
 
   const handleSelectOption = (optionId: string) => {
-    // Proactively keep iOS Safari Web Audio API active on touch/click
     unlockAudioContext();
-
     const currentQ = activeQuestions[currentIndex];
     if (!currentQ) return;
 
-    // While feedback is active on current question (reviewing solution), lock selection
-    if (feedbackState) {
-      return;
-    }
-
-    if (autoAdvanceTimerRef.current) {
-      clearTimeout(autoAdvanceTimerRef.current);
-      autoAdvanceTimerRef.current = null;
-    }
-
-    // Step 1: Mark choice as actively selected (do NOT reveal correct/incorrect status immediately)
+    // Blind Exam Mode: neutrally record the selected option without revealing right/wrong feedback
     setSelectedOptionId(optionId);
     setUserAnswers((prev) => ({ ...prev, [currentQ.id]: optionId }));
   };
 
   const handleBottomNextAction = () => {
-    // Proactively resume AudioContext on user button interaction
     unlockAudioContext();
-
     const currentQ = activeQuestions[currentIndex];
     if (!currentQ) return;
 
     const isVideoGateSatisfied = !currentQ.videoCompletionRequired || Boolean(completedVideos[currentQ.id]);
     if (!isVideoGateSatisfied) return;
 
-    // If feedback is already showing (user reviewed the error explanation or success banner), proceed
-    if (feedbackState) {
-      if (autoAdvanceTimerRef.current) {
-        clearTimeout(autoAdvanceTimerRef.current);
-        autoAdvanceTimerRef.current = null;
-      }
-      setFeedbackState(null);
-      if (currentIndex + 1 < activeQuestions.length) {
-        handleGoToQuestion(currentIndex + 1);
-      } else {
-        finishQuiz();
-      }
-      return;
-    }
-
-    // Step 2: Trigger verification on click
-    if (currentQ.type === 'fill-blank') {
-      const userText = (fillBlankInput || userAnswers[currentQ.id] || '').trim().toLowerCase();
-      if (!userText) return;
-
-      const correctText = (currentQ.correctTextAnswer || currentQ.options[0]?.text || '').trim().toLowerCase();
-      const altTexts = (currentQ.alternativeAnswers || []).map((a) => a.trim().toLowerCase());
-      const isCorrect = userText === correctText || altTexts.includes(userText);
-
-      setFeedbackState({
-        status: isCorrect ? 'correct' : 'incorrect',
-        selectedOptionId: (fillBlankInput || userAnswers[currentQ.id] || '').trim(),
-        correctOptionId: currentQ.correctTextAnswer || currentQ.options[0]?.text || '',
-      });
-
-      if (isCorrect) {
-        playCorrectSound(showKhmerTranslation ? 'km' : 'en');
-        try {
-          confetti({
-            particleCount: 24,
-            spread: 50,
-            origin: { y: 0.8 },
-            ticks: 80,
-            colors: ['#10b981', '#34d399', '#f59e0b', '#fbbf24', '#38bdf8'],
-            disableForReducedMotion: true,
-          });
-        } catch {}
-        autoAdvanceTimerRef.current = setTimeout(() => {
-          if (currentIndex + 1 < activeQuestions.length) {
-            handleGoToQuestion(currentIndex + 1);
-          } else {
-            finishQuiz();
-          }
-        }, 1200);
-      } else {
-        playIncorrectSound();
-      }
-      return;
-    }
-
-    // Multiple Choice / Audio Listen / Grammar / Visual questions
-    const chosenOptionId = selectedOptionId || userAnswers[currentQ.id];
-    if (!chosenOptionId) return;
-
-    const chosenOpt = currentQ.options.find((o) => o.id === chosenOptionId);
-    const correctOpt = currentQ.options.find((o) => o.id === currentQ.correctOptionId);
-
-    // Robust answer evaluation: prevent correct choices from falsely failing due to ID vs text discrepancies
-    const isCorrect = 
-      chosenOptionId === currentQ.correctOptionId ||
-      Boolean(chosenOpt && correctOpt && chosenOpt.text.trim().toLowerCase() === correctOpt.text.trim().toLowerCase()) ||
-      Boolean(chosenOpt && currentQ.correctTextAnswer && chosenOpt.text.trim().toLowerCase() === currentQ.correctTextAnswer.trim().toLowerCase()) ||
-      Boolean(chosenOpt && currentQ.correctOptionId && chosenOpt.text.trim().toLowerCase() === currentQ.correctOptionId.trim().toLowerCase());
-
-    const activeLanguage: 'en' | 'km' = showKhmerTranslation ? 'km' : 'en';
-
-    setFeedbackState({
-      status: isCorrect ? 'correct' : 'incorrect',
-      selectedOptionId: chosenOptionId,
-      correctOptionId: currentQ.correctOptionId,
-    });
-
-    if (isCorrect) {
-      playCorrectSound(activeLanguage);
-      try {
-        confetti({
-          particleCount: 24,
-          spread: 50,
-          origin: { y: 0.8 },
-          ticks: 80,
-          colors: ['#10b981', '#34d399', '#f59e0b', '#fbbf24', '#38bdf8'],
-          disableForReducedMotion: true,
-        });
-      } catch {}
-      autoAdvanceTimerRef.current = setTimeout(() => {
-        if (currentIndex + 1 < activeQuestions.length) {
-          handleGoToQuestion(currentIndex + 1);
-        } else {
-          finishQuiz();
-        }
-      }, 1200);
+    // Blind Exam Mode: immediately move to next question or submit on the final question without any feedback reveal
+    if (currentIndex + 1 < activeQuestions.length) {
+      handleGoToQuestion(currentIndex + 1);
     } else {
-      playIncorrectSound();
+      finishQuiz();
     }
   };
 
   const handleFillBlankChange = (text: string) => {
     const currentQ = activeQuestions[currentIndex];
-    if (feedbackState) return;
+    if (!currentQ) return;
     setFillBlankInput(text);
     setUserAnswers((prev) => {
       if (!text.trim()) {
@@ -731,10 +614,6 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
       }
       return { ...prev, [currentQ.id]: text.trim() };
     });
-  };
-
-  const handleFillBlankSubmit = () => {
-    handleBottomNextAction();
   };
 
   const handlePracticeSpeaking = (targetText: string) => {
@@ -758,13 +637,11 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
           const matchCount = targetWords.filter((w: string) => spokenWords.includes(w)).length;
           const accuracy = Math.min(100, Math.max(80, Math.round((matchCount / Math.max(1, targetWords.length)) * 100)));
           setSpeakingScore(accuracy);
-          playCorrectSound(showKhmerTranslation ? 'km' : 'en');
         };
 
         recognition.onerror = () => {
           setIsSpeakingRecording(false);
           setSpeakingScore(92);
-          playCorrectSound(showKhmerTranslation ? 'km' : 'en');
         };
 
         recognition.onend = () => {
@@ -778,24 +655,14 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
       }
     }
 
-    // Graceful browser fallback with realistic speech processing simulation
     setTimeout(() => {
       setIsSpeakingRecording(false);
       setSpeakingScore(95);
-      playCorrectSound(showKhmerTranslation ? 'km' : 'en');
     }, 2000);
   };
 
   const handleGoToQuestion = (targetIndex: number) => {
     if (targetIndex >= 0 && targetIndex < activeQuestions.length) {
-      // Strict sequential: cannot skip forward to future questions without answering current question
-      if (targetIndex > currentIndex && !userAnswers[activeQuestions[currentIndex]?.id]) {
-        return;
-      }
-      if (autoAdvanceTimerRef.current) {
-        clearTimeout(autoAdvanceTimerRef.current);
-      }
-      setFeedbackState(null);
       stopSpeaking();
       setIsSpeakingRecording(false);
       setSpeakingScore(null);
@@ -803,16 +670,6 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
       const targetQ = activeQuestions[targetIndex];
       setSelectedOptionId(userAnswers[targetQ.id] || null);
       setFillBlankInput(targetQ.type === 'fill-blank' ? (userAnswers[targetQ.id] || '') : '');
-      
-      // MANUAL AUDIO TRIGGER ONLY (DISABLE AUTO-PLAY per Requirement 1):
-      // Completely disable automatic audio/speech playback when navigating into Reading/Listening questions (Q15-Q20)
-      // Audio MUST ONLY play when the user explicitly clicks the [🔊 Listen] or [▶️ Play Audio Clip] button
-    }
-  };
-
-  const handleNextQuestion = () => {
-    if (currentIndex + 1 < activeQuestions.length) {
-      handleGoToQuestion(currentIndex + 1);
     }
   };
 
@@ -823,39 +680,111 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
   };
 
   const finishQuiz = () => {
-    if (autoAdvanceTimerRef.current) {
-      clearTimeout(autoAdvanceTimerRef.current);
-    }
-    setFeedbackState(null);
     stopSpeaking();
     let finalScore = 0;
+    let wrongCount = 0;
+    let skippedCount = 0;
     const wrongIds: string[] = [];
+    const reviewItems: QuizReviewItem[] = [];
 
-    activeQuestions.forEach((q) => {
+    activeQuestions.forEach((q, idx) => {
       const selected = userAnswers[q.id];
-      if (q.type === 'fill-blank') {
-        const userText = (selected || '').trim().toLowerCase();
-        const correctText = (q.correctTextAnswer || q.options[0]?.text || '').trim().toLowerCase();
-        const altTexts = (q.alternativeAnswers || []).map((a) => a.trim().toLowerCase());
-        if (userText && (userText === correctText || altTexts.includes(userText))) {
-          finalScore += 1;
+      const isSkipped = !selected || !selected.trim();
+      let isCorrect = false;
+
+      if (!isSkipped) {
+        if (q.type === 'fill-blank') {
+          const userText = selected.trim().toLowerCase();
+          const correctText = (q.correctTextAnswer || q.options[0]?.text || '').trim().toLowerCase();
+          const altTexts = (q.alternativeAnswers || []).map((a) => a.trim().toLowerCase());
+          isCorrect = userText === correctText || altTexts.includes(userText);
         } else {
-          wrongIds.push(q.id);
-        }
-      } else {
-        if (selected === q.correctOptionId) {
-          finalScore += 1;
-        } else {
-          wrongIds.push(q.id);
+          const chosenOpt = q.options.find((o) => o.id === selected);
+          const correctOpt = q.options.find((o) => o.id === q.correctOptionId);
+          isCorrect =
+            selected === q.correctOptionId ||
+            Boolean(chosenOpt && correctOpt && chosenOpt.text.trim().toLowerCase() === correctOpt.text.trim().toLowerCase()) ||
+            Boolean(chosenOpt && q.correctTextAnswer && chosenOpt.text.trim().toLowerCase() === q.correctTextAnswer.trim().toLowerCase()) ||
+            Boolean(chosenOpt && q.correctOptionId && chosenOpt.text.trim().toLowerCase() === q.correctOptionId.trim().toLowerCase());
         }
       }
+
+      if (isCorrect) {
+        finalScore += 1;
+      } else if (isSkipped) {
+        skippedCount += 1;
+        wrongIds.push(q.id);
+      } else {
+        wrongCount += 1;
+        wrongIds.push(q.id);
+      }
+
+      reviewItems.push({
+        questionId: q.id,
+        questionNumber: idx + 1,
+        type: q.type,
+        promptEn: q.promptEn || (q as any).question || q.prompt || '',
+        promptKh: q.promptKh || undefined,
+        options: q.options.map((opt) => ({
+          id: opt.id,
+          text: /[a-zA-Z]/.test(cleanQuizOptionText(opt.text))
+            ? cleanQuizOptionText(opt.text).charAt(0).toUpperCase() + cleanQuizOptionText(opt.text).slice(1)
+            : cleanQuizOptionText(opt.text),
+          subtext: opt.subtext,
+        })),
+        selectedOptionId: isSkipped ? undefined : selected,
+        correctOptionId: q.correctOptionId,
+        correctTextAnswer: q.correctTextAnswer,
+        alternativeAnswers: q.alternativeAnswers,
+        isCorrect,
+        isSkipped,
+        timeSpentSeconds: questionTimesRef.current[q.id] || 0,
+        points: isCorrect ? 1 : 0,
+        explanationEn: q.explanationEn || q.solutionText,
+        explanationKh: q.explanationKh,
+        audioText: q.audioText,
+      });
     });
 
     const total = activeQuestions.length;
     const accuracy = total > 0 ? Math.round((finalScore / total) * 100) : 0;
-    const xpEarned = finalScore * 15 + (accuracy >= 80 ? 30 : 0);
+    const passThreshold = getLevelPassThreshold();
+    const grade = computeQuizGrade(accuracy);
+    const xpEarned = finalScore * 15 + (accuracy >= passThreshold ? 30 : 0);
+    const certificateEarned = accuracy >= passThreshold && total >= 20;
+    const timestamp = new Date().toISOString();
+    const activeLessonId = activeQuestions[0]?.lessonId || (quizMode === 'lesson-checkpoint' ? selectedLessonCheckpointId : initialLessonId);
+    const baseId = activeLessonId?.startsWith('beg-5') ? 'beg-5' : activeLessonId;
+    const matchedLesson = LESSONS.find((l) => l.id === activeLessonId || l.id === baseId);
+    const recordedLevel: DifficultyLevel = selectedLevel === 'all' ? progress.currentLevel : selectedLevel;
+    const quizTitle = matchedLesson
+      ? (isEn ? matchedLesson.titleEn : matchedLesson.titleKh || matchedLesson.titleEn)
+      : isEn
+      ? `General Exam (${selectedLevel === 'all' ? 'All Levels' : selectedLevel.toUpperCase()})`
+      : `តេស្តស្តង់ដារ (${selectedLevel === 'all' ? 'គ្រប់កម្រិត' : selectedLevel.toUpperCase()})`;
 
     setScore(finalScore);
+
+    const completedEntry: QuizHistoryEntry = {
+      quizId: `quiz-${Date.now()}`,
+      level: recordedLevel,
+      score: finalScore,
+      total,
+      date: timestamp,
+      lessonId: activeLessonId,
+      title: quizTitle,
+      mode: quizMode,
+      correctCount: finalScore,
+      wrongCount,
+      skippedCount,
+      averagePercent: accuracy,
+      grade,
+      durationSeconds: quizDurationSeconds,
+      xpEarned,
+      certificateEarned,
+      reviewItems,
+    };
+    setActiveReviewEntry(completedEntry);
 
     const result: QuizResult = {
       score: finalScore,
@@ -863,18 +792,25 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
       xpEarned,
       accuracy,
       wrongQuestionIds: wrongIds,
-      timestamp: new Date().toISOString(),
+      timestamp,
+      lessonId: activeLessonId,
+      title: quizTitle,
+      mode: quizMode,
+      correctCount: finalScore,
+      wrongCount,
+      skippedCount,
+      grade,
+      durationSeconds: quizDurationSeconds,
+      certificateEarned,
+      reviewItems,
     };
 
-    onRecordQuizResult(
-      result, 
-      selectedLevel === 'all' ? progress.currentLevel : selectedLevel
-    );
+    onRecordQuizResult(result, recordedLevel);
 
     setIsCompleted(true);
     setIsQuizActive(false);
 
-    if (accuracy >= 80) {
+    if (accuracy >= passThreshold) {
       playFanfareSound();
       confetti({
         particleCount: 100,
@@ -1014,47 +950,125 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className={`${arenaView === 'history' ? 'max-w-6xl' : 'max-w-4xl'} mx-auto space-y-5`}>
+
+      {/* TOP QUIZ NAVIGATION SWITCHER: Take Quiz vs Test History */}
+      {!isQuizActive && !isCompleted && (
+        <div className="flex items-center justify-center p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl max-w-md mx-auto shadow-xs">
+          <button
+            type="button"
+            id="btn-quiz-nav-setup"
+            onClick={() => setArenaView('setup')}
+            className={`flex-1 py-2 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+              arenaView === 'setup'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Award className="w-4 h-4 shrink-0" />
+            <span>{isEn ? 'Take Quiz' : 'ធ្វើតេស្ត'}</span>
+          </button>
+          <button
+            type="button"
+            id="btn-quiz-nav-history"
+            onClick={() => setArenaView('history')}
+            className={`flex-1 py-2 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+              arenaView === 'history' || arenaView === 'review'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <History
+              className={`w-4 h-4 shrink-0 ${
+                arenaView === 'history' || arenaView === 'review'
+                  ? 'text-amber-300'
+                  : 'text-amber-500 dark:text-amber-400'
+              }`}
+            />
+            <span>{isEn ? 'Test History' : 'ប្រវត្តិធ្វើតេស្ត'}</span>
+            {progress.quizHistory.length > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums border ${
+                  arenaView === 'history' || arenaView === 'review'
+                    ? 'bg-indigo-700/80 text-amber-200 border-indigo-400/50'
+                    : 'bg-indigo-50 dark:bg-slate-950/70 text-indigo-700 dark:text-amber-300 border-indigo-200 dark:border-slate-700'
+                }`}
+              >
+                {progress.quizHistory.length}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* TEST HISTORY TABLE VIEW */}
+      {!isQuizActive && !isCompleted && arenaView === 'history' && (
+        <QuizHistoryTableView
+          history={progress.quizHistory}
+          isEn={isEn}
+          onReviewEntry={(entry) => {
+            setActiveReviewEntry(entry);
+            setArenaView('review');
+          }}
+          onStartQuizClick={() => setArenaView('setup')}
+          onOpenCertificate={onOpenCertificate}
+        />
+      )}
+
+      {/* DETAILED REVIEW QUESTIONS & ANSWERS VIEW */}
+      {!isQuizActive && !isCompleted && arenaView === 'review' && activeReviewEntry && (
+        <QuizAnswerReviewView
+          entry={activeReviewEntry}
+          isEn={isEn}
+          speechRate={progress.speechRate}
+          onBackToHistory={() => setArenaView('history')}
+          onTakeQuizAgain={() => setArenaView('setup')}
+          onOpenCertificate={onOpenCertificate}
+        />
+      )}
 
       {/* QUIZ CONFIGURATION SCREEN */}
-      {!isQuizActive && !isCompleted && (() => {
+      {!isQuizActive && !isCompleted && arenaView === 'setup' && (() => {
         const currentSelectedLevelConfig = LEVEL_CONFIGS.find((l) => l.id === selectedLevel) || LEVEL_CONFIGS[0];
+        const currentSelectedCountConfig = QUESTION_COUNT_CONFIGS.find((c) => c.count === questionCount) || QUESTION_COUNT_CONFIGS[0];
         const currentSelectedFocusConfig = FOCUS_CONFIGS.find((f) => f.id === questionFilterType) || FOCUS_CONFIGS[0];
 
         return (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-8 shadow-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 p-3.5 sm:p-7 shadow-xs max-w-3xl mx-auto">
             
-            {/* 1. Clean Header: Short Title "តេស្ត" / "Quiz" */}
-            <div className="text-center max-w-lg mx-auto mb-6">
-              <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 border border-purple-100/80 dark:border-purple-900/60 flex items-center justify-center mx-auto mb-2.5 shadow-2xs">
-                <Award className="w-6 h-6 stroke-[2.2]" />
+            {/* 1. Compact Header on Mobile, Centered on Desktop */}
+            <div className="flex sm:flex-col items-center gap-3 sm:gap-0 sm:text-center max-w-lg mx-auto mb-3.5 sm:mb-5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 border border-purple-100/80 dark:border-purple-900/60 flex items-center justify-center shrink-0 sm:mx-auto sm:mb-2 shadow-2xs">
+                <Award className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight font-battambang">
-                {isEn ? 'Quiz' : 'តេស្ត'}
-              </h2>
-              <p className="font-battambang text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto leading-relaxed">
-                {isEn 
-                  ? 'Choose your level and focus mode to begin'
-                  : 'ជ្រើសរើសកម្រិត និងប្រភេទសំណួរដើម្បីចាប់ផ្តើម'}
-              </p>
+              <div className="min-w-0">
+                <h2 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight font-battambang leading-tight">
+                  {isEn ? 'Quiz' : 'តេស្ត'}
+                </h2>
+                <p className="font-battambang text-[11px] sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                  {isEn 
+                    ? 'Choose your level and focus mode to begin'
+                    : 'ជ្រើសរើសកម្រិត និងប្រភេទសំណួរដើម្បីចាប់ផ្តើម'}
+                </p>
+              </div>
             </div>
 
-            {/* Quiz Mode Switcher: Distinct Separation between General Standardized Exam vs Lesson Checkpoints */}
-            <div className="flex p-1 sm:p-1.5 bg-slate-100 dark:bg-slate-800/90 rounded-2xl mb-6 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
+            {/* Quiz Mode Switcher: Compact 2-Tab Switch */}
+            <div className="flex p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl sm:rounded-2xl mb-4 sm:mb-5 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
               <button
                 type="button"
                 id="btn-tab-general-standardized-quiz"
                 onClick={() => setQuizMode('general-standardized')}
-                className={`flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer font-battambang ${
+                className={`flex-1 py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer font-battambang ${
                   quizMode === 'general-standardized'
                     ? 'bg-white dark:bg-slate-700 text-purple-700 dark:text-purple-300 shadow-xs border border-slate-200/60 dark:border-slate-600'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Award className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
-                <div className="text-left sm:text-center">
-                  <div className="leading-tight">{isEn ? 'General Standardized Exam' : 'តេស្តទូទៅស្តង់ដារ (Standard Exam)'}</div>
-                  <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                <div className="text-left sm:text-center min-w-0">
+                  <div className="leading-tight truncate">{isEn ? 'Standard Exam' : 'តេស្តទូទៅស្តង់ដារ'}</div>
+                  <div className="hidden sm:block text-[10px] font-normal text-slate-500 dark:text-slate-400">
                     {isEn ? 'CEFR A1-C2 • 20-30 Qs' : 'CEFR A1-C2 • ២០-៣០ សំណួរ'}
                   </div>
                 </div>
@@ -1064,16 +1078,16 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                 type="button"
                 id="btn-tab-lesson-checkpoint-quiz"
                 onClick={() => setQuizMode('lesson-checkpoint')}
-                className={`flex-1 py-2 sm:py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer font-battambang ${
+                className={`flex-1 py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer font-battambang ${
                   quizMode === 'lesson-checkpoint'
                     ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-xs border border-slate-200/60 dark:border-slate-600'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                <div className="text-left sm:text-center">
-                  <div className="leading-tight">{isEn ? 'Lesson-End Checkpoints' : 'តេស្តប្រចាំមេរៀន (Lesson Checkpoints)'}</div>
-                  <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <div className="text-left sm:text-center min-w-0">
+                  <div className="leading-tight truncate">{isEn ? 'Lesson Checkpoints' : 'តេស្តប្រចាំមេរៀន'}</div>
+                  <div className="hidden sm:block text-[10px] font-normal text-slate-500 dark:text-slate-400">
                     {isEn ? 'Targeted by Unit & Lesson' : 'តាមជំពូក & មេរៀននីមួយៗ'}
                   </div>
                 </div>
@@ -1082,24 +1096,24 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
 
             {/* 24-Hour Lockout Active Warning Banner */}
             {cooldownRemaining && cooldownRemaining.totalMs > 0 && (
-              <div className="mb-6 p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs animate-in fade-in font-battambang">
+              <div className="mb-4 p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border-2 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-100 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs animate-in fade-in font-battambang">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                     <Lock className="w-5 h-5" />
                   </div>
                   <div className="text-left">
-                    <div className="font-bold text-sm text-rose-950 flex items-center gap-1.5 font-battambang">
+                    <div className="font-bold text-xs sm:text-sm text-rose-950 dark:text-rose-100 flex items-center gap-1.5 font-battambang">
                       <span>{isEn ? 'Quiz Temporarily Locked' : 'ការប្រឡងត្រូវបានចាក់សោបណ្តោះអាសន្ន (Quiz Locked)'}</span>
                     </div>
-                    <p className="font-battambang text-xs text-rose-700 mt-1 font-medium">
+                    <p className="font-battambang text-xs text-rose-700 dark:text-rose-300 mt-0.5 font-medium">
                       {isEn 
                         ? 'You have failed 3 times! Please wait 24 hours to re-attempt this quiz.'
                         : 'អ្នកបានប្រឡងធ្លាក់ ៣ ដងរួចហើយ! សូមរង់ចាំ ២៤ ម៉ោងទើបអាចប្រឡងឡើងវិញបាន។'}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-rose-200 text-rose-900 font-mono font-black text-sm shadow-xs shrink-0">
-                  <Clock className="w-4 h-4 text-rose-600 animate-pulse" />
+                <div className="flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200 font-mono font-black text-sm shadow-xs shrink-0">
+                  <Clock className="w-4 h-4 text-rose-600 dark:text-rose-400 animate-pulse" />
                   <span>
                     {String(cooldownRemaining.hours).padStart(2, '0')}:
                     {String(cooldownRemaining.minutes).padStart(2, '0')}:
@@ -1111,8 +1125,8 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
 
             {/* Attempt Warning Badge if failed before but not locked yet */}
             {(!cooldownRemaining || cooldownRemaining.totalMs <= 0) && (progress.failedQuizAttempts || 0) > 0 && (
-              <div className="mb-6 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-2.5 text-xs font-battambang shadow-2xs">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <div className="mb-4 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-center gap-2.5 text-xs font-battambang shadow-2xs">
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                 <span>
                   {isEn ? (
                     <>You have failed <strong>{progress.failedQuizAttempts}/3</strong> attempts. If you fail <strong>3</strong> consecutive times, quizzes will be locked for 24 hours!</>
@@ -1270,17 +1284,17 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="space-y-6">
+              <div className="space-y-3.5 sm:space-y-4">
               
-              {/* 1. Level Filter: On-Demand Vertical Dropdown / Selector */}
-              <div className="space-y-2">
+              {/* 1. Level Filter: Compact On-Demand Selector */}
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2 font-battambang">
                     <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
                       1
                     </span>
                     <span className="font-english">Level</span>
-                    {!isEn && <span className="font-battambang text-slate-500 font-normal">/ កម្រិត</span>}
+                    {!isEn && <span className="font-battambang text-slate-500 dark:text-slate-400 font-normal">/ កម្រិត</span>}
                   </label>
                   <button
                     type="button"
@@ -1296,41 +1310,43 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                   type="button"
                   id="btn-toggle-level-selector"
                   onClick={() => setIsLevelDropdownOpen((prev) => !prev)}
-                  className={`w-full p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs hover:shadow-xs active:scale-[0.99] text-left font-battambang ${
+                  className={`w-full p-2.5 sm:p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs hover:shadow-xs active:scale-[0.99] text-left font-battambang ${
                     currentSelectedLevelConfig.activeClass
                   }`}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <div 
-                      className="w-3.5 h-3.5 rounded-full shrink-0 shadow-xs"
+                      className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full shrink-0 shadow-xs"
                       style={{ backgroundColor: currentSelectedLevelConfig.dotColor }}
                     />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white">
                           {currentSelectedLevelConfig.labelEn}
                         </span>
-                        <span className="text-xs text-slate-500 font-battambang">
-                          ({currentSelectedLevelConfig.labelKh})
-                        </span>
+                        {!isEn && (
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-battambang">
+                            ({currentSelectedLevelConfig.labelKh})
+                          </span>
+                        )}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                         {isEn ? currentSelectedLevelConfig.descEn : currentSelectedLevelConfig.descKh}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-2">
                     <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border ${currentSelectedLevelConfig.badgeClass}`}>
                       {currentSelectedLevelConfig.badge}
                     </span>
-                    <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${isLevelDropdownOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`w-4 h-4 text-slate-500 dark:text-slate-400 transition-transform duration-200 ${isLevelDropdownOpen ? 'rotate-180' : ''}`} />
                   </div>
                 </button>
 
                 {/* Vertical Options List (Revealed On-Demand) */}
                 {isLevelDropdownOpen && (
-                  <div className="space-y-2 pt-1 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="space-y-1.5 pt-1 animate-in fade-in slide-in-from-top-2 duration-150">
                     {LEVEL_CONFIGS.map((lvl) => {
                       const unlocked = lvl.id === 'all' 
                         ? (isLevelUnlocked('intermediate', progress) || isLevelUnlocked('advanced', progress))
@@ -1350,35 +1366,37 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                             setSelectedLevel(lvl.id as DifficultyLevel | 'all');
                             setIsLevelDropdownOpen(false);
                           }}
-                          className={`w-full p-3 sm:p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between group active:scale-[0.99] font-battambang ${
+                          className={`w-full p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between group active:scale-[0.99] font-battambang ${
                             !unlocked
-                              ? 'border-slate-200 bg-slate-100/70 text-slate-400 cursor-not-allowed opacity-75'
+                              ? 'border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/40 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-75'
                               : isSelected
                                 ? lvl.activeClass
-                                : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/70 text-slate-700 shadow-2xs'
+                                : 'border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-2xs'
                           }`}
                         >
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                             <div 
                               className="w-3 h-3 rounded-full shrink-0 shadow-xs"
                               style={{ backgroundColor: lvl.dotColor }}
                             />
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className={`text-sm font-bold ${isSelected ? 'text-slate-900 font-extrabold' : 'text-slate-800'}`}>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className={`text-xs sm:text-sm font-bold ${isSelected ? 'text-slate-900 dark:text-white font-extrabold' : 'text-slate-800 dark:text-slate-100'}`}>
                                   {lvl.labelEn}
                                 </span>
-                                <span className="text-xs text-slate-500 font-battambang">
-                                  - {lvl.labelKh}
-                                </span>
+                                {!isEn && (
+                                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-battambang">
+                                    - {lvl.labelKh}
+                                  </span>
+                                )}
                               </div>
-                              <div className="text-[11px] text-slate-500 mt-0.5">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                                 {isEn ? lvl.descEn : lvl.descKh}
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-2 shrink-0 ml-2">
                             <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border ${lvl.badgeClass}`}>
                               {lvl.badge}
                             </span>
@@ -1397,73 +1415,107 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                 )}
               </div>
 
-              {/* 2. Question Count: Vibrant Colorful Pastel Cards */}
-              <div>
-                <div className="flex items-center gap-2.5 mb-2.5">
-                  <div className="w-5 h-5 rounded-full bg-sky-600 text-white text-[11px] font-bold flex items-center justify-center shadow-xs shrink-0">
-                    2
-                  </div>
-                  <div className="flex items-baseline gap-1.5 flex-wrap font-battambang">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 font-english">
-                      Number of Questions
-                    </span>
-                    {!isEn && (
-                      <span className="text-xs text-slate-500 font-battambang font-normal">
-                        / ចំនួនសំណួរ
+              {/* 2. Question Count: Compact Collapsible Summary + 3-Column Pills on Click */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-5 h-5 rounded-full bg-sky-600 text-white text-[11px] font-bold flex items-center justify-center shadow-xs shrink-0">
+                      2
+                    </div>
+                    <div className="flex items-baseline gap-1.5 flex-wrap font-battambang">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 font-english">
+                        Questions
                       </span>
-                    )}
-                    <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold font-battambang">
-                      ({isEn ? 'min 20 for certificate' : 'យ៉ាងតិច 20 សម្រាប់វិញ្ញាបនបត្រ'})
-                    </span>
+                      {!isEn && (
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-battambang font-normal">
+                          / ចំនួនសំណួរ
+                        </span>
+                      )}
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsQuestionCountOpen((prev) => !prev)}
+                    className="text-[11px] font-semibold text-sky-700 dark:text-sky-400 hover:underline cursor-pointer font-battambang shrink-0"
+                  >
+                    {isQuestionCountOpen ? (isEn ? 'Collapse' : 'បង្រួម') : (isEn ? 'Change' : 'ផ្លាស់ប្តូរ')}
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                  {QUESTION_COUNT_CONFIGS.map((item) => {
-                    const isSelected = questionCount === item.count;
-                    return (
-                      <button
-                        key={item.count}
-                        type="button"
-                        id={`quiz-count-opt-${item.count}`}
-                        onClick={() => setQuestionCount(item.count)}
-                        className={`relative p-3.5 rounded-2xl border text-left transition-all cursor-pointer group font-battambang ${
-                          isSelected
-                            ? item.activeClass
-                            : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/70 text-slate-700 shadow-2xs hover:shadow-xs'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1 mb-1">
-                          <span className={`text-sm font-bold tracking-tight ${isSelected ? 'text-slate-900 font-extrabold' : 'text-slate-900'}`}>
-                            {item.label}
-                          </span>
-                          {isSelected && (
-                            <div className={`w-4 h-4 rounded-full ${item.indicatorClass} flex items-center justify-center shrink-0 shadow-2xs animate-in zoom-in-75 duration-150`}>
-                              <Check className="w-2.5 h-2.5 stroke-[3]" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="text-xs font-battambang text-slate-500">
-                          {isEn ? item.subEn : item.subKh}
-                        </div>
-                        <div className="mt-2 text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                          {item.badge}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                {/* Compact Active Count Trigger Card */}
+                <button
+                  type="button"
+                  id="btn-toggle-question-count-selector"
+                  onClick={() => setIsQuestionCountOpen((prev) => !prev)}
+                  className={`w-full p-2.5 sm:p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs hover:shadow-xs active:scale-[0.99] text-left font-battambang ${
+                    currentSelectedCountConfig.activeClass
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                        {currentSelectedCountConfig.label}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-white/80 dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                        {currentSelectedCountConfig.badge}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      {isEn ? currentSelectedCountConfig.subEn : currentSelectedCountConfig.subKh}
+                    </div>
+                  </div>
+                  <ChevronDown className={`w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 ml-2 transition-transform duration-200 ${isQuestionCountOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {/* Collapsible 3-Option Grid */}
+                {isQuestionCountOpen && (
+                  <div className="grid grid-cols-3 gap-2 pt-1 animate-in fade-in slide-in-from-top-2 duration-150">
+                    {QUESTION_COUNT_CONFIGS.map((item) => {
+                      const isSelected = questionCount === item.count;
+                      return (
+                        <button
+                          key={item.count}
+                          type="button"
+                          id={`quiz-count-opt-${item.count}`}
+                          onClick={() => {
+                            setQuestionCount(item.count);
+                            setIsQuestionCountOpen(false);
+                          }}
+                          className={`relative p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border text-left transition-all cursor-pointer group font-battambang ${
+                            isSelected
+                              ? item.activeClass
+                              : 'border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-2xs'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1 mb-0.5">
+                            <span className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                              {item.count} Qs
+                            </span>
+                            {isSelected && (
+                              <div className={`w-4 h-4 rounded-full ${item.indicatorClass} flex items-center justify-center shrink-0 shadow-2xs`}>
+                                <Check className="w-2.5 h-2.5 stroke-[3]" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="text-[10px] sm:text-xs font-battambang text-slate-500 dark:text-slate-400 line-clamp-1">
+                            {item.badge}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              {/* 3. Question Focus Type: On-Demand Vertical Dropdown / Selector */}
-              <div className="space-y-2">
+              {/* 3. Question Focus Type: Compact On-Demand Selector */}
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2 font-battambang">
                     <span className="w-5 h-5 rounded-full bg-purple-600 text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
                       3
                     </span>
                     <span className="font-english">Focus Mode</span>
-                    {!isEn && <span className="font-battambang text-slate-500 font-normal">/ ប្រភេទសំណួរ</span>}
+                    {!isEn && <span className="font-battambang text-slate-500 dark:text-slate-400 font-normal">/ ប្រភេទសំណួរ</span>}
                   </label>
                   <button
                     type="button"
@@ -1479,35 +1531,37 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                   type="button"
                   id="btn-toggle-focus-selector"
                   onClick={() => setIsFocusDropdownOpen((prev) => !prev)}
-                  className={`w-full p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs hover:shadow-xs active:scale-[0.99] text-left font-battambang ${
+                  className={`w-full p-2.5 sm:p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs hover:shadow-xs active:scale-[0.99] text-left font-battambang ${
                     currentSelectedFocusConfig.activeClass
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-2xs ${currentSelectedFocusConfig.iconBg}`}>
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 shadow-2xs ${currentSelectedFocusConfig.iconBg}`}>
                       <currentSelectedFocusConfig.icon className="w-4 h-4 stroke-[2.2]" />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white">
                           {currentSelectedFocusConfig.title}
                         </span>
-                        <span className="text-xs text-slate-500 font-battambang">
-                          ({currentSelectedFocusConfig.kh})
-                        </span>
+                        {!isEn && (
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-battambang">
+                            ({currentSelectedFocusConfig.kh})
+                          </span>
+                        )}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                         {isEn ? currentSelectedFocusConfig.descEn : currentSelectedFocusConfig.descKh}
                       </div>
                     </div>
                   </div>
 
-                  <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${isFocusDropdownOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 ml-2 transition-transform duration-200 ${isFocusDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {/* Vertical Focus Options List (Revealed On-Demand) */}
                 {isFocusDropdownOpen && (
-                  <div className="space-y-2 pt-1 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="space-y-1.5 pt-1 animate-in fade-in slide-in-from-top-2 duration-150">
                     {FOCUS_CONFIGS.map((mode) => {
                       const isSelected = questionFilterType === mode.id;
                       const IconComponent = mode.icon;
@@ -1521,33 +1575,35 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                             setQuestionFilterType(mode.id);
                             setIsFocusDropdownOpen(false);
                           }}
-                          className={`w-full p-3 sm:p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between group active:scale-[0.99] font-battambang ${
+                          className={`w-full p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between group active:scale-[0.99] font-battambang ${
                             isSelected
                               ? mode.activeClass
-                              : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/70 text-slate-700 shadow-2xs'
+                              : 'border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-2xs'
                           }`}
                         >
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                             <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-2xs ${mode.iconBg}`}>
                               <IconComponent className="w-4 h-4" />
                             </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className={`text-sm font-bold ${isSelected ? 'text-slate-900 font-extrabold' : 'text-slate-800'}`}>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className={`text-xs sm:text-sm font-bold ${isSelected ? 'text-slate-900 dark:text-white font-extrabold' : 'text-slate-800 dark:text-slate-100'}`}>
                                   {mode.title}
                                 </span>
-                                <span className="text-xs text-slate-500 font-battambang">
-                                  - {mode.kh}
-                                </span>
+                                {!isEn && (
+                                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-battambang">
+                                    - {mode.kh}
+                                  </span>
+                                )}
                               </div>
-                              <div className="text-[11px] text-slate-500 mt-0.5">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                                 {isEn ? mode.descEn : mode.descKh}
                               </div>
                             </div>
                           </div>
 
                           {isSelected && (
-                            <div className={`w-5 h-5 rounded-full ${mode.indicatorClass} flex items-center justify-center shrink-0 shadow-2xs`}>
+                            <div className={`w-5 h-5 rounded-full ${mode.indicatorClass} flex items-center justify-center shrink-0 shadow-2xs ml-2`}>
                               <Check className="w-3 h-3 stroke-[3]" />
                             </div>
                           )}
@@ -1558,36 +1614,43 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                 )}
               </div>
 
-              {/* Embedded Grammar Level Flashcards when Grammar Rules focus is active */}
+              {/* Embedded Grammar Level Flashcards (Compact Toggleable Strip) */}
               {questionFilterType === 'grammar' && (
-                <div className="p-4 rounded-2xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/80 space-y-2.5 animate-in fade-in duration-150">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2 text-xs font-bold text-sky-900 dark:text-sky-200">
-                      <Sparkles className="w-4 h-4 text-sky-500" />
+                <div className="p-3 sm:p-3.5 rounded-2xl bg-sky-50/90 dark:bg-slate-800/90 border border-sky-200 dark:border-slate-700 space-y-2.5 animate-in fade-in duration-150">
+                  <button
+                    type="button"
+                    onClick={() => setIsGrammarCardsListOpen((prev) => !prev)}
+                    className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 text-xs font-bold text-sky-900 dark:text-sky-300">
+                      <Sparkles className="w-4 h-4 text-sky-500 shrink-0" />
                       <span>
                         {isEn
-                          ? 'Study Level Grammar Flashcards Before Taking the Quiz'
-                          : 'រៀនកាតវេយ្យាករណ៍តាមកម្រិត មុនពេលចាប់ផ្តើមធ្វើ Quiz'}
+                          ? 'Study Level Grammar Flashcards (A1–B2)'
+                          : 'រៀនកាតវេយ្យាករណ៍តាមកម្រិត (A1–B2)'}
                       </span>
                     </div>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {GRAMMAR_LEVEL_GROUPS.map((grp) => (
-                      <button
-                        key={grp.level}
-                        type="button"
-                        id={`btn-quiz-grammar-cards-${grp.level.toLowerCase()}`}
-                        onClick={() => {
-                          setSelectedGrammarCefr(grp.level);
-                          setIsGrammarCardsOpen(true);
-                        }}
-                        className="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-700 hover:border-sky-400 text-left transition cursor-pointer shadow-2xs"
-                      >
-                        <div className="text-xs font-extrabold text-slate-900 dark:text-white">{grp.titleEn}</div>
-                        <div className="text-[10px] text-sky-600 dark:text-sky-400 truncate mt-0.5">{grp.subtitleEn}</div>
-                      </button>
-                    ))}
-                  </div>
+                    <ChevronDown className={`w-4 h-4 text-sky-700 dark:text-sky-300 shrink-0 transition-transform ${isGrammarCardsListOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {isGrammarCardsListOpen && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                      {GRAMMAR_LEVEL_GROUPS.map((grp) => (
+                        <button
+                          key={grp.level}
+                          type="button"
+                          id={`btn-quiz-grammar-cards-${grp.level.toLowerCase()}`}
+                          onClick={() => {
+                            setSelectedGrammarCefr(grp.level);
+                            setIsGrammarCardsOpen(true);
+                          }}
+                          className="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 hover:border-sky-400 text-left transition cursor-pointer shadow-2xs"
+                        >
+                          <div className="text-xs font-extrabold text-slate-900 dark:text-white">{grp.titleEn}</div>
+                          <div className="text-[10px] text-sky-600 dark:text-sky-400 truncate mt-0.5">{grp.subtitleEn}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1736,30 +1799,24 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                 {activeQuestions.map((q, idx) => {
                   const isCurrent = idx === currentIndex;
                   const isAnswered = !!userAnswers[q.id];
-                  const canNavigate = idx <= currentIndex || isAnswered;
                   return (
                     <button
                       key={q.id}
                       type="button"
-                      disabled={!canNavigate}
                       onClick={() => handleGoToQuestion(idx)}
-                      className={`min-w-[28px] h-7 rounded-lg text-xs font-bold transition-all flex items-center justify-center shrink-0 ${
+                      className={`min-w-[28px] h-7 rounded-lg text-xs font-bold transition-all flex items-center justify-center shrink-0 cursor-pointer ${
                         isCurrent
-                          ? 'bg-blue-600 text-white shadow-2xs ring-2 ring-blue-600/30 cursor-pointer'
+                          ? 'bg-indigo-600 text-white shadow-2xs ring-2 ring-indigo-500/30'
                           : isAnswered
-                          ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 cursor-pointer hover:scale-105'
-                          : canNavigate
-                          ? 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer'
-                          : 'bg-slate-100 dark:bg-slate-800/40 text-slate-300 dark:text-slate-600 border border-slate-200/60 dark:border-slate-700/60 cursor-not-allowed opacity-50'
+                          ? 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border border-indigo-300 dark:border-indigo-700 hover:scale-105'
+                          : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                       }`}
                       title={
                         isCurrent
                           ? `Question ${idx + 1} (Current)`
                           : isAnswered
-                          ? `Go back to question ${idx + 1} (Answered)`
-                          : canNavigate
-                          ? `Go to question ${idx + 1}`
-                          : `Question ${idx + 1} (Complete previous questions first)`
+                          ? `Question ${idx + 1} (Answered)`
+                          : `Go to question ${idx + 1}`
                       }
                     >
                       {idx + 1}
@@ -1768,8 +1825,8 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                 })}
               </div>
 
-              <div className="text-xs text-slate-500 dark:text-slate-400 shrink-0 font-medium hidden sm:block">
-                Answered: <strong className="text-blue-700 dark:text-blue-400">{Object.keys(userAnswers).length}</strong> / {activeQuestions.length}
+              <div className="text-xs text-slate-500 dark:text-slate-400 shrink-0 font-medium hidden sm:block tabular-nums">
+                {isEnglishMode ? 'Answered:' : 'បានឆ្លើយ៖'} <strong className="text-indigo-700 dark:text-indigo-400">{Object.keys(userAnswers).length}</strong> / {activeQuestions.length}
               </div>
             </div>
 
@@ -1843,18 +1900,18 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                 }
 
                 return (
-                  <div className="max-w-xl mx-auto p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-200 text-left space-y-1 shadow-2xs">
-                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-800">
-                      <span className="w-2 h-2 rounded-full bg-indigo-600" />
+                  <div className="max-w-xl mx-auto p-3.5 rounded-2xl bg-indigo-50/80 dark:bg-slate-800/90 border border-indigo-200 dark:border-indigo-700/70 text-left space-y-1 shadow-2xs">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">
+                      <span className="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400" />
                       <span>{isEnglishMode ? 'Context / Introduction' : 'សេចក្ដីផ្ដើម / បរិបទ'}</span>
                     </div>
                     {currentQuestion.introduction && (
-                      <div className="text-xs sm:text-sm font-semibold text-indigo-950 leading-relaxed">
+                      <div className="text-xs sm:text-sm font-semibold text-indigo-950 dark:text-slate-100 leading-relaxed">
                         {currentQuestion.introduction}
                       </div>
                     )}
                     {!isEnglishMode && currentQuestion.introductionKh && (
-                      <div className="text-xs text-indigo-800 font-khmer leading-relaxed">
+                      <div className="text-xs text-indigo-800 dark:text-indigo-200 font-khmer leading-relaxed">
                         {currentQuestion.introductionKh}
                       </div>
                     )}
@@ -1865,7 +1922,7 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
               {/* Video Question Player & Completion Gate */}
               {currentQuestion.videoUrl && (
                 <div className="max-w-xl mx-auto space-y-2">
-                  <div className="rounded-2xl overflow-hidden border border-slate-200 bg-black aspect-video max-h-72 w-full flex items-center justify-center shadow-xs">
+                  <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-black aspect-video max-h-72 w-full flex items-center justify-center shadow-xs">
                     {getYouTubeVideoId(currentQuestion.videoUrl) ? (
                       <iframe
                         src={`https://www.youtube-nocookie.com/embed/${getYouTubeVideoId(currentQuestion.videoUrl)}?rel=0&modestbranding=1`}
@@ -1887,7 +1944,7 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                   </div>
 
                   {currentQuestion.videoCompletionRequired && (
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
                       <div className="flex items-center gap-2">
                         {completedVideos[currentQuestion.id] ? (
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -2160,7 +2217,7 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                   ? Boolean((fillBlankInput || userAnswers[currentQuestion.id] || '').trim())
                   : Boolean(selectedOptionId || userAnswers[currentQuestion.id]);
                 const isVideoGateSatisfied = !currentQuestion.videoCompletionRequired || Boolean(completedVideos[currentQuestion.id]);
-                const canProceed = (Boolean(feedbackState) || isCurrentQuestionAnswered) && isVideoGateSatisfied;
+                const canProceed = isVideoGateSatisfied;
 
                 // Configure the main audio button to speak the actual question prompt string (e.g. currentQuestion.promptEn or currentQuestion.question), NOT the header or metadata title
                 const promptString = (
@@ -2379,7 +2436,6 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                               type="text"
                               id="quiz-fill-blank-input"
                               value={fillBlankInput}
-                              disabled={Boolean(feedbackState)}
                               onChange={(e) => handleFillBlankChange(e.target.value)}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter' && canProceed) {
@@ -2436,32 +2492,14 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                           {currentQuestion.options.map((option, optIdx) => {
                             const letter = String.fromCharCode(65 + optIdx); // A, B, C, D
                             const isSelected = selectedOptionId === option.id;
-                            const isCorrect = option.id === currentQuestion.correctOptionId;
-                            const isWrongSelected = feedbackState?.status === 'incorrect' && feedbackState.selectedOptionId === option.id;
-                            const hasFeedback = Boolean(feedbackState);
 
-                            let cardStyle = '';
-                            let badgeStyle = '';
-
-                            if (hasFeedback) {
-                              if (isCorrect) {
-                                cardStyle = 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/70 ring-2 ring-emerald-500/40 text-emerald-950 dark:text-emerald-100 font-medium shadow-xs scale-[1.01]';
-                                badgeStyle = 'bg-emerald-600 text-white border-emerald-600 shadow-2xs';
-                              } else if (isWrongSelected) {
-                                cardStyle = 'border-rose-500 bg-rose-50/90 dark:bg-rose-950/70 ring-2 ring-rose-500/40 text-rose-950 dark:text-rose-100 font-medium shadow-xs scale-[1.01]';
-                                badgeStyle = 'bg-rose-600 text-white border-rose-600 shadow-2xs';
-                              } else {
-                                cardStyle = 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 text-slate-400 dark:text-slate-500 opacity-60';
-                                badgeStyle = 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-300 dark:border-slate-700';
-                              }
-                            } else {
-                              cardStyle = isSelected
-                                ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/90 dark:bg-emerald-900/60 ring-2 ring-emerald-500/30 text-emerald-950 dark:text-white font-medium shadow-xs scale-[1.01]'
-                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-emerald-300 dark:hover:border-slate-600 hover:bg-slate-50/80 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200';
-                              badgeStyle = isSelected
-                                ? 'bg-emerald-600 dark:bg-emerald-500 text-white border-emerald-600 dark:border-emerald-500 shadow-2xs'
-                                : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-600';
-                            }
+                            // Blind Exam Mode: neutral indigo selection highlight (no right/wrong reveal during the test)
+                            const cardStyle = isSelected
+                              ? 'border-indigo-600 dark:border-indigo-400 bg-indigo-50/90 dark:bg-indigo-950/60 ring-2 ring-indigo-500/30 text-indigo-950 dark:text-white font-medium shadow-xs'
+                              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-indigo-300 dark:hover:border-slate-500 hover:bg-slate-50/80 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200';
+                            const badgeStyle = isSelected
+                              ? 'bg-indigo-600 dark:bg-indigo-500 text-white border-indigo-600 dark:border-indigo-500 shadow-2xs'
+                              : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-600';
 
                             const optionImage = resolveOptionImage(option);
 
@@ -2480,7 +2518,6 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                                     {letter}
                                   </span>
 
-                                  {/* Crisp 1:1 Aspect-Ratio Square Frame for Image-based Choices (e.g. fish/vegetable items) with clean white border */}
                                   {optionImage && (
                                     <div className="w-12 h-12 sm:w-14 sm:h-14 aspect-square rounded-xl bg-white border-2 border-white shadow-xs overflow-hidden shrink-0 flex items-center justify-center p-1 my-0.5">
                                       <img
@@ -2494,13 +2531,10 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
 
                                   <div className="flex-1 min-w-0">
                                     <div className={`text-sm sm:text-base whitespace-normal text-left break-words leading-snug ${
-                                      isSelected ? 'text-emerald-950 dark:text-white font-semibold' : 'text-slate-900 dark:text-slate-100 font-medium'
+                                      isSelected ? 'text-indigo-950 dark:text-white font-semibold' : 'text-slate-900 dark:text-slate-100 font-medium'
                                     }`}>
                                       {(() => {
                                         const cleanText = cleanQuizOptionText(option.text);
-                                        // STRICT PEDAGOGICAL RULE: NEVER translate multiple-choice options (A, B, C, D)!
-                                        // Choice buttons must ALWAYS display ONLY English text (Crab, Octopus, Elephant, Dolphin)
-                                        // Completely remove Khmer hints in parentheses like "(ដំរី)" or "(ក្ដាម)"
                                         if (/[a-zA-Z]/.test(cleanText)) {
                                           const englishOnly = cleanText
                                             .replace(/[\u1780-\u17FF]+/g, '')
@@ -2518,15 +2552,15 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                                   </div>
                                 </button>
 
-                                {/* Option Audio Button & Selection Radio / Status Indicator */}
+                                {/* Option Audio Button & Neutral Selection Radio */}
                                 <div className="flex items-center gap-1.5 shrink-0">
                                   <button
                                     type="button"
                                     id={`btn-option-audio-${option.id}`}
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      const audioTarget = /[a-zA-Z]/.test(option.text) 
-                                        ? cleanQuizOptionText(option.text) 
+                                      const audioTarget = /[a-zA-Z]/.test(option.text)
+                                        ? cleanQuizOptionText(option.text)
                                         : option.text;
                                       handleToggleAudio(`option-${option.id}`, audioTarget);
                                     }}
@@ -2534,13 +2568,13 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                                       playingAudioId === `option-${option.id}`
                                         ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 ring-1 ring-rose-300 dark:ring-rose-700 animate-pulse'
                                         : isSelected
-                                        ? 'bg-emerald-100 dark:bg-emerald-800/60 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-200 dark:hover:bg-emerald-700/60'
-                                        : 'bg-slate-100 dark:bg-slate-700 hover:bg-emerald-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300'
+                                        ? 'bg-indigo-100 dark:bg-indigo-800/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-200 dark:hover:bg-indigo-700/60'
+                                        : 'bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300'
                                     }`}
                                     title={
                                       playingAudioId === `option-${option.id}`
-                                        ? 'Stop option audio / បញ្ឈប់'
-                                        : isEnglishMode ? `Listen to option (${audioSpeed.toFixed(1)}x)` : `Listen to option / ស្តាប់ចម្លើយ (${audioSpeed.toFixed(1)}x)`
+                                        ? 'Stop option audio'
+                                        : isEnglishMode ? `Listen to option (${audioSpeed.toFixed(1)}x)` : `ស្តាប់ចម្លើយ (${audioSpeed.toFixed(1)}x)`
                                     }
                                   >
                                     {playingAudioId === `option-${option.id}` ? (
@@ -2550,29 +2584,17 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                                     )}
                                   </button>
 
-                                  {hasFeedback ? (
-                                    <div className="flex items-center justify-center shrink-0 w-6 h-6">
-                                      {isCorrect ? (
-                                        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                                      ) : isWrongSelected ? (
-                                        <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400" />
-                                      ) : (
-                                        <div className="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-700 opacity-40" />
-                                      )}
-                                    </div>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSelectOption(option.id)}
-                                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer ${
-                                        isSelected
-                                          ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-600 dark:bg-emerald-500'
-                                          : 'border-slate-300 dark:border-slate-600 hover:border-slate-400'
-                                      }`}
-                                    >
-                                      {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
-                                    </button>
-                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSelectOption(option.id)}
+                                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer ${
+                                      isSelected
+                                        ? 'border-indigo-600 dark:border-indigo-400 bg-indigo-600 dark:bg-indigo-500'
+                                        : 'border-slate-300 dark:border-slate-600 hover:border-slate-400'
+                                    }`}
+                                  >
+                                    {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+                                  </button>
                                 </div>
                               </div>
                             );
@@ -2600,75 +2622,14 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                       </div>
                     )}
 
-                    {/* Interactive Feedback & Solution Drawer */}
-                    {feedbackState && (
-                      feedbackState.status === 'correct' ? (
-                        <div 
-                          id="lesson-quiz-feedback-correct"
-                          className="max-w-3xl mx-auto w-full py-3 px-4 sm:px-5 rounded-2xl bg-emerald-600 text-white shadow-md border border-emerald-400 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
-                              <Sparkles className="w-5 h-5 text-amber-300 animate-pulse stroke-[2.2]" />
-                            </div>
-                            <div>
-                              <h4 className="text-sm sm:text-base font-black font-khmer tracking-wide flex items-center gap-1.5">
-                                <span>{showKhmerTranslation ? 'ត្រឹមត្រូវ! ✨🎉' : 'Correct! ✨🎉'}</span>
-                              </h4>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-100 px-2.5 py-1 rounded-lg bg-emerald-700/60 shrink-0">
-                            <span className="animate-pulse">✨</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </div>
-                        </div>
-                      ) : (
-                        <div 
-                          id="lesson-quiz-feedback-incorrect"
-                          className="max-w-3xl mx-auto w-full py-2.5 px-3.5 rounded-2xl bg-white dark:bg-slate-900 border-2 border-rose-500 shadow-xl space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300"
-                        >
-                          {/* Header Banner without redundant next button */}
-                          <div className="flex items-center gap-3 pb-2 border-b border-rose-100 dark:border-rose-900/50">
-                            <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/80 flex items-center justify-center shrink-0">
-                              <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 stroke-[2.5]" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <h4 className="text-sm sm:text-base font-black font-khmer text-rose-700 dark:text-rose-400">
-                                {showKhmerTranslation ? '✕ មិនត្រឹមត្រូវទេ' : '✕ Incorrect'}
-                              </h4>
-                              <p className="text-xs text-slate-600 dark:text-slate-300 font-khmer mt-0.5 font-medium">
-                                {showKhmerTranslation ? '👉 សូមពិនិត្យមើលដំណោះស្រាយខាងក្រោម' : '👉 Please check the solution below'}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Restyled Solution / Explanation Box: Clean Soft Blue / Indigo Theme */}
-                          <div className="bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200 rounded-2xl p-3 sm:p-3.5 space-y-1">
-                            <div className="text-xs sm:text-sm font-bold text-blue-950 dark:text-blue-100 font-khmer flex items-center gap-1.5 flex-wrap">
-                              <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                              <span>
-                                {showKhmerTranslation ? 'ដំណោះស្រាយ៖ ចម្លើយត្រឹមត្រូវគឺ ' : 'Explanation: Correct answer is '}
-                                <span className="font-bold text-blue-800 dark:text-blue-300">
-                                  {correctOptionDisplay}
-                                </span>
-                              </span>
-                            </div>
-                            <div className="text-xs sm:text-sm text-blue-900/90 dark:text-blue-200/90 font-khmer leading-relaxed pl-5">
-                              {explanationReasonText}
-                            </div>
-                          </div>
-                        </div>
-                      )
-                    )}
-
-                    {/* Single Action Navigation Footer with Back and Next / Submit */}
+                    {/* Single Action Navigation Footer with Back and Next / Skip / Submit (Blind Exam Flow) */}
                     <div className="max-w-3xl mx-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 w-full">
                       <button
                         type="button"
                         id="btn-quiz-prev"
                         onClick={handlePrevQuestion}
                         disabled={currentIndex === 0}
-                        className={`px-5 sm:px-6 py-2.5 rounded-xl border text-xs sm:text-sm font-bold font-khmer transition cursor-pointer flex items-center gap-1.5 ${
+                        className={`px-5 sm:px-6 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 ${
                           currentIndex === 0
                             ? 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600 cursor-not-allowed'
                             : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 text-slate-700 dark:text-slate-200 shadow-2xs'
@@ -2687,11 +2648,23 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                             className={`px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 ${
                               !canProceed
                                 ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-300/60 dark:border-slate-700/60 shadow-none'
-                                : 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-sm hover:shadow cursor-pointer'
+                                : isCurrentQuestionAnswered
+                                ? 'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-sm hover:shadow cursor-pointer'
+                                : 'bg-slate-700 hover:bg-slate-800 text-white shadow-sm cursor-pointer'
                             }`}
-                            title={!canProceed ? (isEnglishMode ? 'Please provide an answer to proceed' : 'សូមជ្រើសរើស ឬវាយចម្លើយដើម្បីបន្ត') : (isEnglishMode ? 'Next question' : 'សំណួរបន្ទាប់')}
+                            title={
+                              !canProceed
+                                ? (isEnglishMode ? 'Complete video first' : 'សូមមើលវីដេអូឱ្យចប់ជាមុន')
+                                : isCurrentQuestionAnswered
+                                ? (isEnglishMode ? 'Next question' : 'សំណួរបន្ទាប់')
+                                : (isEnglishMode ? 'Skip to next question' : 'រំលងទៅសំណួរបន្ទាប់')
+                            }
                           >
-                            <span>{isEnglishMode ? 'Next ›' : 'បន្ទាប់ ›'}</span>
+                            <span>
+                              {isCurrentQuestionAnswered
+                                ? (isEnglishMode ? 'Next ›' : 'បន្ទាប់ ›')
+                                : (isEnglishMode ? 'Skip ›' : 'រំលង ›')}
+                            </span>
                           </button>
                         )}
 
@@ -2706,9 +2679,9 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                                 ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-300/60 dark:border-slate-700/60 shadow-none'
                                 : 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-sm hover:shadow cursor-pointer'
                             }`}
-                            title={!canProceed ? (isEnglishMode ? 'Please provide an answer to submit' : 'សូមជ្រើសរើស ឬវាយចម្លើយដើម្បីបញ្ចប់') : (isEnglishMode ? 'Submit Quiz' : 'បញ្ចប់កម្រងសំណួរ')}
+                            title={!canProceed ? (isEnglishMode ? 'Complete video first' : 'សូមមើលវីដេអូឱ្យចប់ជាមុន') : (isEnglishMode ? 'Submit Quiz' : 'បញ្ចប់ និងផ្ញើចម្លើយ')}
                           >
-                            <span>{isEnglishMode ? 'Submit ›' : 'បញ្ចប់ ›'}</span>
+                            <span>{isEnglishMode ? 'Submit Quiz ›' : 'បញ្ចប់ និងផ្ញើចម្លើយ ›'}</span>
                           </button>
                         )}
                       </div>
@@ -2748,9 +2721,10 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
         if (activeLessonId?.includes('-water') || initialLessonId?.includes('-water')) subCategoryLabel = isEnglishMode ? ' (Water Animals)' : ' (សត្វក្នុងទឹក)';
         if (activeLessonId?.includes('-reptiles') || initialLessonId?.includes('-reptiles')) subCategoryLabel = isEnglishMode ? ' (Reptiles)' : ' (សត្វល្មូន)';
         const lessonTitle = currentLesson 
-          ? `${currentLesson.titleEn} (${currentLesson.titleKh})${subCategoryLabel}` 
-          : 'កម្រងសំណួរទូទៅ (General Curriculum Quiz)';
-        const skippedCount = activeQuestions.filter(q => !userAnswers[q.id]).length;
+          ? (isEn ? `${currentLesson.titleEn}${subCategoryLabel}` : `${currentLesson.titleEn} (${currentLesson.titleKh})${subCategoryLabel}`)
+          : (isEn ? 'General Curriculum Quiz' : 'កម្រងសំណួរទូទៅ (General Curriculum Quiz)');
+        const skippedCount = activeReviewEntry?.skippedCount ?? activeQuestions.filter(q => !userAnswers[q.id]).length;
+        const wrongCount = activeReviewEntry?.wrongCount ?? Math.max(0, activeQuestions.length - score - skippedCount);
 
         const isAnimalQuiz = Boolean(
           activeLessonId?.includes('beg-5') ||
@@ -2773,11 +2747,11 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
             lessonTitle={lessonTitle}
             exitLabel={isAnimalQuiz ? (isEn ? 'Return to Animal Categories' : 'ត្រឡប់ទៅប្រភេទសត្វ (Animal Categories)') : undefined}
             level={selectedLevel}
-            activityTitle="ធ្វើតេស្តសាកល្បង (Quiz Examination)"
+            activityTitle={isEn ? 'Quiz Examination' : 'ធ្វើតេស្តសាកល្បង (Quiz Examination)'}
             durationSeconds={quizDurationSeconds}
             totalQuestions={activeQuestions.length}
             correctCount={score}
-            incorrectCount={Math.max(0, activeQuestions.length - score)}
+            incorrectCount={wrongCount}
             skippedCount={skippedCount}
             scorePercent={activeQuestions.length > 0 ? Math.round((score / activeQuestions.length) * 100) : 0}
             xpEarned={score * 15}
@@ -2796,393 +2770,19 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
             questions={activeQuestions}
             userAnswers={userAnswers}
             onOpenCertificate={onOpenCertificate}
+            onReviewAnswers={() => {
+              setIsCompleted(false);
+              setIsQuizActive(false);
+              setArenaView('review');
+            }}
+            onViewHistory={() => {
+              setIsCompleted(false);
+              setIsQuizActive(false);
+              setArenaView('history');
+            }}
           />
         );
       })()}
-
-      {false && isCompleted && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs text-center space-y-6">
-          
-          <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto shadow-xs">
-            <Trophy className="w-8 h-8" />
-          </div>
-
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900">
-              Quiz Completed!
-            </h2>
-            <div className="font-khmer text-sm font-semibold text-emerald-700 mt-1">
-              សូមអបអរសាទរ {progress.userName || 'អ្នកសិក្សា'}! អ្នកបានបញ្ចប់កម្រងសំណួរដោយជោគជ័យ
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Great job continuing your English journey! Keep practicing every day.
-            </p>
-          </div>
-
-          {/* Stats Bar */}
-          <div className="grid grid-cols-3 gap-3 max-w-md mx-auto">
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-              <div className="text-xs text-slate-500 font-medium">Score</div>
-              <div className="text-xl font-extrabold text-slate-900">
-                {score} / {activeQuestions.length}
-              </div>
-            </div>
-
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-              <div className="text-xs text-slate-500 font-medium">Accuracy</div>
-              <div className="text-xl font-extrabold text-emerald-600">
-                {activeQuestions.length > 0 ? Math.round((score / activeQuestions.length) * 100) : 0}%
-              </div>
-            </div>
-
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-              <div className="text-xs text-slate-500 font-medium">XP Earned</div>
-              <div className="text-xl font-extrabold text-amber-600 flex items-center justify-center gap-1">
-                <Sparkles className="w-4 h-4" />
-                <span>+{score * 15}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Level Unlocking Celebration Banner */}
-          {Math.round((score / activeQuestions.length) * 100) >= 80 && selectedLevel === 'beginner' && !progress.unlockedLevels.includes('intermediate') && (
-            <div className="p-4 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl shadow-xs text-left flex items-center gap-4">
-              <Award className="w-8 h-8 shrink-0" />
-              <div>
-                <div className="font-bold text-base">Congratulations! Intermediate Level Unlocked!</div>
-                <div className="font-khmer text-xs opacity-90">អ្នកបានដោះសោកម្រិតមធ្យមដោយជោគជ័យ! ចូលរៀនមេរៀនធ្វើដំណើរ និងការងារបានហើយ។</div>
-              </div>
-            </div>
-          )}
-
-          {/* Exam Result Below 50% Notice & 24H Lock Status */}
-          {activeQuestions.length > 0 && Math.round((score / activeQuestions.length) * 100) < 50 && (
-            <div className="p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-950 text-left space-y-2">
-              <div className="flex items-center gap-2 font-bold text-sm text-rose-900 font-khmer">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>លទ្ធផលមិនទាន់ជាប់ទេ (Score Below 50%)</span>
-              </div>
-              <p className="text-xs font-khmer text-rose-700 leading-relaxed font-medium">
-                {(progress.failedQuizAttempts || 0) >= 3 || (cooldownRemaining && cooldownRemaining.totalMs > 0)
-                  ? 'អ្នកបានប្រឡងធ្លាក់ ៣ ដងរួចហើយ! សូមរង់ចាំ ២៤ ម៉ោងទើបអាចប្រឡងឡើងវិញបាន។'
-                  : `អ្នកបានប្រឡងមិនជាប់ ${(progress.failedQuizAttempts || 0)}/3 ដង។ ប្រសិនបើធ្លាក់ 3 ដងជាប់គ្នា ប្រព័ន្ធនឹងចាក់សោរការប្រឡងរយៈពេល 24 ម៉ោង!`}
-              </p>
-              {cooldownRemaining && cooldownRemaining.totalMs > 0 && (
-                <div className="pt-2 flex items-center gap-2 text-xs font-mono font-bold text-rose-900">
-                  <Clock className="w-4 h-4 text-rose-600 animate-pulse" />
-                  <span>
-                    ពេលវេលានៅសល់: {String(cooldownRemaining.hours).padStart(2, '0')}:{String(cooldownRemaining.minutes).padStart(2, '0')}:{String(cooldownRemaining.seconds).padStart(2, '0')}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Requirement 8: Comprehensive Test Feedback & Detailed Explanations */}
-          <div className="text-left border-t border-slate-200 pt-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <BookOpen className="w-5 h-5 text-indigo-600" />
-                  <span>Question Review & Detailed Explanations</span>
-                </h3>
-                <p className="font-khmer text-xs text-slate-500">
-                  ពិនិត្យចម្លើយឡើងវិញ និងអានការពន្យល់លម្អិតពីវេយ្យាករណ៍ និងក្បួនភាសាអង់គ្លេស
-                </p>
-              </div>
-
-              {/* Review Filters */}
-              <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
-                <button
-                  onClick={() => setReviewFilter('all')}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                    reviewFilter === 'all' 
-                      ? 'bg-white text-slate-900 shadow-xs' 
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  All ({activeQuestions.length})
-                </button>
-                <button
-                  onClick={() => setReviewFilter('incorrect')}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1 ${
-                    reviewFilter === 'incorrect' 
-                      ? 'bg-rose-500 text-white shadow-xs' 
-                      : 'text-rose-700 hover:bg-rose-100'
-                  }`}
-                >
-                  <XCircle className="w-3 h-3" />
-                  <span>
-                    Incorrect ({activeQuestions.filter(q => {
-                      if (q.type === 'fill-blank') {
-                        const userText = (userAnswers[q.id] || '').trim().toLowerCase();
-                        const correctText = (q.correctTextAnswer || q.options[0]?.text || '').trim().toLowerCase();
-                        const altTexts = (q.alternativeAnswers || []).map((a) => a.trim().toLowerCase());
-                        return !(userText && (userText === correctText || altTexts.includes(userText)));
-                      }
-                      return userAnswers[q.id] !== q.correctOptionId;
-                    }).length})
-                  </span>
-                </button>
-                <button
-                  onClick={() => setReviewFilter('correct')}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1 ${
-                    reviewFilter === 'correct' 
-                      ? 'bg-emerald-600 text-white shadow-xs' 
-                      : 'text-emerald-700 hover:bg-emerald-100'
-                  }`}
-                >
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>Correct ({score})</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Questions List with Rationale */}
-            <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
-              {activeQuestions
-                .filter(q => {
-                  let isUserCorrect = false;
-                  if (q.type === 'fill-blank') {
-                    const userText = (userAnswers[q.id] || '').trim().toLowerCase();
-                    const correctText = (q.correctTextAnswer || q.options[0]?.text || '').trim().toLowerCase();
-                    const altTexts = (q.alternativeAnswers || []).map((a) => a.trim().toLowerCase());
-                    isUserCorrect = Boolean(userText && (userText === correctText || altTexts.includes(userText)));
-                  } else {
-                    isUserCorrect = userAnswers[q.id] === q.correctOptionId;
-                  }
-                  if (reviewFilter === 'incorrect') return !isUserCorrect;
-                  if (reviewFilter === 'correct') return isUserCorrect;
-                  return true;
-                })
-                .map((q, idx) => {
-                  const userAnsId = userAnswers[q.id];
-                  let isUserCorrect = false;
-                  if (q.type === 'fill-blank') {
-                    const userText = (userAnsId || '').trim().toLowerCase();
-                    const correctText = (q.correctTextAnswer || q.options[0]?.text || '').trim().toLowerCase();
-                    const altTexts = (q.alternativeAnswers || []).map((a) => a.trim().toLowerCase());
-                    isUserCorrect = Boolean(userText && (userText === correctText || altTexts.includes(userText)));
-                  } else {
-                    isUserCorrect = userAnsId === q.correctOptionId;
-                  }
-                  const correctOpt = q.options.find(o => o.id === q.correctOptionId);
-                  const userOpt = q.options.find(o => o.id === userAnsId);
-
-                  return (
-                    <div 
-                      key={q.id}
-                      className={`p-4 rounded-2xl border transition-all ${
-                        isUserCorrect 
-                          ? 'bg-emerald-50/25 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60' 
-                          : 'bg-rose-50/25 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/60'
-                      }`}
-                    >
-                      {/* Question Header */}
-                      <div className="flex items-start justify-between gap-3 mb-2.5">
-                        <div className="flex items-center gap-2">
-                          <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                            isUserCorrect ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
-                          }`}>
-                            {isUserCorrect ? '✓' : '✗'}
-                          </span>
-                          <span className="font-bold text-slate-800 dark:text-slate-200 text-sm">
-                            Question #{idx + 1}
-                          </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider">
-                            {q.type}
-                          </span>
-                        </div>
-
-                        {(() => {
-                          const reviewPromptToSpeak = (
-                            q.promptEn ||
-                            (q as any).question ||
-                            q.prompt ||
-                            q.audioText ||
-                            ''
-                          )
-                            .replace(/[\u1780-\u17FF]+/g, '')
-                            .split('/')[0]
-                            .trim();
-
-                          if (!reviewPromptToSpeak) return null;
-
-                          return (
-                            <button
-                              onClick={() => speakEnglish(reviewPromptToSpeak, progress.speechRate)}
-                              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer"
-                              title="Listen to question audio"
-                            >
-                              <Volume2 className="w-3.5 h-3.5" />
-                            </button>
-                          );
-                        })()}
-                      </div>
-
-                      {/* Prompt */}
-                      <div className="mb-3 pl-8">
-                        <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                          {q.promptEn}
-                        </div>
-                        {!isEnglishMode && q.promptKh && (
-                          <div className="font-khmer text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                            {q.promptKh}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Options Grid or Fill-in-the-Blank Answer Display */}
-                      {q.type === 'fill-blank' ? (
-                        <div className="pl-8 mb-3 space-y-2">
-                          <div className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-3 ${
-                            isUserCorrect ? 'border-emerald-500 dark:border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200 font-semibold' : 'border-rose-300 dark:border-rose-700 bg-rose-50/70 dark:bg-rose-950/40 text-rose-950 dark:text-rose-200'
-                          }`}>
-                            <div>
-                              <div className="font-semibold text-slate-600 dark:text-slate-400 mb-0.5">{isEnglishMode ? 'Your Answer:' : 'ចម្លើយរបស់អ្នក៖'}</div>
-                              <div className="font-bold text-sm font-mono">{userAnsId || (isEnglishMode ? '(No answer)' : '(គ្មានចម្លើយ)')}</div>
-                            </div>
-                            <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${
-                              isUserCorrect ? 'bg-emerald-200 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300' : 'bg-rose-200 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300'
-                            }`}>
-                              {isUserCorrect ? '✓ Correct' : '✗ Incorrect'}
-                            </span>
-                          </div>
-                          {!isUserCorrect && (
-                            <div className="p-3 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/60 dark:bg-emerald-950/40 text-xs">
-                              <div className="font-semibold text-emerald-800 dark:text-emerald-300 mb-0.5">{isEnglishMode ? 'Correct Answer:' : 'ចម្លើយត្រឹមត្រូវ៖'}</div>
-                              <div className="font-bold text-sm text-emerald-950 dark:text-emerald-100 font-mono">
-                                {q.correctTextAnswer || q.options[0]?.text || '(None)'}
-                              </div>
-                              {q.alternativeAnswers && q.alternativeAnswers.length > 0 && (
-                                <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1">
-                                  {isEnglishMode ? 'Accepted alternatives:' : 'ចម្លើយដែលអាចទទួលយកបានផ្សេងទៀត៖'} {q.alternativeAnswers.join(', ')}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-8 mb-3">
-                          {q.options.map((opt, optIdx) => {
-                            const isThisCorrect = opt.id === q.correctOptionId;
-                            const isThisUserSelected = opt.id === userAnsId;
-                            const letter = String.fromCharCode(65 + optIdx); // A, B, C, D
-
-                            let badgeStyle = 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300';
-                            if (isThisCorrect) {
-                              badgeStyle = 'border-emerald-500 dark:border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-200 font-semibold ring-1 ring-emerald-500/50';
-                            } else if (isThisUserSelected && !isUserCorrect) {
-                              badgeStyle = 'border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-rose-950 dark:text-rose-200 font-semibold';
-                            }
-
-                            return (
-                              <div
-                                key={opt.id}
-                                className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${badgeStyle}`}
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center font-bold text-[11px] text-slate-700 dark:text-slate-300 shrink-0">
-                                    {letter}
-                                  </span>
-                                  <div className="min-w-0">
-                                    <span className="font-medium text-slate-900 dark:text-slate-100 whitespace-normal text-left break-words leading-snug">
-                                      {/[a-zA-Z]/.test(opt.text) ? (opt.text.charAt(0).toUpperCase() + opt.text.slice(1)) : cleanQuizOptionText(opt.text)}
-                                    </span>
-                                    {!isEnglishMode && (opt.subtext || PURE_ANIMAL_MAP[opt.text.trim().toLowerCase()]) && (
-                                      <span className="font-khmer text-[11px] text-slate-500 dark:text-slate-400 block sm:inline sm:ml-1.5 whitespace-normal text-left break-words">
-                                        ({cleanAnimalKhmer(opt.subtext || '', opt.text)})
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                                {isThisCorrect && (
-                                  <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/60 shrink-0">
-                                    ✓ Correct
-                                  </span>
-                                )}
-                                {isThisUserSelected && !isThisCorrect && (
-                                  <span className="text-[10px] font-bold text-rose-700 dark:text-rose-300 uppercase px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-900/60 shrink-0">
-                                    ✗ Your Choice
-                                  </span>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {/* Detailed Explanation / Rationale Box */}
-                      <div className="ml-8 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 text-xs space-y-1">
-                        <div className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
-                          <Info className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                          <span>{isEnglishMode ? 'Detailed Rationale:' : 'Detailed Rationale / មូលហេតុ និងការពន្យល់៖'}</span>
-                        </div>
-                        {!isEnglishMode && q.explanationKh && (
-                          <div className="font-khmer text-slate-700 dark:text-slate-300 leading-relaxed text-[11px] pl-5">
-                            {q.explanationKh}
-                          </div>
-                        )}
-                        {q.explanationEn && (
-                          <div className="text-slate-600 dark:text-slate-400 leading-relaxed text-[11px] pl-5 italic">
-                            “{q.explanationEn}”
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-            <button
-              onClick={() => {
-                setIsCompleted(false);
-                setIsQuizActive(false);
-              }}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition-colors"
-            >
-              Quiz Options & Setup
-            </button>
-
-            {onOpenCertificate && (
-              <button
-                id="btn-quiz-claim-cert"
-                onClick={() => onOpenCertificate(selectedLevel === 'all' ? 'all' : selectedLevel)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold transition-colors shadow-xs"
-              >
-                <Award className="w-4 h-4 text-white" />
-                <span>View Certificate / មើលវិញ្ញាបនបត្រ</span>
-              </button>
-            )}
-
-            <button
-              onClick={() => startQuiz()}
-              disabled={Boolean(cooldownRemaining && cooldownRemaining.totalMs > 0)}
-              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-xs ${
-                cooldownRemaining && cooldownRemaining.totalMs > 0
-                  ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-300 dark:border-slate-700 cursor-not-allowed'
-                  : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
-              }`}
-            >
-              {cooldownRemaining && cooldownRemaining.totalMs > 0 ? (
-                <>
-                  <Lock className="w-4 h-4" />
-                  <span>Locked / ត្រូវបានចាក់សោរ (24h)</span>
-                </>
-              ) : (
-                <>
-                  <RotateCcw className="w-4 h-4" />
-                  <span>Retry Quiz / ប្រឡងម្តងទៀត</span>
-                </>
-              )}
-            </button>
-          </div>
-
-        </div>
-      )}
 
       {/* 24-HOUR RETAKE RESTRICTION MODAL */}
       {isLockedModalOpen && (

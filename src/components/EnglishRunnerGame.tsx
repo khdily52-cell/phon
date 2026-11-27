@@ -3018,22 +3018,22 @@ export const EnglishRunnerGame: React.FC<EnglishRunnerGameProps> = ({
       </button>
 
       {/* 1. TOP HUD / GAME STATUS BAR */}
-      <div className="relative z-30 flex items-center justify-between p-3 sm:p-4 bg-slate-950/70 backdrop-blur-md border-b border-slate-800/80 pl-16 sm:pl-20">
+      <div className="relative z-30 flex items-center justify-between gap-2 sm:gap-3 p-3 sm:p-4 bg-slate-950/75 backdrop-blur-md border-b border-slate-800/80 pl-16 sm:pl-20 pr-3 sm:pr-4 w-full">
         
         {/* Left: Stage & Atmosphere Indicator */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
           <button
             type="button"
             onClick={() => setGameState('stage_select')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-900/90 border border-slate-700 hover:border-amber-400 text-xs font-bold text-white transition active:scale-95 cursor-pointer shadow-sm"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-2xl bg-slate-900/90 border border-slate-700 hover:border-amber-400 text-xs font-bold text-white transition active:scale-95 cursor-pointer shadow-sm min-w-0 max-w-full"
           >
-            <span className="text-base">{currentStage.icon}</span>
-            <span className="hidden sm:inline font-mono text-amber-300">Stage {currentStage.id}:</span>
-            <span className="truncate max-w-[100px] sm:max-w-none">{currentStage.nameEn}</span>
+            <span className="text-base shrink-0">{currentStage.icon}</span>
+            <span className="hidden sm:inline font-mono text-amber-300 shrink-0">Stage {currentStage.id}:</span>
+            <span className="truncate max-w-[74px] xs:max-w-[110px] sm:max-w-none">{currentStage.nameEn}</span>
           </button>
 
           {/* Atmosphere (Paced Day/Sunset/Night) */}
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-slate-900/80 border border-slate-800 text-xs font-semibold">
+          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-slate-900/80 border border-slate-800 text-xs font-semibold shrink-0">
             {correctCount <= 15 ? (
               <span className="flex items-center gap-1 text-amber-300">
                 <Sun className="w-3.5 h-3.5 text-amber-400 fill-amber-400/40" />
@@ -3055,24 +3055,24 @@ export const EnglishRunnerGame: React.FC<EnglishRunnerGameProps> = ({
 
         {/* Center: Active Subway Surfers Power-Up HUD Capsule */}
         {activePowerUpUI && gameState === 'playing' ? (
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-amber-400/70 shadow-lg shadow-amber-500/20 text-xs font-black animate-pulse">
-            {activePowerUpUI.type === 'dash' && <Zap className="w-4 h-4 text-amber-400 fill-current" />}
-            {activePowerUpUI.type === 'magnet' && <Magnet className="w-4 h-4 text-pink-400" />}
-            {activePowerUpUI.type === 'shield' && <Shield className="w-4 h-4 text-cyan-400" />}
-            {activePowerUpUI.type === 'wings' && <Feather className="w-4 h-4 text-emerald-400" />}
-            <span className="text-white uppercase font-mono tracking-wider">
+          <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-slate-900 border border-amber-400/70 shadow-lg shadow-amber-500/20 text-[11px] sm:text-xs font-black animate-pulse shrink-0">
+            {activePowerUpUI.type === 'dash' && <Zap className="w-4 h-4 text-amber-400 fill-current shrink-0" />}
+            {activePowerUpUI.type === 'magnet' && <Magnet className="w-4 h-4 text-pink-400 shrink-0" />}
+            {activePowerUpUI.type === 'shield' && <Shield className="w-4 h-4 text-cyan-400 shrink-0" />}
+            {activePowerUpUI.type === 'wings' && <Feather className="w-4 h-4 text-emerald-400 shrink-0" />}
+            <span className="text-white uppercase font-mono tracking-wider whitespace-nowrap">
               {activePowerUpUI.type}: {activePowerUpUI.durationLeft.toFixed(1)}s
             </span>
           </div>
         ) : (
-          <div className="flex flex-col items-center">
-            <div className="flex items-center gap-1 text-xs sm:text-sm font-black text-amber-400">
-              <span className="text-emerald-400 font-mono text-base">{correctCount}</span>
+          <div className="flex flex-col items-center shrink-0">
+            <div className="flex items-center gap-1 text-xs sm:text-sm font-black text-amber-400 whitespace-nowrap">
+              <span className="text-emerald-400 font-mono text-sm sm:text-base">{correctCount}</span>
               <span className="text-slate-500 font-mono">/</span>
               <span className="font-mono text-slate-300">50</span>
               <span className="hidden sm:inline text-[11px] text-slate-400 font-normal uppercase tracking-wider ml-1">Words</span>
             </div>
-            <div className="w-24 sm:w-36 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5 border border-slate-700/60">
+            <div className="w-16 xs:w-24 sm:w-36 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5 border border-slate-700/60">
               <div 
                 className="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300 rounded-full"
                 style={{ width: `${Math.min(100, (correctCount / 50) * 100)}%` }}
@@ -3082,8 +3082,8 @@ export const EnglishRunnerGame: React.FC<EnglishRunnerGameProps> = ({
         )}
 
         {/* Right: Lives, Score & Audio */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-0.5 shrink-0">
             {[...Array(3)].map((_, i) => (
               <Heart
                 key={i}
@@ -3096,17 +3096,18 @@ export const EnglishRunnerGame: React.FC<EnglishRunnerGameProps> = ({
             ))}
           </div>
 
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-mono font-bold text-xs sm:text-sm">
-            <Flame className="w-3.5 h-3.5 text-amber-400" />
+          <div className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-mono font-bold text-xs sm:text-sm shrink-0">
+            <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>{score}</span>
           </div>
 
           <button
             type="button"
+            id="btn-runner-audio-toggle"
             onClick={toggleMusicMute}
-            className={`px-2.5 py-1.5 rounded-xl border text-base leading-none transition cursor-pointer ${
+            className={`shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl border text-base leading-none transition cursor-pointer flex items-center justify-center ${
               isMusicMuted
-                ? 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                ? 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
                 : 'bg-indigo-500/20 border-indigo-400/40 text-amber-300 hover:bg-indigo-500/30'
             }`}
             aria-label={isMusicMuted ? 'Unmute Music & Audio' : 'Mute Music & Audio'}

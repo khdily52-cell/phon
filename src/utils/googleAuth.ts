@@ -41,11 +41,24 @@ interface GoogleAccountsOAuth2 {
   revoke?: (token: string, done?: () => void) => void;
 }
 
+interface GoogleAccountsId {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: { credential?: string }) => void;
+  }) => void;
+  renderButton: (
+    parent: HTMLElement,
+    options: Record<string, unknown>
+  ) => void;
+  prompt: () => void;
+}
+
 declare global {
   interface Window {
     google?: {
       accounts?: {
         oauth2?: GoogleAccountsOAuth2;
+        id?: GoogleAccountsId;
       };
     };
   }
@@ -107,7 +120,9 @@ export function preloadGoogleIdentityScript(): Promise<boolean> {
 
     gisLoadPromise = new Promise<boolean>((resolve) => {
       try {
-        const existing = document.getElementById(GIS_SCRIPT_ID) as HTMLScriptElement | null;
+        const existing = (document.getElementById(GIS_SCRIPT_ID) ||
+          document.getElementById('google-gsi-script') ||
+          document.querySelector(`script[src="${GIS_SCRIPT_SRC}"]`)) as HTMLScriptElement | null;
         if (existing) {
           const checkReady = () => resolve(Boolean(window.google?.accounts?.oauth2));
           existing.addEventListener('load', checkReady, { once: true });
@@ -135,13 +150,75 @@ export function preloadGoogleIdentityScript(): Promise<boolean> {
   }
 }
 
-function getConfiguredGoogleClientId(): string {
+export function getConfiguredGoogleClientId(): string {
   try {
     const envClientId =
       (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_CLIENT_ID || '';
     return envClientId.trim() || (firebaseConfig?.oAuthClientId || '').trim();
   } catch {
     return (firebaseConfig?.oAuthClientId || '').trim();
+  }
+}
+
+/**
+ * Safely decodes a Google Identity Services ID token (JWT) payload in UTF-8
+ * and extracts the verified user profile.
+ */
+export function parseGoogleIdTokenProfile(
+  credential: string,
+  expectedClientId?: string
+): GoogleUserProfile | null {
+  try {
+    if (!credential || typeof credential !== 'string') return null;
+    const parts = credential.split('.');
+    if (parts.length !== 3 || !parts[1]) return null;
+
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padLen = (4 - (base64.length % 4)) % 4;
+    const padded = base64 + '='.repeat(padLen);
+
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const jsonStr = new TextDecoder('utf-8').decode(bytes);
+    const payload = JSON.parse(jsonStr) as {
+      aud?: string;
+      exp?: number;
+      email?: string;
+      email_verified?: boolean;
+      name?: string;
+      given_name?: string;
+      family_name?: string;
+      picture?: string;
+    };
+
+    if (!payload || typeof payload !== 'object') return null;
+    if (expectedClientId && payload.aud && payload.aud !== expectedClientId) {
+      return null;
+    }
+    if (typeof payload.exp === 'number' && payload.exp * 1000 < Date.now()) {
+      return null;
+    }
+    if (payload.email_verified === false) {
+      return null;
+    }
+
+    const email = (payload.email || '').trim().toLowerCase();
+    if (!email) return null;
+
+    const fullName =
+      (payload.name || [payload.given_name, payload.family_name].filter(Boolean).join(' ')).trim() ||
+      email.split('@')[0];
+
+    return {
+      fullName,
+      email,
+      photoUrl: sanitizeSafeAvatarUrl(payload.picture),
+    };
+  } catch {
+    return null;
   }
 }
 

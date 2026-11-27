@@ -51,7 +51,14 @@ import { TwoFactorVerifyModal } from './TwoFactorVerifyModal';
 import { BackgroundPatternOverlay } from './BackgroundPatternOverlay';
 import { DefaultSilhouetteAvatar } from './DefaultSilhouetteAvatar';
 import { TelegramLoginWidgetButton } from './TelegramLoginWidgetButton';
-import { preloadGoogleIdentityScript, signInWithGoogleAccount, sanitizeSafeAvatarUrl } from '../utils/googleAuth';
+import { GoogleSignInButton, isInAppBrowser } from './GoogleSignInButton';
+import {
+  preloadGoogleIdentityScript,
+  signInWithGoogleAccount,
+  sanitizeSafeAvatarUrl,
+  getConfiguredGoogleClientId,
+  parseGoogleIdTokenProfile,
+} from '../utils/googleAuth';
 import {
   TelegramNormalizedProfile,
   getConfiguredTelegramBotUsername,
@@ -1126,6 +1133,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     setPendingProfileCard(null);
 
     if (provider === 'gmail') {
+      if (isInAppBrowser()) {
+        setQuickAuthProvider('gmail');
+        setQuickFullName('');
+        setQuickContact('');
+        return;
+      }
+
       if (isGoogleConnecting) return;
       setIsGoogleConnecting(true);
 
@@ -1151,14 +1165,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         return;
       }
 
-      // Real OAuth popup wasn't available or blocked in preview: open Gmail fallback form honestly
+      // Real OAuth popup wasn't available or blocked in preview: open Gmail modal with GSI button & fallback form
       setQuickAuthProvider('gmail');
       setQuickFullName('');
       setQuickContact('');
       setQuickFallbackNotice(
         isEn
-          ? 'Google sign-in popup is unavailable on this preview origin. Enter your Gmail details below to request access.'
-          : 'មិនអាចបើកផ្ទាំងចូល Google លើដែនសាកល្បងនេះបានទេ។ សូមបញ្ចូលព័ត៌មាន Gmail ខាងក្រោមដើម្បីស្នើសុំចូលប្រើ។'
+          ? 'Google sign-in popup is unavailable on this preview origin. Use the Google button or enter your Gmail details below to request access.'
+          : 'មិនអាចបើកផ្ទាំងចូល Google លើដែនសាកល្បងនេះបានទេ។ សូមប្រើប៊ូតុង Google ឬបញ្ចូលព័ត៌មាន Gmail ខាងក្រោមដើម្បីស្នើសុំចូលប្រើ។'
       );
       return;
     }
@@ -1191,6 +1205,26 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       fullName: tgProfile.fullName,
       identifier: tgProfile.identifier,
       fetchedAvatarUrl: tgProfile.avatarUrl,
+    });
+  };
+
+  const handleGoogleCredentialSuccess = (credential: string) => {
+    setQuickAuthError('');
+    const clientId = getConfiguredGoogleClientId();
+    const profile = parseGoogleIdTokenProfile(credential, clientId || undefined);
+    if (!profile) {
+      setQuickAuthError(
+        isEn
+          ? 'Could not verify Google account token. Please try again or enter your Gmail below.'
+          : 'មិនអាចផ្ទៀងផ្ទាត់ Token ពី Google បានទេ។ សូមព្យាយាមម្តងទៀត ឬបញ្ចូល Gmail ខាងក្រោម។'
+      );
+      return;
+    }
+    finalizeExternalAuth({
+      provider: 'gmail',
+      fullName: profile.fullName,
+      identifier: profile.email,
+      fetchedAvatarUrl: profile.photoUrl,
     });
   };
 
@@ -2686,22 +2720,30 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     </div>
                   )}
 
-                  {/* Gmail Preview Fallback (shown only when Google OAuth popup is blocked/unavailable) */}
+                  {/* Official Google Sign-In Button + In-App Browser Guard & Gmail Fallback */}
                   {quickAuthProvider === 'gmail' && (
-                    <form onSubmit={handleSubmitQuickAuth} className="space-y-3">
-                      {quickFallbackNotice && (
-                        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] leading-relaxed flex items-start gap-2">
-                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                          <span className={isEn ? 'font-sans' : 'font-khmer'}>{quickFallbackNotice}</span>
-                        </div>
-                      )}
+                    <div className="space-y-3">
+                      <GoogleSignInButton
+                        clientId={getConfiguredGoogleClientId()}
+                        isEn={isEn}
+                        onSuccess={handleGoogleCredentialSuccess}
+                        onError={(msg) => setQuickAuthError(msg)}
+                      />
 
-                      {quickAuthError && (
-                        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
-                          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                          <span>{quickAuthError}</span>
-                        </div>
-                      )}
+                      <form onSubmit={handleSubmitQuickAuth} className="space-y-3">
+                        {quickFallbackNotice && (
+                          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] leading-relaxed flex items-start gap-2">
+                            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                            <span className={isEn ? 'font-sans' : 'font-khmer'}>{quickFallbackNotice}</span>
+                          </div>
+                        )}
+
+                        {quickAuthError && (
+                          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                            <span>{quickAuthError}</span>
+                          </div>
+                        )}
 
                       <div className="space-y-1">
                         <label className={`block text-xs font-bold text-[#1e293b] ${isEn ? 'font-sans' : 'font-khmer'}`}>
@@ -2758,7 +2800,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                    </form>
+                      </form>
+                    </div>
                   )}
                 </div>
               )}

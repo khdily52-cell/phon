@@ -1,5 +1,6 @@
 import { UserProgress, DifficultyLevel, Lesson, LessonCategory } from '../types';
 import { LESSONS } from '../data/curriculum';
+import { getLevelPassThreshold } from './brandConfig';
 
 export function resolveLessonCategory(lesson: Lesson): LessonCategory {
   if (lesson.category === 'vocabulary' || lesson.category === 'grammar' || lesson.category === 'conversation') {
@@ -25,10 +26,11 @@ export function areBeginnerLessonsDone(completedLessonIds: string[] = []): boole
   return BEGINNER_LESSONS.every((l) => safeIds.includes(l.id));
 }
 
-// Check if beginner quiz is passed (at least one beginner quiz in quizHistory with >= 20 questions and score >= 80%)
+// Check if beginner quiz is passed (at least one beginner quiz in quizHistory meeting configured pass threshold)
 export function isBeginnerQuizPassed(progress?: Partial<UserProgress> | null): boolean {
   const history = Array.isArray(progress?.quizHistory) ? progress.quizHistory : [];
-  return history.some((q) => q && q.level === 'beginner' && q.total > 0 && q.score / q.total >= 0.8);
+  const passRatio = getLevelPassThreshold() / 100;
+  return history.some((q) => q && q.level === 'beginner' && q.total > 0 && q.score / q.total >= passRatio);
 }
 
 // Beginner level is fully completed if all its lessons are done and beginner quiz is passed
@@ -42,10 +44,11 @@ export function areIntermediateLessonsDone(completedLessonIds: string[] = []): b
   return INTERMEDIATE_LESSONS.every((l) => safeIds.includes(l.id));
 }
 
-// Check if intermediate quiz is passed (at least one intermediate quiz in quizHistory with >= 20 questions and score >= 80%)
+// Check if intermediate quiz is passed (at least one intermediate quiz in quizHistory meeting configured pass threshold)
 export function isIntermediateQuizPassed(progress?: Partial<UserProgress> | null): boolean {
   const history = Array.isArray(progress?.quizHistory) ? progress.quizHistory : [];
-  return history.some((q) => q && q.level === 'intermediate' && q.total > 0 && q.score / q.total >= 0.8);
+  const passRatio = getLevelPassThreshold() / 100;
+  return history.some((q) => q && q.level === 'intermediate' && q.total > 0 && q.score / q.total >= passRatio);
 }
 
 // Intermediate level is fully completed if all its lessons are done and quiz is passed
@@ -59,10 +62,11 @@ export function areAdvancedLessonsDone(completedLessonIds: string[] = []): boole
   return ADVANCED_LESSONS.every((l) => safeIds.includes(l.id));
 }
 
-// Check if advanced quiz is passed (at least one advanced quiz in quizHistory with >= 20 questions and score >= 80%)
+// Check if advanced quiz is passed (at least one advanced quiz in quizHistory meeting configured pass threshold)
 export function isAdvancedQuizPassed(progress?: Partial<UserProgress> | null): boolean {
   const history = Array.isArray(progress?.quizHistory) ? progress.quizHistory : [];
-  return history.some((q) => q && q.level === 'advanced' && q.total > 0 && q.score / q.total >= 0.8);
+  const passRatio = getLevelPassThreshold() / 100;
+  return history.some((q) => q && q.level === 'advanced' && q.total > 0 && q.score / q.total >= passRatio);
 }
 
 // Advanced level is fully completed

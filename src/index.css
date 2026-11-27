@@ -543,6 +543,70 @@ html.dark .bg-purple-50\/90 {
   background-color: rgba(139, 92, 246, 0.15) !important;
 }
 
+/* Crisp dark slate safeguards for grammar rule & explanation pastel boxes in Dark Mode */
+html.dark .bg-indigo-50:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-indigo-50\/70:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-indigo-50\/80:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-indigo-50\/85:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-indigo-50\/90:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-blue-50:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-blue-50\/80:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-sky-50:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-sky-50\/70:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-sky-50\/90:not(.cert-diploma-paper *):not(#printable-certificate *) {
+  background-color: rgba(15, 23, 42, 0.9) !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .bg-emerald-50:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-emerald-50\/40:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-emerald-50\/60:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-emerald-50\/70:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-emerald-50\/90:not(.cert-diploma-paper *):not(#printable-certificate *) {
+  background-color: rgba(6, 78, 59, 0.35) !important;
+  color: #ecfdf5 !important;
+}
+
+html.dark .bg-amber-50:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-amber-50\/70:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-amber-50\/80:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-amber-50\/90:not(.cert-diploma-paper *):not(#printable-certificate *) {
+  background-color: rgba(120, 53, 15, 0.32) !important;
+  color: #fef3c7 !important;
+}
+
+html.dark .bg-rose-50:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-rose-50\/40:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-rose-50\/60:not(.cert-diploma-paper *):not(#printable-certificate *),
+html.dark .bg-rose-50\/90:not(.cert-diploma-paper *):not(#printable-certificate *) {
+  background-color: rgba(136, 19, 55, 0.35) !important;
+  color: #ffe4e6 !important;
+}
+
+html.dark .text-emerald-950,
+html.dark .text-emerald-900,
+html.dark .text-emerald-800 {
+  color: #a7f3d0 !important;
+}
+
+html.dark .text-amber-900,
+html.dark .text-amber-800 {
+  color: #fde68a !important;
+}
+
+html.dark .text-rose-950,
+html.dark .text-rose-900,
+html.dark .text-rose-700 {
+  color: #fecdd3 !important;
+}
+
+html.dark .text-indigo-900,
+html.dark .text-indigo-800,
+html.dark .text-blue-900,
+html.dark .text-sky-900 {
+  color: #e0e7ff !important;
+}
+
 html.dark footer {
   background-color: #0f172a !important;
   border-color: #1e293b !important;

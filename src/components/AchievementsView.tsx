@@ -49,7 +49,7 @@ import {
   loadCertificateBranding,
   loadStudentSignature,
 } from '../utils/certificateBrandingStorage';
-import { loadBrandConfig } from '../utils/brandConfig';
+import { loadBrandConfig, getLevelPassThreshold } from '../utils/brandConfig';
 
 interface AchievementsViewProps {
   progress: UserProgress;
@@ -483,18 +483,18 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
     <div className="space-y-6 w-full max-w-none px-1 sm:px-2">
       
       {/* Sub Navigation Bar: Leaderboard vs My Achievements */}
-      <div className="flex items-center justify-center p-1.5 bg-slate-200/80 rounded-2xl max-w-md mx-auto shadow-inner">
+      <div className="flex items-center justify-center p-1.5 bg-slate-900 border border-slate-700/80 rounded-2xl max-w-md mx-auto shadow-sm">
         <button
           type="button"
           onClick={() => setSubTab('leaderboard')}
           className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
             subTab === 'leaderboard'
-              ? 'bg-white text-indigo-700 shadow-sm'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-slate-300 hover:text-white hover:bg-slate-800'
           }`}
         >
-          <Trophy className="w-4 h-4 text-amber-500" />
-          <span>{isEn ? '🏆 Global Leaderboard' : '🏆 តារាងកិត្តិយស (Leaderboard)'}</span>
+          <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>{isEn ? 'Global Leaderboard' : 'តារាងកិត្តិយស'}</span>
         </button>
 
         <button
@@ -502,12 +502,12 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
           onClick={() => setSubTab('badges')}
           className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
             subTab === 'badges'
-              ? 'bg-white text-indigo-700 shadow-sm'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-slate-300 hover:text-white hover:bg-slate-800'
           }`}
         >
-          <Award className="w-4 h-4 text-emerald-600" />
-          <span>{isEn ? '🎖️ Certificate & Badges' : '🎖️ វិញ្ញាបនបត្របញ្ជាក់ការសិក្សា (Certificate) & Badges'}</span>
+          <Award className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{isEn ? 'Certificates & Badges' : 'វិញ្ញាបនបត្រ និងផ្លាកសញ្ញា'}</span>
         </button>
       </div>
 
@@ -910,11 +910,11 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                     {record.score} / {record.total}
                   </span>
                   <span className={`font-semibold px-2 py-0.5 rounded-full ${
-                    Math.round((record.score / record.total) * 100) >= 80
+                    Math.round((record.score / Math.max(1, record.total)) * 100) >= getLevelPassThreshold()
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-slate-200 text-slate-700'
                   }`}>
-                    {Math.round((record.score / record.total) * 100)}%
+                    {Math.round((record.score / Math.max(1, record.total)) * 100)}%
                   </span>
                 </div>
               </div>

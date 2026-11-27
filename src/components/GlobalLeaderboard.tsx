@@ -1,17 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  Trophy, 
-  Flame, 
-  Sparkles, 
-  Crown, 
-  Medal, 
-  Search, 
-  UserCheck, 
-  ShieldCheck, 
-  Award,
-  Zap,
-  TrendingUp,
-  Filter
+import {
+  Trophy,
+  Flame,
+  Sparkles,
+  Crown,
+  Search,
 } from 'lucide-react';
 import { UserProgress, DifficultyLevel, UserRole } from '../types';
 import { loadMembers } from '../utils/memberStorage';
@@ -37,14 +30,13 @@ interface GlobalLeaderboardProps {
 }
 
 /**
- * Format user identities clearly via Phone Number (e.g., "092 *** 1234") 
+ * Format user identities clearly via Phone Number (e.g., "092 *** 1234")
  * or Gmail Username (e.g., "phonphai***@gmail.com")
  */
 export function formatLeaderboardIdentifier(rawIdentifier?: string): string {
   if (!rawIdentifier) return 'student***@gmail.com';
   const clean = rawIdentifier.trim();
 
-  // If phone number
   const digits = clean.replace(/[^0-9]/g, '');
   if (digits.length >= 8) {
     const prefix = digits.slice(0, 3);
@@ -52,7 +44,6 @@ export function formatLeaderboardIdentifier(rawIdentifier?: string): string {
     return `${prefix} *** ${suffix}`;
   }
 
-  // If email / Gmail
   if (clean.includes('@')) {
     const [local, domain] = clean.split('@');
     if (local.length <= 4) {
@@ -62,7 +53,6 @@ export function formatLeaderboardIdentifier(rawIdentifier?: string): string {
     return `${local.slice(0, visibleLen)}***@${domain}`;
   }
 
-  // Username or other string
   if (clean.length > 5) {
     return `${clean.slice(0, 4)}***`;
   }
@@ -70,22 +60,29 @@ export function formatLeaderboardIdentifier(rawIdentifier?: string): string {
 }
 
 export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }) => {
+  const isEn = progress.appLanguage === 'en';
   const [sortMetric, setSortMetric] = useState<'xp' | 'streak'>('xp');
   const [levelFilter, setLevelFilter] = useState<'all' | DifficultyLevel>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  // Assemble and compute live leaderboard members
   const leaderboardList = useMemo(() => {
     const members = loadMembers();
     const accounts = getRegisteredAccounts();
 
     const userMap = new Map<string, LeaderboardUser>();
 
-    // 1. Add members directory
     members.forEach((m, idx) => {
       const emailOrPhone = m.email || m.phone || `student_${idx}@gmail.com`;
-      const baseXP = m.role === 'Developer' ? 5200 : m.role === 'Admin' ? 4400 : m.role === 'Teacher' ? 3850 : 1200 + (idx * 320);
-      const baseStreak = m.role === 'Developer' ? 42 : m.role === 'Admin' ? 28 : 12 + (idx * 3);
+      const baseXP =
+        m.role === 'Developer'
+          ? 5200
+          : m.role === 'Admin'
+          ? 4400
+          : m.role === 'Teacher'
+          ? 3850
+          : 1200 + idx * 320;
+      const baseStreak =
+        m.role === 'Developer' ? 42 : m.role === 'Admin' ? 28 : 12 + idx * 3;
 
       userMap.set(emailOrPhone.toLowerCase(), {
         id: m.id,
@@ -101,7 +98,6 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
       });
     });
 
-    // 2. Add registered accounts
     accounts.forEach((acc) => {
       const idKey = (acc.email || acc.phoneNumber || acc.userIdentifier || acc.userName).toLowerCase();
       if (!userMap.has(idKey)) {
@@ -120,11 +116,17 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
       }
     });
 
-    // 3. Inject / sync current active user
-    const currentIdKey = (progress.email || progress.phoneNumber || progress.userIdentifier || progress.userName || 'current_user').toLowerCase();
+    const currentIdKey = (
+      progress.email ||
+      progress.phoneNumber ||
+      progress.userIdentifier ||
+      progress.userName ||
+      'current_user'
+    ).toLowerCase();
+
     userMap.set(currentIdKey, {
       id: 'current-active-user',
-      fullName: progress.userName || 'អ្នកសិក្សា (You)',
+      fullName: progress.userName || (isEn ? 'Learner' : 'អ្នកសិក្សា'),
       identifier: currentIdKey,
       displayIdentifier: formatLeaderboardIdentifier(currentIdKey),
       avatarUrl: sanitizeUserAvatarUrl(progress.avatarUrl),
@@ -137,21 +139,19 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
 
     let list = Array.from(userMap.values());
 
-    // Apply level filter
     if (levelFilter !== 'all') {
       list = list.filter((u) => u.level === levelFilter);
     }
 
-    // Apply search query
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      list = list.filter((u) => 
-        u.fullName.toLowerCase().includes(q) || 
-        u.displayIdentifier.toLowerCase().includes(q)
+      list = list.filter(
+        (u) =>
+          u.fullName.toLowerCase().includes(q) ||
+          u.displayIdentifier.toLowerCase().includes(q)
       );
     }
 
-    // Sort by selected metric
     if (sortMetric === 'xp') {
       list.sort((a, b) => b.xp - a.xp || b.streakDays - a.streakDays);
     } else {
@@ -159,238 +159,317 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
     }
 
     return list;
-  }, [progress, sortMetric, levelFilter, searchQuery]);
+  }, [progress, sortMetric, levelFilter, searchQuery, isEn]);
 
-  // Current user's ranking position
   const currentUserRank = useMemo(() => {
     const idx = leaderboardList.findIndex((u) => u.isCurrentUser);
     return idx >= 0 ? idx + 1 : null;
   }, [leaderboardList]);
 
-  // Top 3 for Podiums
-  const topThree = leaderboardList.slice(0, 3);
+  const topOne = leaderboardList[0];
+  const topTwo = leaderboardList[1];
+  const topThreeUser = leaderboardList[2];
+
+  const getLevelLabel = (lvl: DifficultyLevel) => {
+    if (isEn) return lvl;
+    if (lvl === 'beginner') return 'ដំបូង';
+    if (lvl === 'intermediate') return 'មធ្យម';
+    return 'ខ្ពស់';
+  };
+
+  const renderPodiumAvatar = (user: LeaderboardUser, ringClass: string, sizeClass: string) => (
+    <div className={`${sizeClass} rounded-full p-0.5 bg-gradient-to-tr ${ringClass} shrink-0`}>
+      {user.avatarUrl ? (
+        <img
+          src={user.avatarUrl}
+          alt={user.fullName}
+          className="w-full h-full object-cover rounded-full bg-slate-950"
+          referrerPolicy="no-referrer"
+        />
+      ) : (
+        <DefaultSilhouetteAvatar className="rounded-full" />
+      )}
+    </div>
+  );
 
   return (
-    <div className="space-y-6">
-      
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-7 text-white shadow-md border border-indigo-900/40 relative overflow-hidden">
-        <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-2">
-              <Crown className="w-3.5 h-3.5" />
-              <span>π Angkor English Global Arena</span>
+    <div className={`space-y-5 ${isEn ? 'font-english' : 'font-khmer'}`}>
+      {/* Crisp Dark Header Banner */}
+      <div className="bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 rounded-3xl p-5 sm:p-7 text-white shadow-lg border border-indigo-800/70">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-2 text-amber-300 text-xs font-bold mb-2 uppercase tracking-wider">
+              <Crown className="w-4 h-4 shrink-0" />
+              <span>{isEn ? 'π Angkor English Global Arena' : 'π Angkor English • តារាងកិត្តិយស'}</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
-              <span>Global Leaderboard & Competition</span>
-              <Trophy className="w-6 h-6 text-amber-400" />
+              <span>{isEn ? 'Global Leaderboard & Competition' : 'តារាងកិត្តិយស និងការប្រកួតប្រជែង'}</span>
+              <Trophy className="w-6 h-6 text-amber-400 shrink-0" />
             </h2>
-            <p className="font-khmer text-xs sm:text-sm text-indigo-200 mt-1 max-w-xl">
-              តារាងកិត្តិយសសកលផ្អែកលើពិន្ទុ XP និងថ្ងៃសិក្សាជាប់ៗគ្នា (Streak)។ ប្រកួតប្រជែងដើម្បីដណ្តើមចំណាត់ថ្នាក់លេខ ១!
+            <p className={`text-xs sm:text-sm text-indigo-100 mt-1.5 max-w-xl leading-relaxed ${isEn ? 'font-english' : 'font-khmer'}`}>
+              {isEn
+                ? 'Ranked by total earned XP and consecutive daily study streaks. Keep learning every day to claim the #1 Champion spot.'
+                : 'តារាងកិត្តិយសសកលផ្អែកលើពិន្ទុ XP និងថ្ងៃសិក្សាជាប់ៗគ្នា។ ប្រកួតប្រជែងដើម្បីដណ្តើមចំណាត់ថ្នាក់លេខ ១!'}
             </p>
           </div>
 
-          {/* Current User Standing Badge */}
           {currentUserRank && (
-            <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 sm:p-4 text-center shrink-0">
-              <div className="text-[11px] font-khmer text-indigo-200">ចំណាត់ថ្នាក់របស់អ្នក (Your Rank)</div>
-              <div className="text-2xl sm:text-3xl font-black text-amber-300 font-mono mt-0.5">
+            <div className="bg-slate-900 border border-indigo-500/60 rounded-2xl px-5 py-3.5 text-center shrink-0 shadow-sm">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-200">
+                {isEn ? 'Your Rank' : 'ចំណាត់ថ្នាក់របស់អ្នក'}
+              </div>
+              <div className="text-2xl sm:text-3xl font-black text-amber-300 font-mono tabular-nums mt-0.5">
                 #{currentUserRank}
               </div>
-              <div className="text-[10px] text-slate-300 font-khmer mt-0.5">
-                {progress.xp} XP • {progress.streakDays} ថ្ងៃ Streak
+              <div className="text-xs text-slate-200 mt-0.5 tabular-nums font-medium">
+                {isEn
+                  ? `${progress.xp.toLocaleString()} XP · ${progress.streakDays}d Streak`
+                  : `${progress.xp.toLocaleString()} XP · ${progress.streakDays} ថ្ងៃ`}
               </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* Top 3 Podium Cards */}
-      {topThree.length >= 3 && !searchQuery && levelFilter === 'all' && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 pt-2">
-          
-          {/* 2nd Place (Silver) */}
-          <div className="order-2 sm:order-1 bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-sm flex flex-col items-center text-center relative hover:shadow-md transition-all">
-            <div className="absolute -top-3 px-3 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-black border border-slate-300 flex items-center gap-1 shadow-xs">
-              <span>🥈 2nd Place</span>
-            </div>
-            <div className="w-16 h-16 rounded-full p-1 bg-gradient-to-tr from-slate-400 to-slate-200 mt-2 mb-2 shadow-sm">
-              {topThree[1].avatarUrl ? (
-                <img 
-                  src={topThree[1].avatarUrl} 
-                  alt={topThree[1].fullName} 
-                  className="w-full h-full object-cover rounded-full bg-white"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <DefaultSilhouetteAvatar className="rounded-full" />
-              )}
-            </div>
-            <h3 className="font-bold text-slate-900 text-sm truncate max-w-full">
-              {topThree[1].fullName}
-            </h3>
-            <span className="text-[11px] font-mono text-slate-500 truncate max-w-full">
-              {topThree[1].displayIdentifier}
-            </span>
-            <div className="mt-3 w-full pt-2 border-t border-slate-100 flex items-center justify-around text-xs">
-              <span className="font-black text-indigo-700">{topThree[1].xp} XP</span>
-              <span className="font-bold text-amber-600 flex items-center gap-0.5">
-                <Flame className="w-3.5 h-3.5 fill-amber-500" />
-                {topThree[1].streakDays}d
-              </span>
+      {/* Top 3 Podium: Row 1 Centered #1 Champion, Row 2 Side-by-Side #2 (Left) & #3 (Right) on Mobile + Desktop */}
+      {topOne && !searchQuery && levelFilter === 'all' && (
+        <div id="leaderboard-top-three-podium" className="space-y-3 sm:space-y-4">
+          {/* Row 1: Centered Rank #1 Champion */}
+          <div className="flex justify-center">
+            <div
+              id="leaderboard-rank-1-card"
+              className="w-full max-w-md bg-gradient-to-b from-slate-900 via-indigo-950/90 to-slate-950 border-2 border-amber-400 rounded-2xl p-4 sm:p-5 text-white shadow-lg"
+            >
+              <div className="flex flex-col items-center text-center gap-2.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-400 text-slate-950 text-xs font-black tracking-wide uppercase">
+                  <Crown className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isEn ? 'Rank #1 • Champion' : 'ចំណាត់ថ្នាក់ទី ១ • ជើងឯក'}</span>
+                </div>
+
+                {renderPodiumAvatar(topOne, 'from-amber-400 via-yellow-300 to-amber-600', 'w-16 h-16 sm:w-18 sm:h-18')}
+
+                <div className="min-w-0 w-full">
+                  <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                    <h3 className="font-black text-white text-base sm:text-lg truncate max-w-[240px]">
+                      {topOne.fullName}
+                    </h3>
+                    {topOne.isCurrentUser && (
+                      <span className="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0">
+                        {isEn ? 'YOU' : 'អ្នក'}
+                      </span>
+                    )}
+                    {topOne.role === 'Developer' && (
+                      <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold shrink-0">
+                        Developer
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-mono text-indigo-200 truncate mt-0.5">
+                    {topOne.displayIdentifier}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 w-full pt-2 border-t border-slate-800">
+                  <div className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-center">
+                    <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                      {isEn ? 'Earned XP' : 'ពិន្ទុ XP'}
+                    </div>
+                    <div className="text-sm sm:text-base font-black font-mono tabular-nums text-amber-300 mt-0.5">
+                      {topOne.xp.toLocaleString()} XP
+                    </div>
+                  </div>
+                  <div className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-center">
+                    <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                      {isEn ? 'Streak' : 'ថ្ងៃជាប់គ្នា'}
+                    </div>
+                    <div className="text-sm sm:text-base font-black font-mono tabular-nums text-amber-400 mt-0.5 flex items-center justify-center gap-1">
+                      <Flame className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
+                      <span>{isEn ? `${topOne.streakDays}d` : `${topOne.streakDays} ថ្ងៃ`}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* 1st Place (Gold Champion) */}
-          <div className="order-1 sm:order-2 bg-gradient-to-b from-amber-500/10 via-amber-500/5 to-white rounded-2xl border-2 border-amber-400 p-5 shadow-md flex flex-col items-center text-center relative sm:-translate-y-2 hover:shadow-lg transition-all">
-            <div className="absolute -top-3.5 px-3.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-black shadow-sm flex items-center gap-1">
-              <Crown className="w-3.5 h-3.5 fill-amber-200" />
-              <span>🥇 Champion</span>
-            </div>
-            <div className="w-20 h-20 rounded-full p-1.5 bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600 mt-2 mb-2 shadow-md">
-              {topThree[0].avatarUrl ? (
-                <img 
-                  src={topThree[0].avatarUrl} 
-                  alt={topThree[0].fullName} 
-                  className="w-full h-full object-cover rounded-full bg-white"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <DefaultSilhouetteAvatar className="rounded-full" />
+          {/* Row 2: Side-by-Side 2-Column Grid (#2 Left & #3 Right on BOTH Mobile and Desktop) */}
+          {(topTwo || topThreeUser) && (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 max-w-3xl mx-auto">
+              {/* Rank #2 Card (Left) */}
+              {topTwo && (
+                <div
+                  id="leaderboard-rank-2-card"
+                  className="bg-slate-900 border-2 border-slate-500 rounded-2xl p-3 sm:p-5 text-white shadow-md flex flex-col items-center text-center justify-between gap-2.5 min-w-0"
+                >
+                  <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-200 text-slate-950 text-[10px] sm:text-xs font-black tracking-wide uppercase">
+                    <span aria-hidden="true">🥈</span>
+                    <span>{isEn ? 'Rank #2' : 'លេខ ២'}</span>
+                  </div>
+
+                  {renderPodiumAvatar(topTwo, 'from-slate-400 to-slate-200', 'w-12 h-12 sm:w-14 sm:h-14')}
+
+                  <div className="min-w-0 w-full">
+                    <div className="flex items-center justify-center gap-1 flex-wrap">
+                      <h3 className="font-bold text-white text-xs sm:text-base truncate max-w-full">
+                        {topTwo.fullName}
+                      </h3>
+                      {topTwo.isCurrentUser && (
+                        <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase tracking-wider shrink-0">
+                          {isEn ? 'YOU' : 'អ្នក'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] sm:text-xs font-mono text-slate-300 truncate mt-0.5">
+                      {topTwo.displayIdentifier}
+                    </p>
+                  </div>
+
+                  <div className="w-full pt-2 border-t border-slate-800 flex flex-col xs:flex-row items-center justify-between gap-1 text-xs">
+                    <span className="font-black font-mono tabular-nums text-indigo-300">
+                      {topTwo.xp.toLocaleString()} XP
+                    </span>
+                    <span className="font-bold font-mono tabular-nums text-amber-400 inline-flex items-center gap-1">
+                      <Flame className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
+                      <span>{isEn ? `${topTwo.streakDays}d` : `${topTwo.streakDays} ថ្ងៃ`}</span>
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Rank #3 Card (Right) */}
+              {topThreeUser && (
+                <div
+                  id="leaderboard-rank-3-card"
+                  className="bg-slate-900 border-2 border-orange-500/80 rounded-2xl p-3 sm:p-5 text-white shadow-md flex flex-col items-center text-center justify-between gap-2.5 min-w-0"
+                >
+                  <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-500 text-slate-950 text-[10px] sm:text-xs font-black tracking-wide uppercase">
+                    <span aria-hidden="true">🥉</span>
+                    <span>{isEn ? 'Rank #3' : 'លេខ ៣'}</span>
+                  </div>
+
+                  {renderPodiumAvatar(topThreeUser, 'from-orange-500 to-amber-400', 'w-12 h-12 sm:w-14 sm:h-14')}
+
+                  <div className="min-w-0 w-full">
+                    <div className="flex items-center justify-center gap-1 flex-wrap">
+                      <h3 className="font-bold text-white text-xs sm:text-base truncate max-w-full">
+                        {topThreeUser.fullName}
+                      </h3>
+                      {topThreeUser.isCurrentUser && (
+                        <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase tracking-wider shrink-0">
+                          {isEn ? 'YOU' : 'អ្នក'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] sm:text-xs font-mono text-slate-300 truncate mt-0.5">
+                      {topThreeUser.displayIdentifier}
+                    </p>
+                  </div>
+
+                  <div className="w-full pt-2 border-t border-slate-800 flex flex-col xs:flex-row items-center justify-between gap-1 text-xs">
+                    <span className="font-black font-mono tabular-nums text-orange-300">
+                      {topThreeUser.xp.toLocaleString()} XP
+                    </span>
+                    <span className="font-bold font-mono tabular-nums text-amber-400 inline-flex items-center gap-1">
+                      <Flame className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
+                      <span>{isEn ? `${topThreeUser.streakDays}d` : `${topThreeUser.streakDays} ថ្ងៃ`}</span>
+                    </span>
+                  </div>
+                </div>
               )}
             </div>
-            <h3 className="font-black text-slate-900 text-base truncate max-w-full">
-              {topThree[0].fullName}
-            </h3>
-            <span className="text-xs font-mono text-amber-900/80 font-bold truncate max-w-full">
-              {topThree[0].displayIdentifier}
-            </span>
-            <div className="mt-3 w-full pt-2.5 border-t border-amber-200/60 flex items-center justify-around text-xs font-bold">
-              <span className="font-black text-emerald-700 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" />
-                {topThree[0].xp} XP
-              </span>
-              <span className="font-black text-amber-600 flex items-center gap-0.5">
-                <Flame className="w-4 h-4 fill-amber-500" />
-                {topThree[0].streakDays} Days
-              </span>
-            </div>
-          </div>
-
-          {/* 3rd Place (Bronze) */}
-          <div className="order-3 bg-white rounded-2xl border-2 border-amber-200/80 p-4 shadow-sm flex flex-col items-center text-center relative hover:shadow-md transition-all">
-            <div className="absolute -top-3 px-3 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black border border-amber-300 flex items-center gap-1 shadow-xs">
-              <span>🥉 3rd Place</span>
-            </div>
-            <div className="w-16 h-16 rounded-full p-1 bg-gradient-to-tr from-amber-600 to-orange-400 mt-2 mb-2 shadow-sm">
-              {topThree[2].avatarUrl ? (
-                <img 
-                  src={topThree[2].avatarUrl} 
-                  alt={topThree[2].fullName} 
-                  className="w-full h-full object-cover rounded-full bg-white"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <DefaultSilhouetteAvatar className="rounded-full" />
-              )}
-            </div>
-            <h3 className="font-bold text-slate-900 text-sm truncate max-w-full">
-              {topThree[2].fullName}
-            </h3>
-            <span className="text-[11px] font-mono text-slate-500 truncate max-w-full">
-              {topThree[2].displayIdentifier}
-            </span>
-            <div className="mt-3 w-full pt-2 border-t border-slate-100 flex items-center justify-around text-xs">
-              <span className="font-black text-indigo-700">{topThree[2].xp} XP</span>
-              <span className="font-bold text-amber-600 flex items-center gap-0.5">
-                <Flame className="w-3.5 h-3.5 fill-amber-500" />
-                {topThree[2].streakDays}d
-              </span>
-            </div>
-          </div>
-
+          )}
         </div>
       )}
 
-      {/* Filter and Control Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-        
-        {/* Metric Toggle */}
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl w-full sm:w-auto">
+      {/* Filter & Search Bar (Crisp Dark Slate Card) */}
+      <div className="bg-slate-900 rounded-2xl border border-slate-700/80 p-3 sm:p-4 shadow-md flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-xl w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setSortMetric('xp')}
-            className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               sortMetric === 'xp'
-                ? 'bg-white text-indigo-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-300 hover:text-white hover:bg-slate-800'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>ពិន្ទុ XP (All XP)</span>
+            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>{isEn ? 'All XP' : 'ពិន្ទុ XP'}</span>
           </button>
           <button
             type="button"
             onClick={() => setSortMetric('streak')}
-            className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               sortMetric === 'streak'
-                ? 'bg-white text-indigo-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-300 hover:text-white hover:bg-slate-800'
             }`}
           >
-            <Flame className="w-3.5 h-3.5 text-orange-500 fill-orange-500" />
-            <span>ថ្ងៃ Streak (Daily)</span>
+            <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
+            <span>{isEn ? 'Daily Streak' : 'ថ្ងៃសិក្សាជាប់គ្នា'}</span>
           </button>
         </div>
 
-        {/* Level Filters & Search */}
         <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
-          <div className="relative flex-1 sm:w-48">
+          <div className="relative flex-1 sm:w-52">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ស្វែងរកឈ្មោះ / គណនី..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 font-khmer"
+              placeholder={isEn ? 'Search name or account...' : 'ស្វែងរកឈ្មោះ ឬគណនី...'}
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-700 text-xs text-white placeholder:text-slate-400 bg-slate-950 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
             />
           </div>
 
           <div className="flex items-center gap-1">
-            {(['all', 'beginner', 'intermediate', 'advanced'] as const).map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => setLevelFilter(lvl)}
-                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold uppercase transition cursor-pointer ${
-                  levelFilter === lvl
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-                }`}
-              >
-                {lvl === 'all' ? 'All' : lvl.slice(0, 3)}
-              </button>
-            ))}
+            {(['all', 'beginner', 'intermediate', 'advanced'] as const).map((lvl) => {
+              const label = isEn
+                ? (lvl === 'all' ? 'All' : lvl === 'beginner' ? 'Beg' : lvl === 'intermediate' ? 'Int' : 'Adv')
+                : (lvl === 'all' ? 'ទាំងអស់' : lvl === 'beginner' ? 'ដំបូង' : lvl === 'intermediate' ? 'មធ្យម' : 'ខ្ពស់');
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setLevelFilter(lvl)}
+                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold uppercase transition cursor-pointer whitespace-nowrap ${
+                    levelFilter === lvl
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
-
       </div>
 
-      {/* Leaderboard Table List */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      {/* Leaderboard Table (Crisp Dark Slate Surface, High-Contrast Text) */}
+      <div className="bg-slate-900 rounded-2xl border border-slate-700/80 shadow-md overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase font-bold text-slate-500 tracking-wider">
-                <th className="py-3 px-3 sm:px-4 text-center w-14">Rank</th>
-                <th className="py-3 px-3 sm:px-4">Learner / សិស្ស</th>
-                <th className="py-3 px-3 sm:px-4 text-center">Level</th>
-                <th className="py-3 px-3 sm:px-4 text-center">Streak</th>
-                <th className="py-3 px-3 sm:px-4 text-right">Earned XP</th>
+              <tr className="bg-slate-950 border-b border-slate-700/80 text-[11px] uppercase font-bold text-indigo-200 tracking-wider">
+                <th className="py-3.5 px-3 sm:px-4 text-center w-14">
+                  {isEn ? 'Rank' : 'ចំណាត់ថ្នាក់'}
+                </th>
+                <th className="py-3.5 px-3 sm:px-4">
+                  {isEn ? 'Learner' : 'សិស្ស'}
+                </th>
+                <th className="py-3.5 px-3 sm:px-4 text-center">
+                  {isEn ? 'Level' : 'កម្រិត'}
+                </th>
+                <th className="py-3.5 px-3 sm:px-4 text-center">
+                  {isEn ? 'Streak' : 'ថ្ងៃជាប់គ្នា'}
+                </th>
+                <th className="py-3.5 px-3 sm:px-4 text-right">
+                  {isEn ? 'Earned XP' : 'ពិន្ទុ XP'}
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-slate-800 text-xs">
               {leaderboardList.map((user, index) => {
                 const rankNumber = index + 1;
                 const isTop1 = rankNumber === 1;
@@ -398,108 +477,102 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
                 const isTop3 = rankNumber === 3;
 
                 return (
-                  <tr 
+                  <tr
                     key={user.id}
                     className={`transition-colors ${
-                      user.isCurrentUser 
-                        ? 'bg-indigo-50/70 font-semibold ring-1 ring-inset ring-indigo-300' 
-                        : 'hover:bg-slate-50/80'
+                      user.isCurrentUser
+                        ? 'bg-indigo-950/90 hover:bg-indigo-900/80 font-semibold'
+                        : 'bg-slate-900 hover:bg-slate-800/80'
                     }`}
                   >
-                    {/* Rank Badge */}
                     <td className="py-3 px-3 sm:px-4 text-center font-bold">
                       {isTop1 ? (
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-100 text-amber-700 font-black shadow-xs">
+                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black">
                           🥇
                         </span>
                       ) : isTop2 ? (
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-black shadow-xs">
+                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-700 border border-slate-500 text-slate-100 font-black">
                           🥈
                         </span>
                       ) : isTop3 ? (
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-orange-100 text-orange-800 font-black shadow-xs">
+                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-orange-500/20 border border-orange-400/50 text-orange-300 font-black">
                           🥉
                         </span>
                       ) : (
-                        <span className="font-mono text-slate-500 text-xs font-bold">
+                        <span className="font-mono tabular-nums text-slate-300 text-xs font-bold">
                           #{rankNumber}
                         </span>
                       )}
                     </td>
 
-                    {/* Learner Identity */}
                     <td className="py-3 px-3 sm:px-4">
                       <div className="flex items-center gap-3">
                         <div className="relative shrink-0">
                           {user.avatarUrl ? (
-                            <img 
-                              src={user.avatarUrl} 
-                              alt={user.fullName} 
-                              className="w-9 h-9 rounded-full object-cover border border-slate-200 bg-white"
+                            <img
+                              src={user.avatarUrl}
+                              alt={user.fullName}
+                              className="w-9 h-9 rounded-full object-cover border border-slate-600 bg-slate-950"
                               referrerPolicy="no-referrer"
                             />
                           ) : (
-                            <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700">
+                            <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-600">
                               <DefaultSilhouetteAvatar className="rounded-full" />
                             </div>
-                          )}
-                          {user.isCurrentUser && (
-                            <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white ring-1 ring-emerald-600" />
                           )}
                         </div>
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className={`font-bold truncate max-w-[140px] sm:max-w-[200px] ${
-                              user.isCurrentUser ? 'text-indigo-950 font-black' : 'text-slate-900'
-                            }`}>
+                            <span className="font-bold truncate max-w-[140px] sm:max-w-[200px] text-white">
                               {user.fullName}
                             </span>
                             {user.isCurrentUser && (
-                              <span className="px-1.5 py-0.2 rounded-md bg-indigo-600 text-white text-[9px] font-black uppercase tracking-wider">
-                                YOU (អ្នក)
+                              <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase tracking-wider">
+                                {isEn ? 'YOU' : 'អ្នក'}
                               </span>
                             )}
                             {user.role === 'Developer' && (
-                              <span className="px-1.5 py-0.2 rounded-md bg-amber-100 text-amber-800 text-[9px] font-bold">
-                                Dev 🛠️
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9px] font-bold">
+                                Dev
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] font-mono text-slate-500 truncate">
+                          <div className="text-[11px] font-mono text-slate-300 truncate">
                             {user.displayIdentifier}
                           </div>
                         </div>
                       </div>
                     </td>
 
-                    {/* Level */}
                     <td className="py-3 px-3 sm:px-4 text-center">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        user.level === 'advanced'
-                          ? 'bg-purple-100 text-purple-800'
-                          : user.level === 'intermediate'
-                          ? 'bg-blue-100 text-blue-800'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}>
-                        {user.level}
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
+                          user.level === 'advanced'
+                            ? 'bg-purple-950/90 border-purple-500/50 text-purple-200'
+                            : user.level === 'intermediate'
+                            ? 'bg-indigo-950/90 border-indigo-500/50 text-indigo-200'
+                            : 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200'
+                        }`}
+                      >
+                        {getLevelLabel(user.level)}
                       </span>
                     </td>
 
-                    {/* Streak */}
                     <td className="py-3 px-3 sm:px-4 text-center">
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 font-mono">
-                        <Flame className="w-3.5 h-3.5 fill-amber-500" />
-                        <span>{user.streakDays}d</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-300 font-mono tabular-nums">
+                        <Flame className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
+                        <span>{isEn ? `${user.streakDays}d` : `${user.streakDays} ថ្ងៃ`}</span>
                       </span>
                     </td>
 
-                    {/* XP */}
-                    <td className="py-3 px-3 sm:px-4 text-right">
-                      <span className="font-extrabold text-slate-900 font-mono text-xs sm:text-sm">
+                    <td className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
+                      <span className="font-extrabold text-white font-mono tabular-nums text-xs sm:text-sm">
                         {user.xp.toLocaleString()}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-bold ml-1">XP</span>
+                      <span className="text-[10px] text-indigo-300 font-bold ml-1">
+                        XP
+                      </span>
                     </td>
                   </tr>
                 );
@@ -509,12 +582,11 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
         </div>
 
         {leaderboardList.length === 0 && (
-          <div className="py-12 text-center text-slate-400 text-xs font-khmer">
-            មិនមានទិន្នន័យសិស្សត្រូវនឹងការស្វែងរកនេះទេ។
+          <div className="py-12 text-center text-slate-300 text-xs">
+            {isEn ? 'No learners match your search criteria.' : 'មិនមានទិន្នន័យសិស្សត្រូវនឹងការស្វែងរកនេះទេ។'}
           </div>
         )}
       </div>
-
     </div>
   );
 };

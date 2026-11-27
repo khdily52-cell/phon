@@ -1790,23 +1790,23 @@ export const LessonView: React.FC<LessonViewProps> = ({
               </div>
 
               {/* Khmer Explanation */}
-              <div className="p-4 rounded-2xl bg-blue-50/80 border border-blue-200/80 space-y-1.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900 font-khmer">
+              <div className="p-4 rounded-2xl bg-blue-50/80 dark:bg-slate-900/90 border border-blue-200/80 dark:border-blue-800/60 space-y-1.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900 dark:text-sky-300 font-khmer">
                   ការពន្យល់ និងរបៀបប្រើប្រាស់ (Khmer Explanation):
                 </h4>
-                <p className="font-khmer text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <p className="font-khmer text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                   {selectedTense.explanationKh}
                 </p>
               </div>
 
               {/* Signal Words */}
               <div className="space-y-1.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   Signal Words / ពាក្យសម្គាល់កាល:
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedTense.signalWords.map((word, idx) => (
-                    <span key={idx} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium font-mono">
+                    <span key={idx} className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium font-mono">
                       {word}
                     </span>
                   ))}
@@ -1815,23 +1815,23 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
               {/* Examples with Audio */}
               <div className="space-y-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-600 font-khmer">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 font-khmer">
                   ឧទាហរណ៍ជាក់ស្តែង (Audio Examples):
                 </div>
                 {selectedTense.examples.map((ex, idx) => (
-                  <div key={idx} className="p-3 bg-white border border-slate-200 rounded-xl flex items-start justify-between gap-3">
+                  <div key={idx} className="p-3 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 rounded-xl flex items-start justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="text-sm font-bold text-slate-900">{ex.en}</div>
-                      <div className="font-khmer text-xs text-slate-600">{ex.kh}</div>
+                      <div className="text-sm font-bold text-slate-900 dark:text-white">{ex.en}</div>
+                      <div className="font-khmer text-xs text-slate-600 dark:text-slate-300">{ex.kh}</div>
                       {ex.note && (
-                        <div className="text-[11px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded inline-block font-khmer">
+                        <div className="text-[11px] text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-sky-950/70 border border-blue-200/60 dark:border-sky-800/60 px-2 py-0.5 rounded inline-block font-khmer">
                           {ex.note}
                         </div>
                       )}
                     </div>
                     <button
                       onClick={() => handlePlayAudio(ex.en)}
-                      className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 cursor-pointer shrink-0"
+                      className="p-2 rounded-lg bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-slate-700 border border-blue-200/60 dark:border-slate-700 cursor-pointer shrink-0"
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
@@ -1841,15 +1841,15 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
               {/* Common Mistake Alert */}
               {selectedTense.commonMistake && (
-                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
-                  <div className="flex items-center gap-2 text-amber-900 font-bold text-xs uppercase">
-                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                <div className="p-4 rounded-2xl bg-amber-50 dark:bg-slate-900/90 border border-amber-200 dark:border-amber-700/60 space-y-2">
+                  <div className="flex items-center gap-2 text-amber-900 dark:text-amber-300 font-bold text-xs uppercase">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     <span>កំហុសទូទៅដែលគួរជៀសវាង (Common Mistakes)</span>
                   </div>
                   <div className="space-y-1 text-xs">
-                    <div className="text-rose-700 font-medium">❌ ខុស: {selectedTense.commonMistake.wrong}</div>
-                    <div className="text-emerald-800 font-bold">✅ ត្រូវ: {selectedTense.commonMistake.right}</div>
-                    <div className="font-khmer text-slate-700 pt-1">
+                    <div className="text-rose-700 dark:text-rose-300 font-medium">❌ ខុស: {selectedTense.commonMistake.wrong}</div>
+                    <div className="text-emerald-800 dark:text-emerald-300 font-bold">✅ ត្រូវ: {selectedTense.commonMistake.right}</div>
+                    <div className="font-khmer text-slate-700 dark:text-slate-200 pt-1">
                       {selectedTense.commonMistake.explanationKh}
                     </div>
                   </div>
@@ -1858,10 +1858,10 @@ export const LessonView: React.FC<LessonViewProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+            <div className="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
               <button
                 onClick={() => setSelectedTense(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 Close (បិទ)
               </button>
@@ -1907,8 +1907,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
             <div className="p-5 sm:p-6 overflow-y-auto space-y-5">
               {/* Summary */}
               {!isEn ? (
-                <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200">
-                  <p className="font-khmer text-xs sm:text-sm text-purple-950 leading-relaxed font-medium">
+                <div className="p-4 rounded-2xl bg-purple-50 dark:bg-slate-900/90 border border-purple-200 dark:border-purple-700/60">
+                  <p className="font-khmer text-xs sm:text-sm text-purple-950 dark:text-slate-100 leading-relaxed font-medium">
                     {selectedGrammar.summaryKh}
                   </p>
                 </div>
@@ -1916,7 +1916,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
               {/* Rule formula */}
               {selectedGrammar.ruleFormula && (
-                <div className="p-4 bg-slate-900 text-white rounded-2xl">
+                <div className="p-4 bg-slate-900 dark:bg-slate-950 text-white rounded-2xl border border-slate-800">
                   <div className="text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">
                     {isEn ? 'Key Pattern:' : 'Key Pattern / ទម្រង់ក្បួន:'}
                   </div>
@@ -1928,16 +1928,16 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
               {/* Key points */}
               <div className="space-y-2">
-                <div className={`text-xs font-bold uppercase tracking-wider text-slate-600 ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                <div className={`text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 ${isEn ? 'font-sans' : 'font-khmer'}`}>
                   {isEn ? 'Key Points:' : 'ចំណុចសំខាន់ៗដែលត្រូវដឹង (Key Points):'}
                 </div>
                 <div className="grid grid-cols-1 gap-2.5">
                   {selectedGrammar.keyPoints.map((pt, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">
-                      <div className="font-bold text-slate-900 text-xs">
+                    <div key={idx} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 space-y-0.5">
+                      <div className="font-bold text-slate-900 dark:text-white text-xs">
                         {isEn ? pt.title.split('(')[0].trim() : pt.title}
                       </div>
-                      {!isEn && <div className="font-khmer text-xs text-slate-600 leading-relaxed">{pt.descriptionKh}</div>}
+                      {!isEn && <div className="font-khmer text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{pt.descriptionKh}</div>}
                     </div>
                   ))}
                 </div>
@@ -1945,23 +1945,23 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
               {/* Examples */}
               <div className="space-y-2">
-                <div className={`text-xs font-bold uppercase tracking-wider text-slate-600 ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                <div className={`text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 ${isEn ? 'font-sans' : 'font-khmer'}`}>
                   {isEn ? 'Practical Examples:' : 'ឧទាហរណ៍ជាក់ស្តែង (Practical Examples):'}
                 </div>
                 {selectedGrammar.examples.map((ex, idx) => (
-                  <div key={idx} className="p-3 bg-white border border-slate-200 rounded-xl flex items-start justify-between gap-3">
+                  <div key={idx} className="p-3 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 rounded-xl flex items-start justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="text-sm font-bold text-slate-900">{ex.en}</div>
-                      {!isEn && ex.kh && <div className="font-khmer text-xs text-slate-600">{ex.kh}</div>}
+                      <div className="text-sm font-bold text-slate-900 dark:text-white">{ex.en}</div>
+                      {!isEn && ex.kh && <div className="font-khmer text-xs text-slate-600 dark:text-slate-300">{ex.kh}</div>}
                       {ex.breakdown && (
-                        <div className="text-[11px] text-purple-700 bg-purple-50 px-2 py-0.5 rounded inline-block font-mono">
+                        <div className="text-[11px] text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/70 border border-purple-200/60 dark:border-purple-800/60 px-2 py-0.5 rounded inline-block font-mono">
                           {ex.breakdown}
                         </div>
                       )}
                     </div>
                     <button
                       onClick={() => handlePlayAudio(ex.en)}
-                      className="p-2 rounded-lg bg-purple-50 text-purple-600 hover:bg-purple-100 cursor-pointer shrink-0"
+                      className="p-2 rounded-lg bg-purple-50 dark:bg-slate-800 text-purple-600 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-slate-700 border border-purple-200/60 dark:border-slate-700 cursor-pointer shrink-0"
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
@@ -1971,15 +1971,15 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
               {/* Common Mistakes */}
               {selectedGrammar.commonMistakeKh && (
-                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-1.5 text-xs">
-                  <div className="font-bold text-rose-900 uppercase flex items-center gap-1.5">
-                    <AlertTriangle className="w-4 h-4 text-rose-600" />
+                <div className="p-4 rounded-2xl bg-rose-50 dark:bg-slate-900/90 border border-rose-200 dark:border-rose-800/60 space-y-1.5 text-xs">
+                  <div className="font-bold text-rose-900 dark:text-rose-300 uppercase flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                     <span>{isEn ? 'Common Mistake:' : 'កំហុសទូទៅ (Common Mistake):'}</span>
                   </div>
-                  <div className="text-rose-700 font-semibold">❌ {selectedGrammar.commonMistakeKh.wrong}</div>
-                  <div className="text-emerald-800 font-bold">✅ {selectedGrammar.commonMistakeKh.right}</div>
+                  <div className="text-rose-700 dark:text-rose-300 font-semibold">❌ {selectedGrammar.commonMistakeKh.wrong}</div>
+                  <div className="text-emerald-800 dark:text-emerald-300 font-bold">✅ {selectedGrammar.commonMistakeKh.right}</div>
                   {!isEn && (
-                    <div className="font-khmer text-slate-700 pt-1 leading-relaxed">
+                    <div className="font-khmer text-slate-700 dark:text-slate-200 pt-1 leading-relaxed">
                       {selectedGrammar.commonMistakeKh.reasonKh}
                     </div>
                   )}
@@ -1987,7 +1987,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
               )}
             </div>
 
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+            <div className="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex justify-end">
               <button
                 onClick={() => setSelectedGrammar(null)}
                 className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold cursor-pointer"
@@ -2261,41 +2261,41 @@ export const LessonView: React.FC<LessonViewProps> = ({
                       selectedLesson.listeningExercises.map((ex, idx) => (
                         <div
                           key={ex.id || idx}
-                          className="bg-white rounded-2xl border border-slate-200/90 hover:border-indigo-300 p-5 shadow-xs transition space-y-3"
+                          className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-500 p-5 shadow-xs transition space-y-3"
                         >
-                          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                            <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+                          <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                            <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/60 dark:border-indigo-800/60 px-2.5 py-1 rounded-lg">
                               Exercise {idx + 1}: {ex.titleEn}
                             </span>
-                            <span className="text-xs font-khmer text-slate-500 font-medium">
+                            <span className="text-xs font-khmer text-slate-500 dark:text-slate-400 font-medium">
                               {ex.titleKh}
                             </span>
                           </div>
 
                           {/* Audio phrase text */}
-                          <div className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                          <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
                             "{ex.audioText}"
                           </div>
 
                           {/* Phonetics & Khmer pronunciation */}
                           <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                            <span className="font-mono text-indigo-800 bg-indigo-50/70 border border-indigo-100 px-2.5 py-1 rounded-lg font-medium">
+                            <span className="font-mono text-indigo-800 dark:text-indigo-200 bg-indigo-50/70 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 px-2.5 py-1 rounded-lg font-medium">
                               {ex.phonetic}
                             </span>
-                            <span className="font-khmer text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg font-medium">
+                            <span className="font-khmer text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 px-2.5 py-1 rounded-lg font-medium">
                               🗣️ សំឡេងអាន៖ {ex.khmerPhonetic}
                             </span>
                           </div>
 
                           {/* Khmer Meaning */}
-                          <div className="text-xs sm:text-sm font-khmer text-emerald-800 font-semibold bg-emerald-50/70 border border-emerald-200/60 p-2.5 rounded-xl">
+                          <div className="text-xs sm:text-sm font-khmer text-emerald-800 dark:text-emerald-200 font-semibold bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/60 p-2.5 rounded-xl">
                             🇰🇭 អត្ថន័យ៖ {ex.khmerMeaning}
                           </div>
 
                           {/* Pronunciation Tip */}
                           {ex.tipKh && (
-                            <div className="flex items-start gap-2 text-xs font-khmer text-amber-900 bg-amber-50/80 border border-amber-200/70 p-2.5 rounded-xl">
-                              <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                            <div className="flex items-start gap-2 text-xs font-khmer text-amber-900 dark:text-amber-200 bg-amber-50/80 dark:bg-slate-800/90 border border-amber-200/70 dark:border-amber-700/60 p-2.5 rounded-xl">
+                              <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                               <span>គន្លឹះបញ្ចេញសំឡេង៖ {ex.tipKh}</span>
                             </div>
                           )}
@@ -2500,17 +2500,17 @@ export const LessonView: React.FC<LessonViewProps> = ({
                                   {q.options.map((opt) => {
                                     const isThisSelected = selectedOptId === opt.id;
                                     const isThisCorrect = opt.id === q.correctOptionId;
-                                    let btnStyle = 'bg-white border-slate-200 hover:border-slate-300 text-slate-800';
+                                    let btnStyle = 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-800 dark:text-slate-100';
                                     if (isAnswered) {
                                       if (isThisCorrect) {
-                                        btnStyle = 'bg-emerald-50 border-emerald-500 text-emerald-900 ring-2 ring-emerald-500/20';
+                                        btnStyle = 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-900 dark:text-emerald-100 ring-2 ring-emerald-500/20';
                                       } else if (isThisSelected) {
-                                        btnStyle = 'bg-rose-50 border-rose-400 text-rose-900';
+                                        btnStyle = 'bg-rose-50 dark:bg-rose-950/60 border-rose-400 text-rose-900 dark:text-rose-100';
                                       } else {
-                                        btnStyle = 'bg-slate-50 border-slate-200 text-slate-400 opacity-60';
+                                        btnStyle = 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 opacity-60';
                                       }
                                     } else if (isThisSelected) {
-                                      btnStyle = 'bg-indigo-50 border-indigo-500 text-indigo-900';
+                                      btnStyle = 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-500 text-indigo-900 dark:text-indigo-100';
                                     }
 
                                     return (
@@ -2528,7 +2528,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                                       >
                                         <span className="text-xs sm:text-sm font-semibold">{opt.text}</span>
                                         {opt.subtext && (
-                                          <span className="text-[11px] font-khmer text-slate-500 mt-0.5">{opt.subtext}</span>
+                                          <span className="text-[11px] font-khmer text-slate-500 dark:text-slate-400 mt-0.5">{opt.subtext}</span>
                                         )}
                                       </button>
                                     );
@@ -2538,13 +2538,13 @@ export const LessonView: React.FC<LessonViewProps> = ({
                                 {/* Explanation feedback */}
                                 {isAnswered && (
                                   <div className={`p-3 rounded-xl text-xs font-khmer space-y-1 ${
-                                    isCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-900'
+                                    isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100' : 'bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-100'
                                   }`}>
                                     <div className="font-bold">
                                       {isCorrect ? '✅ ត្រឹមត្រូវ! (Correct!)' : '❌ មិនទាន់ត្រឹមត្រូវទេ (Incorrect)'}
                                     </div>
                                     <div>{q.explanationKh}</div>
-                                    <div className="font-serif italic text-slate-600">{q.explanationEn}</div>
+                                    <div className="font-serif italic text-slate-600 dark:text-slate-300">{q.explanationEn}</div>
                                   </div>
                                 )}
                               </div>
@@ -2560,8 +2560,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
               {/* Modal Body: Dialogue Tab */}
               {activeModalTab === 'dialogue' && selectedLesson.dialogue && (
                 <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div className="font-khmer text-xs text-slate-500">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div className="font-khmer text-xs text-slate-500 dark:text-slate-400">
                       {isEn ? "Click each sentence to listen to audio, or click 'Listen All':" : 'ចុចលើប្រយោគនីមួយៗដើម្បីស្តាប់សំឡេង ឬចុចប៊ូតុង "ស្តាប់ទាំងអស់"'}
                     </div>
                     <button
@@ -2580,18 +2580,18 @@ export const LessonView: React.FC<LessonViewProps> = ({
                         onClick={() => handlePlayAudio(line.english)}
                         className={`p-3.5 rounded-2xl border transition cursor-pointer ${
                           playingDialogueIndex === idx
-                            ? 'border-indigo-500 bg-indigo-50/70 shadow-2xs'
-                            : 'border-slate-200 bg-white hover:border-slate-300'
+                            ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/60 shadow-2xs'
+                            : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 hover:border-slate-300 dark:hover:border-slate-600'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="text-xs font-bold text-indigo-700 font-mono">
+                          <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 font-mono">
                             {line.speaker}:
                           </span>
                           <Volume2 className="w-3.5 h-3.5 text-slate-400" />
                         </div>
-                        <p className="text-sm font-semibold text-slate-900">{line.english}</p>
-                        <p className="font-khmer text-xs text-slate-500 mt-1">{line.khmer}</p>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{line.english}</p>
+                        <p className="font-khmer text-xs text-slate-500 dark:text-slate-300 mt-1">{line.khmer}</p>
                       </div>
                     ))}
                   </div>
@@ -2601,8 +2601,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
               {/* Modal Body: Grammar Tab */}
               {activeModalTab === 'grammar' && selectedLesson.grammar && (
                 <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
-                  <div className="flex items-center justify-between gap-3 bg-sky-50 border border-sky-200/80 rounded-2xl px-4 py-3">
-                    <div className="text-xs text-sky-900 font-medium">
+                  <div className="flex items-center justify-between gap-3 bg-sky-50 dark:bg-slate-900/90 border border-sky-200/80 dark:border-sky-800/70 rounded-2xl px-4 py-3">
+                    <div className="text-xs text-sky-900 dark:text-sky-200 font-medium">
                       {isEn
                         ? 'Prefer step-by-step visual flashcards with audio?'
                         : 'ចង់រៀនវេយ្យាករណ៍តាមកាតរូបភាព 2D និងសំឡេងអានម្តងមួយៗ?'}
@@ -2622,7 +2622,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                         setActiveGrammarCefrLevel(lvl);
                         setIsGrammarPlayerOpen(true);
                       }}
-                      className="px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                      className="px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-900 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-bold transition shrink-0 cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <Sparkles className="w-3.5 h-3.5 text-sky-300" />
                       <span>
@@ -2641,23 +2641,23 @@ export const LessonView: React.FC<LessonViewProps> = ({
                     </button>
                   </div>
 
-                  <div className="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-4 space-y-2">
-                    <h4 className="font-bold text-emerald-950 text-base">
+                  <div className="bg-emerald-50 dark:bg-slate-900/90 border border-emerald-200/80 dark:border-emerald-700/70 rounded-2xl p-4 space-y-2">
+                    <h4 className="font-bold text-emerald-950 dark:text-emerald-300 text-base">
                       {isEn ? (selectedLesson.grammar.titleEn || selectedLesson.grammar.formula || 'Grammar Point') : (selectedLesson.grammar.titleKh || selectedLesson.grammar.titleEn || 'Grammar Point')}
                     </h4>
                     {(!isEn || selectedLesson.grammar.explanationEn) ? (
-                      <p className={`text-xs sm:text-sm text-emerald-900 leading-relaxed ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                      <p className={`text-xs sm:text-sm text-emerald-900 dark:text-slate-200 leading-relaxed ${isEn ? 'font-sans' : 'font-khmer'}`}>
                         {isEn ? (selectedLesson.grammar.explanationEn || `Key grammar rule: ${selectedLesson.grammar.formula || selectedLesson.grammar.titleEn}`) : selectedLesson.grammar.explanationKh}
                       </p>
                     ) : (
-                      <p className="text-xs sm:text-sm text-emerald-900 leading-relaxed font-sans">
+                      <p className="text-xs sm:text-sm text-emerald-900 dark:text-slate-200 leading-relaxed font-sans">
                         Master the core sentence pattern and formula: {selectedLesson.grammar.formula || selectedLesson.grammar.titleEn}
                       </p>
                     )}
                   </div>
 
                   {selectedLesson.grammar.formula && (
-                    <div className="bg-slate-900 text-white rounded-2xl p-4">
+                    <div className="bg-slate-900 dark:bg-slate-950 text-white rounded-2xl p-4 border border-slate-800">
                       <div className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1">
                         {t.formula}:
                       </div>
@@ -2668,23 +2668,23 @@ export const LessonView: React.FC<LessonViewProps> = ({
                   )}
 
                   <div className="space-y-2">
-                    <h4 className={`text-xs font-bold uppercase tracking-wider text-slate-500 ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                    <h4 className={`text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 ${isEn ? 'font-sans' : 'font-khmer'}`}>
                       {isEn ? "Practical Examples" : "ឧទាហរណ៍ជាក់ស្តែង (Practical Examples)"}
                     </h4>
                     {selectedLesson.grammar.examples && selectedLesson.grammar.examples.map((ex, i) => (
-                      <div key={i} className="p-3 bg-white border border-slate-200 rounded-xl space-y-1">
-                        <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
+                      <div key={i} className="p-3 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 rounded-xl space-y-1">
+                        <div className="flex items-center justify-between text-sm font-semibold text-slate-900 dark:text-white">
                           <span>{ex.en}</span>
                           <button
                             onClick={() => handlePlayAudio(ex.en)}
-                            className="p-1 text-slate-400 hover:text-blue-600 cursor-pointer"
+                            className="p-1 text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 cursor-pointer"
                           >
                             <Volume2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                        {!isEn && ex.kh && <div className="font-khmer text-xs text-slate-600">{ex.kh}</div>}
+                        {!isEn && ex.kh && <div className="font-khmer text-xs text-slate-600 dark:text-slate-300">{ex.kh}</div>}
                         {ex.tip && (
-                          <div className={`text-[11px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded inline-block mt-1 ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                          <div className={`text-[11px] text-emerald-700 dark:text-emerald-300 font-medium bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/60 dark:border-emerald-800/60 px-2 py-0.5 rounded inline-block mt-1 ${isEn ? 'font-sans' : 'font-khmer'}`}>
                             {isEn ? `Tip: ${ex.tipEn || ex.tip}` : `គន្លឹះ៖ ${ex.tip}`}
                           </div>
                         )}

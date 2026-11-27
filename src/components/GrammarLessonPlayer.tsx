@@ -17,28 +17,28 @@ export const GRAMMAR_LEVEL_GROUPS: GrammarLevelGroupMeta[] = [
     titleEn: 'A1 Beginner',
     titleKh: 'កម្រិត A1 ដំបូង',
     subtitleEn: 'Present Simple • Articles (A / An)',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    badgeClass: 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60',
   },
   {
     level: 'A2',
     titleEn: 'A2 Elementary',
     titleKh: 'កម្រិត A2 មូលដ្ឋាន',
     subtitleEn: 'Present Continuous • Past Simple • Prepositions',
-    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+    badgeClass: 'bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-700/60',
   },
   {
     level: 'B1',
     titleEn: 'B1 Intermediate',
     titleKh: 'កម្រិត B1 មធ្យម',
     subtitleEn: 'Modal: Can / Could • Present Perfect',
-    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    badgeClass: 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-700/60',
   },
   {
     level: 'B2',
     titleEn: 'B2 Upper-Intermediate',
     titleKh: 'កម្រិត B2 មធ្យមកម្រិតខ្ពស់',
     subtitleEn: 'Passive Voice • Second Conditional',
-    badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
+    badgeClass: 'bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-700/60',
   },
 ];
 
@@ -457,17 +457,17 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl rounded-3xl bg-[#ffffff] text-slate-800 p-6 sm:p-10 shadow-2xl border border-slate-200 flex flex-col justify-between min-h-[540px] my-auto animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 p-6 sm:p-10 shadow-2xl border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between min-h-[460px] sm:min-h-[520px] my-auto animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar: Level Pill + Slide Count + Clean Exit Button (✕) */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-sky-700 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/70 border border-sky-200/80 dark:border-sky-700/60 text-sky-700 dark:text-sky-300 text-xs font-semibold">
+              <Sparkles className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
               <span>{activeCard.levelLabel}</span>
             </span>
-            <span className="text-xs font-mono font-bold text-slate-400">
+            <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
               {currentIndex + 1} / {totalCards}
             </span>
           </div>
@@ -477,7 +477,7 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
             id="btn-grammar-player-close"
             onClick={onClose}
             aria-label="Close grammar lesson"
-            className="p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            className="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -487,7 +487,7 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
         <div className="my-auto py-4 space-y-5">
           {/* 1. Main Grammar Point / Structure Title + Speaker Icon */}
           <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-800 tracking-tight leading-tight">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
               {activeCard.title}
             </h2>
             <button
@@ -498,7 +498,7 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
               className={`p-2 rounded-full transition cursor-pointer ${
                 speakingSlot === 'title'
                   ? 'bg-sky-500 text-white shadow-sm scale-105'
-                  : 'bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-600'
+                  : 'bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-slate-600 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300'
               }`}
             >
               <Volume2 className="w-5 h-5" />
@@ -507,11 +507,11 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
 
           {/* 2. Muted Italic Grammar Tag + Concise Rule Explanation + Inline Speaker */}
           <div className="space-y-1.5">
-            <p className="text-sm italic text-slate-400 font-medium">
+            <p className="text-sm italic text-slate-500 dark:text-slate-400 font-medium">
               {activeCard.tag}
             </p>
             <div className="flex items-start gap-2.5">
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed flex-1">
+              <p className="text-base sm:text-lg text-slate-700 dark:text-slate-200 leading-relaxed flex-1">
                 {activeCard.rule}
               </p>
               <button
@@ -522,14 +522,14 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
                 className={`p-1.5 mt-0.5 rounded-full transition cursor-pointer shrink-0 ${
                   speakingSlot === 'rule'
                     ? 'bg-sky-500 text-white shadow-sm'
-                    : 'bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-600'
+                    : 'bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-slate-500 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300'
                 }`}
               >
                 <Volume2 className="w-4 h-4" />
               </button>
             </div>
             {!isEn && (
-              <p className="text-xs sm:text-sm font-khmer text-slate-500 leading-relaxed">
+              <p className="text-xs sm:text-sm font-khmer text-slate-600 dark:text-slate-300 leading-relaxed">
                 {activeCard.ruleKh}
               </p>
             )}
@@ -537,7 +537,7 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
 
           {/* 3. Highlighted Sky-Blue Italic Example Sentence + Speaker Icon */}
           <div className="flex items-center gap-2.5 pt-1">
-            <p className="text-base sm:text-lg text-sky-500 italic font-medium leading-snug">
+            <p className="text-base sm:text-lg text-sky-600 dark:text-sky-400 italic font-medium leading-snug">
               "{activeCard.example}"
             </p>
             <button
@@ -548,14 +548,14 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
               className={`p-1.5 rounded-full transition cursor-pointer shrink-0 ${
                 speakingSlot === 'example'
                   ? 'bg-sky-500 text-white shadow-sm'
-                  : 'bg-sky-50 hover:bg-sky-100 text-sky-500 hover:text-sky-600'
+                  : 'bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-600 dark:text-sky-400'
               }`}
             >
               <Volume2 className="w-4 h-4" />
             </button>
           </div>
           {!isEn && (
-            <p className="text-xs font-khmer text-slate-400 -mt-3">
+            <p className="text-xs font-khmer text-slate-500 dark:text-slate-400 -mt-3">
               {activeCard.exampleKh}
             </p>
           )}
@@ -565,7 +565,7 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
             <div className="relative flex items-center justify-center w-64 h-44 sm:w-72 sm:h-48">
               <div
                 aria-hidden="true"
-                className="absolute inset-3 bg-sky-200/60 rounded-[46%_54%_60%_40%/54%_42%_58%_46%]"
+                className="absolute inset-3 bg-sky-200/60 dark:bg-sky-900/35 rounded-[46%_54%_60%_40%/54%_42%_58%_46%]"
               />
               <GrammarVectorIllustration id={activeCard.illustrationId} />
             </div>
@@ -573,7 +573,7 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
         </div>
 
         {/* Bottom Navigation Footer: Subtle Progress Bar (Left) + Sleek Pill Next Button (Right) */}
-        <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 flex-1 max-w-xs">
             {currentIndex > 0 && (
               <button
@@ -581,14 +581,14 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
                 id="btn-grammar-player-prev"
                 onClick={handlePrev}
                 aria-label="Previous card"
-                className="p-2 rounded-full border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition cursor-pointer shrink-0"
+                className="p-2 rounded-full border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
             )}
-            <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
-                className="h-full bg-sky-400 rounded-full transition-all duration-300"
+                className="h-full bg-sky-500 rounded-full transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -598,7 +598,7 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
             type="button"
             id="btn-grammar-player-next"
             onClick={handleNext}
-            className="bg-slate-800 hover:bg-slate-900 text-white rounded-full px-6 py-2.5 text-sm font-bold transition cursor-pointer shadow-xs active:scale-[0.98]"
+            className="bg-slate-800 hover:bg-slate-900 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white rounded-full px-6 py-2.5 text-sm font-bold transition cursor-pointer shadow-xs active:scale-[0.98]"
           >
             {isLastCard
               ? onTakeLevelQuiz

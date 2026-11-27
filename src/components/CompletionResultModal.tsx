@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { UserProgress, DifficultyLevel, QuizQuestion } from '../types';
 import { speakEnglish } from '../utils/audio';
+import { getLevelPassThreshold } from '../utils/brandConfig';
 
 export interface CompletionResultModalProps {
   isOpen: boolean;
@@ -40,6 +41,8 @@ export interface CompletionResultModalProps {
   questions?: QuizQuestion[];
   userAnswers?: Record<string, string>;
   onOpenCertificate?: (level: DifficultyLevel | 'all') => void;
+  onReviewAnswers?: () => void;
+  onViewHistory?: () => void;
   exitLabel?: string;
 }
 
@@ -62,8 +65,12 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
   questions = [],
   userAnswers = {},
   onOpenCertificate,
+  onReviewAnswers,
+  onViewHistory,
   exitLabel,
 }) => {
+  const isEn = progress.appLanguage === 'en';
+  const passThreshold = getLevelPassThreshold();
   const [isSaved, setIsSaved] = useState(false);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'incorrect' | 'correct'>('all');
@@ -124,16 +131,18 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
         className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden flex flex-col my-auto max-h-[92vh]"
       >
         
-        {/* Top Header: Clear Title "លទ្ធផលរបស់អ្នក" (Image 4 Requirement) */}
+        {/* Top Header */}
         <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white text-center relative border-b border-slate-700/60">
           <div className="flex items-center justify-center gap-2 mb-1">
             <span className="text-xl">🏆</span>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight font-khmer text-amber-300">
-              លទ្ធផលរបស់អ្នក
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-amber-300">
+              {isEn ? 'Your Exam Results' : 'លទ្ធផលរបស់អ្នក'}
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-slate-300 font-khmer">
-            ការវាយតម្លៃលទ្ធផលការសិក្សា និងពិន្ទុជាក់ស្តែង (Your Academic Results)
+          <p className="text-xs sm:text-sm text-slate-300">
+            {isEn
+              ? 'Academic Performance & Score Summary'
+              : 'ការវាយតម្លៃលទ្ធផលការសិក្សា និងពិន្ទុជាក់ស្តែង (Your Academic Results)'}
           </p>
 
           {/* Quick Close Button */}
@@ -299,9 +308,9 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
 
           </div>
 
-          {/* Certificate Claim Banner: Enforces >= 80% passing score on 20+ questions */}
+          {/* Certificate Claim Banner: Enforces >= passThreshold% passing score on 20+ questions */}
           {onOpenCertificate && (
-            calculatedPercent >= 80 && totalQuestions >= 20 ? (
+            calculatedPercent >= passThreshold && totalQuestions >= 20 ? (
               <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100/70 border-2 border-amber-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-md shrink-0">
@@ -312,7 +321,7 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
                       <span>🎓 អបអរសាទរ! ជាប់លក្ខខណ្ឌវិញ្ញាបនបត្រ ({calculatedPercent}%)</span>
                     </div>
                     <div className="text-[11px] text-amber-900 font-khmer mt-0.5">
-                      អ្នកបានប្រឡងជាប់ {totalQuestions} សំណួរពេញលេញ ដោយទទួលបានពិន្ទុលើស 80%។
+                      អ្នកបានប្រឡងជាប់ {totalQuestions} សំណួរពេញលេញ ដោយទទួលបានពិន្ទុលើស {passThreshold}%។
                     </div>
                   </div>
                 </div>
@@ -329,7 +338,7 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
                   <span>មើលវិញ្ញាបនបត្រផ្លូវការ</span>
                 </button>
               </div>
-            ) : totalQuestions >= 20 && calculatedPercent < 80 ? (
+            ) : totalQuestions >= 20 && calculatedPercent < passThreshold ? (
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-xs text-slate-600 font-khmer">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center shrink-0">
@@ -337,7 +346,7 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
                   </div>
                   <div>
                     <div className="font-bold text-slate-800">
-                      លក្ខខណ្ឌវិញ្ញាបនបត្រ៖ ត្រូវការយ៉ាងតិច 80% (បច្ចុប្បន្ន {calculatedPercent}%)
+                      លក្ខខណ្ឌវិញ្ញាបនបត្រ៖ ត្រូវការយ៉ាងតិច {passThreshold}% (បច្ចុប្បន្ន {calculatedPercent}%)
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
                       សូមព្យាយាមប្រឡងម្តងទៀត ដើម្បីទទួលបានវិញ្ញាបនបត្របញ្ជាក់ការសិក្សាផ្លូវការ។
@@ -355,13 +364,41 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
             ) : (
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 font-khmer flex items-center gap-2">
                 <Award className="w-4 h-4 text-slate-400 shrink-0" />
-                <span>ចំណាំ៖ វិញ្ញាបនបត្រផ្លូវការនឹងត្រូវចេញជូននៅពេលអ្នកប្រឡងជាប់កម្រងសំណួរ 20+ សំណួរ ទទួលបានពិន្ទុ ≥ 80%។</span>
+                <span>ចំណាំ៖ វិញ្ញាបនបត្រផ្លូវការនឹងត្រូវចេញជូននៅពេលអ្នកប្រឡងជាប់កម្រងសំណួរ 20+ សំណួរ ទទួលបានពិន្ទុ ≥ {passThreshold}%។</span>
               </div>
             )
           )}
 
-          {/* Collapsible Question Review Accordion */}
-          {questions.length > 0 && (
+          {/* Detailed Review & Test History Launch Banner */}
+          {(onReviewAnswers || onViewHistory) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {onReviewAnswers && (
+                <button
+                  type="button"
+                  id="btn-modal-review-answers"
+                  onClick={onReviewAnswers}
+                  className="w-full py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+                >
+                  <BookOpen className="w-4 h-4 shrink-0" />
+                  <span>{isEn ? 'Review Questions & Answers' : 'ពិនិត្យមើលសំណួរ និងចម្លើយ'}</span>
+                </button>
+              )}
+              {onViewHistory && (
+                <button
+                  type="button"
+                  id="btn-modal-view-history"
+                  onClick={onViewHistory}
+                  className="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border border-slate-700 shadow-sm transition cursor-pointer"
+                >
+                  <Calendar className="w-4 h-4 shrink-0 text-amber-400" />
+                  <span>{isEn ? 'View Test History' : 'មើលប្រវត្តិធ្វើតេស្ត'}</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Collapsible Question Review Accordion (Fallback if no dedicated screen handler) */}
+          {!onReviewAnswers && questions.length > 0 && (
             <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden">
               <button
                 type="button"
@@ -371,11 +408,11 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                   <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white font-khmer">
-                    ពិនិត្យចម្លើយឡើងវិញ និងការពន្យល់លម្អិត ({questions.length} សំណួរ)
+                    {isEn ? `Review Answers (${questions.length} Questions)` : `ពិនិត្យចម្លើយឡើងវិញ និងការពន្យល់លម្អិត (${questions.length} សំណួរ)`}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                  <span>{isReviewOpen ? 'បង្រួម' : 'ពង្រីក'}</span>
+                  <span>{isReviewOpen ? (isEn ? 'Collapse' : 'បង្រួម') : (isEn ? 'Expand' : 'ពង្រីក')}</span>
                   {isReviewOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </div>
               </button>
@@ -456,18 +493,17 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
                           <div className="font-semibold text-slate-900 dark:text-white mb-1 pl-6">
                             {q.promptEn}
                           </div>
-                          <div className="font-khmer text-[11px] text-slate-600 dark:text-slate-400 mb-2 pl-6">
-                            {q.promptKh}
-                          </div>
+                          {!isEn && (
+                            <div className="font-khmer text-[11px] text-slate-600 dark:text-slate-400 mb-2 pl-6">
+                              {q.promptKh}
+                            </div>
+                          )}
 
                           <div className="ml-6 p-2 rounded-lg bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] space-y-1">
                             <div className="text-emerald-800 dark:text-emerald-300 font-semibold flex items-center gap-1.5 flex-wrap">
-                              <span>✅ ចម្លើយត្រឹមត្រូវ៖ <strong>{correctOpt?.text}</strong></span>
-                              {correctOpt?.subtext && (
-                                <span className="text-emerald-700 dark:text-emerald-400 font-khmer font-medium">({correctOpt.subtext})</span>
-                              )}
+                              <span>✅ {isEn ? 'Correct Answer:' : 'ចម្លើយត្រឹមត្រូវ៖'} <strong>{correctOpt?.text}</strong></span>
                             </div>
-                            {q.explanationKh && (
+                            {!isEn && q.explanationKh && (
                               <div className="font-khmer text-slate-600 dark:text-slate-400 text-[10px] leading-relaxed pt-0.5">
                                 {q.explanationKh}
                               </div>
@@ -489,40 +525,37 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
 
         </div>
 
-        {/* Bottom Action Buttons (Image 4 Requirement: Green Save, Yellow Retry, Dark Grey Exit) */}
+        {/* Bottom Action Buttons */}
         <div className="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200/90 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           
-          {/* Green Button: "💾 រក្សាទុក" (Save) */}
           <button
             type="button"
             id="btn-result-modal-save"
             onClick={handleSave}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer font-khmer"
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
           >
-            <span>💾</span>
-            <span>រក្សាទុក (Save)</span>
+            <Save className="w-4 h-4 shrink-0" />
+            <span>{isEn ? 'Saved' : 'រក្សាទុក (Save)'}</span>
           </button>
 
-          {/* Yellow/Orange Button: "🔄 ព្យាយាម" (Retry) */}
           <button
             type="button"
             id="btn-result-modal-retry"
             onClick={onRetry}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer font-khmer"
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
           >
-            <span>🔄</span>
-            <span>ព្យាយាម (Retry)</span>
+            <RotateCcw className="w-4 h-4 shrink-0" />
+            <span>{isEn ? 'Retry' : 'ព្យាយាម (Retry)'}</span>
           </button>
 
-          {/* Dark Grey Button: "🚪 ចាកចេញ" (Exit) */}
           <button
             type="button"
             id="btn-result-modal-exit"
             onClick={onClose}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer font-khmer"
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
           >
-            <span>{exitLabel ? '🐾' : '🚪'}</span>
-            <span>{exitLabel || 'ចាកចេញ (Exit)'}</span>
+            <LogOut className="w-4 h-4 shrink-0" />
+            <span>{exitLabel || (isEn ? 'Exit' : 'ចាកចេញ (Exit)')}</span>
           </button>
 
         </div>

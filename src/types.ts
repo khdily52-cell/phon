@@ -182,6 +182,57 @@ export interface QuizResult {
   accuracy: number;
   wrongQuestionIds: string[];
   timestamp: string;
+  lessonId?: string;
+  title?: string;
+  mode?: 'general-standardized' | 'lesson-checkpoint';
+  correctCount?: number;
+  wrongCount?: number;
+  skippedCount?: number;
+  grade?: string;
+  durationSeconds?: number;
+  certificateEarned?: boolean;
+  reviewItems?: QuizReviewItem[];
+}
+
+export interface QuizReviewItem {
+  questionId: string;
+  questionNumber: number;
+  type: QuizQuestion['type'];
+  promptEn: string;
+  promptKh?: string;
+  options: { id: string; text: string; subtext?: string }[];
+  selectedOptionId?: string;
+  correctOptionId: string;
+  correctTextAnswer?: string;
+  alternativeAnswers?: string[];
+  isCorrect: boolean;
+  isSkipped: boolean;
+  timeSpentSeconds: number;
+  points: number;
+  explanationEn?: string;
+  explanationKh?: string;
+  audioText?: string;
+}
+
+export interface QuizHistoryEntry {
+  quizId: string;
+  level: DifficultyLevel;
+  score: number;
+  total: number;
+  totalQuestions?: number;
+  date: string;
+  lessonId?: string;
+  title?: string;
+  mode?: 'general-standardized' | 'lesson-checkpoint';
+  correctCount?: number;
+  wrongCount?: number;
+  skippedCount?: number;
+  averagePercent?: number;
+  grade?: string;
+  durationSeconds?: number;
+  xpEarned?: number;
+  certificateEarned?: boolean;
+  reviewItems?: QuizReviewItem[];
 }
 
 export type KhmerFontId = 
@@ -382,14 +433,7 @@ export interface UserProgress {
   completedLessonIds: string[];
   masteredVocabIds: string[];
   savedVocabIds: string[];
-  quizHistory: {
-    quizId: string;
-    level: DifficultyLevel;
-    score: number;
-    total: number;
-    date: string;
-    lessonId?: string;
-  }[];
+  quizHistory: QuizHistoryEntry[];
   speechRate: number; // 0.8 or 1.0
   khmerFont: KhmerFontId;
   themeColor: ThemeColorId;
@@ -459,6 +503,8 @@ export interface AppBrandConfig {
   logoIconName: AppLogoIconKey;
   logoEmoji: string;
   logoImageUrl: string;
+  brandAccent?: ThemeColorId;
+  passThresholdPercent?: number;
 }
 
 export type NavigationTab = 'lessons' | 'quiz' | 'tenses' | 'flashcards' | 'dictionary' | 'game' | 'analytics' | 'achievements' | 'developer-cms' | 'profile';
