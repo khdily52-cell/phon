@@ -6,9 +6,11 @@ import {
   Moon,
   Coffee,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Lock
 } from 'lucide-react';
 import { UserProgress, DifficultyLevel, AppBrandConfig, UserRole, NavigationTab, ThemeBrightness } from '../types';
+import { MAX_PLACEMENT_ATTEMPTS, getPlacementTestAttempts, isPlacementTestLocked } from '../utils/progression';
 import { ProfileDropdown } from './ProfileDropdown';
 import { NotificationBell } from './NotificationBell';
 import { getCleanDisplayName, canAccessContentPortal } from '../utils/memberStorage';
@@ -573,29 +575,57 @@ export const Navbar: React.FC<NavbarProps> = ({
                             <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-300 group-hover:text-amber-600 dark:group-hover:text-amber-300 transition-transform" />
                           </button>
 
-                          {/* 6. Placement Test */}
-                          <button
-                            id="dropdown-opt-placement-test"
-                            type="button"
-                            onClick={() => {
-                              setShowLessonsDropdown(false);
-                              onOpenPlacementTest?.();
-                            }}
-                            className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left hover:bg-indigo-50 dark:hover:bg-slate-700/80 text-slate-800 dark:text-white hover:text-indigo-900 dark:hover:text-indigo-200 transition-colors group cursor-pointer"
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <span className="text-base">🎓</span>
-                              <div>
-                                <div className={`text-xs font-bold leading-snug text-slate-900 dark:text-white ${isEn ? 'font-sans' : 'font-khmer'}`}>
-                                  {isEn ? 'Placement Test' : 'តេស្តវាស់ស្ទង់'}
+                          {/* 6. Placement Test (Locked after 2 attempts for learners) */}
+                          {(() => {
+                            const placementAttempts = getPlacementTestAttempts(progress);
+                            const placementLocked = isPlacementTestLocked(progress);
+                            return (
+                              <button
+                                id="dropdown-opt-placement-test"
+                                type="button"
+                                disabled={placementLocked}
+                                onClick={() => {
+                                  if (placementLocked) return;
+                                  setShowLessonsDropdown(false);
+                                  onOpenPlacementTest?.();
+                                }}
+                                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-colors group ${
+                                  placementLocked
+                                    ? 'bg-slate-100/80 dark:bg-slate-800/60 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-75'
+                                    : 'hover:bg-indigo-50 dark:hover:bg-slate-700/80 text-slate-800 dark:text-white hover:text-indigo-900 dark:hover:text-indigo-200 cursor-pointer'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className="text-base shrink-0">
+                                    {placementLocked ? <Lock className="w-4 h-4 text-slate-400" /> : '🎓'}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <div className={`text-xs font-bold leading-snug ${
+                                      placementLocked ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'
+                                    } ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                                      {isEn ? 'Placement Test' : 'តេស្តវាស់ស្ទង់'}
+                                    </div>
+                                    <div className="text-[10px] text-slate-500 dark:text-slate-300 font-sans truncate">
+                                      {placementLocked
+                                        ? (isEn
+                                          ? `Locked (${MAX_PLACEMENT_ATTEMPTS}/${MAX_PLACEMENT_ATTEMPTS} attempts used)`
+                                          : `ចាក់សោ (${MAX_PLACEMENT_ATTEMPTS}/${MAX_PLACEMENT_ATTEMPTS} ដង)`)
+                                        : isEn
+                                        ? `Assess English Level (${placementAttempts}/${MAX_PLACEMENT_ATTEMPTS} used)`
+                                        : `វាស់កម្រិតភាសា (${placementAttempts}/${MAX_PLACEMENT_ATTEMPTS} ដង)`}
+                                    </div>
+                                  </div>
                                 </div>
-                                <div className="text-[10px] text-slate-500 dark:text-slate-200 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 font-sans">
-                                  {isEn ? 'Assess English Level (15-20 mins)' : 'Placement Test • វាស់កម្រិតភាសា'}
-                                </div>
-                              </div>
-                            </div>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-transform" />
-                          </button>
+                                {placementLocked ? (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold shrink-0">
+                                    {isEn ? 'Locked' : 'ចាក់សោ'}
+                                  </span>
+                                ) : (
+                                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-transform shrink-0" />
+                                )}
+                              </button>
+                            );
+                          })()}
                         </div>
                       </div>
                     )}

@@ -32,13 +32,21 @@ import {
   CefrLevel 
 } from '../data/placementTestData';
 import { speakEnglish, stopSpeaking, unlockAudioContext, playFanfareSound } from '../utils/audio';
+import { MAX_PLACEMENT_ATTEMPTS, getPlacementTestAttempts, isPlacementTestLocked } from '../utils/progression';
 
 interface PlacementTestModalProps {
   isOpen: boolean;
   progress?: UserProgress;
   userProgress?: UserProgress;
   onClose?: () => void;
-  onComplete: (assignedLevel: DifficultyLevel, unlockedLevels: DifficultyLevel[], scorePercent: number, openCertificate?: boolean) => void;
+  onAttemptSubmitted?: (assignedLevel: DifficultyLevel, unlockedLevels: DifficultyLevel[], scorePercent: number) => void;
+  onComplete: (
+    assignedLevel: DifficultyLevel,
+    unlockedLevels: DifficultyLevel[],
+    scorePercent: number,
+    openCertificate?: boolean,
+    isSubmittedAttempt?: boolean
+  ) => void;
   onBypassDev?: () => void;
 }
 
@@ -93,6 +101,8 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
   isOpen,
   progress,
   userProgress: userProgressProp,
+  onClose,
+  onAttemptSubmitted,
   onComplete,
   onBypassDev,
 }) => {
@@ -123,12 +133,21 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const speedMenuContainerRef = useRef<HTMLDivElement | null>(null);
+  const hasRecordedAttemptRef = useRef<boolean>(false);
 
   const questions = PLACEMENT_TEST_QUESTIONS;
   const currentQuestion = questions[currentIndex];
   const totalQuestions = questions.length;
 
   const showKhmer = translationMode === 'bilingual';
+
+  useEffect(() => {
+    if (activeUser?.appLanguage === 'en') {
+      setTranslationMode('en-only');
+    } else if (activeUser?.appLanguage === 'km' || activeUser?.appLanguage === 'kh') {
+      setTranslationMode('bilingual');
+    }
+  }, [activeUser?.appLanguage]);
 
   const handleSetTranslationMode = (mode: 'bilingual' | 'en-only') => {
     setTranslationMode(mode);
@@ -141,10 +160,16 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
     }
   };
 
+  const activeRole = String(activeUser?.activeViewRole || activeUser?.role || 'Student').toLowerCase();
   const isDev =
-    activeUser?.role === 'Developer' ||
+    ['developer', 'admin', 'teacher', 'creator'].includes(activeRole) ||
+    Boolean(activeUser?.isDeveloperMode) ||
     (activeUser?.userIdentifier && activeUser.userIdentifier.toLowerCase() === 'phonphaihdvk@gmail.com') ||
     (activeUser?.email && activeUser.email.toLowerCase() === 'phonphaihdvk@gmail.com');
+
+  const attemptsUsed = getPlacementTestAttempts(activeUser);
+  const isLockedForUser = !isDev && isPlacementTestLocked(activeUser);
+  const currentAttemptNumber = Math.min(MAX_PLACEMENT_ATTEMPTS, attemptsUsed + 1);
 
   // Cancel any active speech and close speed dropdown when switching questions
   useEffect(() => {
@@ -185,7 +210,7 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
 
   const handleAgreeStartBeginner = () => {
     setShowExitConfirm(false);
-    onComplete('beginner', ['beginner'], 0);
+    onComplete('beginner', ['beginner'], 0, false, false);
   };
 
   const handleDismissExitModal = () => {
@@ -202,7 +227,7 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
 
   // Countdown Timer (counts down from allocated duration to 00:00)
   useEffect(() => {
-    if (!isOpen || isSubmitted) return;
+    if (!isOpen || isSubmitted || isLockedForUser) return;
 
     timerRef.current = setInterval(() => {
       setRemainingSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
@@ -211,11 +236,11 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [isOpen, isSubmitted]);
+  }, [isOpen, isSubmitted, isLockedForUser]);
 
   // Auto-submit cleanly when countdown reaches 00:00
   useEffect(() => {
-    if (!isOpen || isSubmitted || remainingSeconds > 0) return;
+    if (!isOpen || isSubmitted || isLockedForUser || remainingSeconds > 0) return;
 
     if (timerRef.current) clearInterval(timerRef.current);
     try {
@@ -232,7 +257,19 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
     setIsTimeExpired(true);
     setIsSubmitted(true);
     playFanfareSound();
-  }, [isOpen, isSubmitted, remainingSeconds]);
+
+    if (!hasRecordedAttemptRef.current) {
+      hasRecordedAttemptRef.current = true;
+      let correct = 0;
+      questions.forEach((q) => {
+        if (selectedAnswers[q.id] === q.correctOptionId) {
+          correct++;
+        }
+      });
+      const resultEval = calculateAssignedLevel(correct, totalQuestions);
+      onAttemptSubmitted?.(resultEval.assignedLevel, resultEval.unlockedLevels, resultEval.scorePercent);
+    }
+  }, [isOpen, isSubmitted, isLockedForUser, remainingSeconds, questions, selectedAnswers, totalQuestions, onAttemptSubmitted]);
 
   const formatTime = (totalSec: number) => {
     const safeSec = Math.max(0, totalSec);
@@ -335,6 +372,10 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
     setIsSubmitted(true);
     if (timerRef.current) clearInterval(timerRef.current);
     playFanfareSound();
+    if (!hasRecordedAttemptRef.current) {
+      hasRecordedAttemptRef.current = true;
+      onAttemptSubmitted?.(evaluation.assignedLevel, evaluation.unlockedLevels, evaluation.scorePercent);
+    }
   };
 
   const evaluation = useMemo(() => {
@@ -506,9 +547,40 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
     >
       <div className="relative w-full max-w-3xl bg-white dark:bg-[#0F172A] rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden my-auto max-h-[95dvh]">
         {/* ========================================================
-            VIEW A: RESULT & LEVEL ASSIGNMENT SCREEN
+            LOCKED VIEW: MAX 2 ATTEMPTS REACHED
            ======================================================== */}
-        {isSubmitted ? (
+        {isLockedForUser && !isSubmitted ? (
+          <div id="placement-test-locked-view" className="p-6 sm:p-8 flex flex-col items-center text-center space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-xs">
+              <Lock className="w-8 h-8" />
+            </div>
+            <div className="space-y-1.5 max-w-md">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold tabular-nums border border-slate-200 dark:border-slate-700">
+                {showKhmer
+                  ? `បានប្រើអស់ ${MAX_PLACEMENT_ATTEMPTS} / ${MAX_PLACEMENT_ATTEMPTS} ដង`
+                  : `${MAX_PLACEMENT_ATTEMPTS} / ${MAX_PLACEMENT_ATTEMPTS} Attempts Used`}
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-khmer pt-1">
+                {showKhmer ? 'តេស្តវាស់ស្ទង់សមត្ថភាពត្រូវបានចាក់សោ' : 'Placement Test Locked'}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-khmer leading-relaxed">
+                {showKhmer
+                  ? `អ្នកបានប្រើប្រាស់ចំនួនដងអតិបរមា (${MAX_PLACEMENT_ATTEMPTS} ដង) សម្រាប់តេស្តវាស់ស្ទង់សមត្ថភាពរួចរាល់ហើយ។ សូមបន្តរៀនមេរៀន និងធ្វើតេស្តតាមកម្រិតរបស់អ្នក។`
+                  : `You have reached the maximum limit of ${MAX_PLACEMENT_ATTEMPTS} placement test attempts. Please continue learning through your assigned course lessons and quizzes.`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onClose?.()}
+              className="mt-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition cursor-pointer shadow-sm"
+            >
+              {showKhmer ? 'ត្រឡប់ទៅផ្ទាំងសិក្សា' : 'Back to Dashboard'}
+            </button>
+          </div>
+        ) : /* ========================================================
+            VIEW A: RESULT & LEVEL ASSIGNMENT SCREEN
+           ======================================================== */
+        isSubmitted ? (
           <div className="p-5 sm:p-8 flex flex-col items-center text-center overflow-y-auto">
             <div className="w-full flex justify-end mb-2">
               <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 text-xs">
@@ -678,25 +750,19 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
               {showKhmer ? evaluation.descriptionKh : evaluation.descriptionEn}
             </p>
 
-            <div className="mt-6 w-full max-w-md space-y-2.5">
-              <button
-                type="button"
-                id="btn-claim-placement-certificate"
-                onClick={() => onComplete(evaluation.assignedLevel, evaluation.unlockedLevels, evaluation.scorePercent, true)}
-                className="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-700 text-white font-khmer font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99]"
-              >
-                <Award className="w-5 h-5 text-amber-300 shrink-0" />
-                <span>
-                  {showKhmer
-                    ? 'មើល និងទាញយកវិញ្ញាបនបត្រ CEFR'
-                    : 'View & Download CEFR Certificate'}
-                </span>
-              </button>
+            <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+              <span>
+                {showKhmer
+                  ? `ចំនួនដងដែលបានប្រើ៖ ${Math.min(MAX_PLACEMENT_ATTEMPTS, Math.max(attemptsUsed, 1))} / ${MAX_PLACEMENT_ATTEMPTS} ដង`
+                  : `Placement Attempts Used: ${Math.min(MAX_PLACEMENT_ATTEMPTS, Math.max(attemptsUsed, 1))} / ${MAX_PLACEMENT_ATTEMPTS}`}
+              </span>
+            </div>
 
+            <div className="mt-5 w-full max-w-md space-y-2.5">
               <button
                 type="button"
                 id="btn-start-learning-after-placement"
-                onClick={() => onComplete(evaluation.assignedLevel, evaluation.unlockedLevels, evaluation.scorePercent, false)}
+                onClick={() => onComplete(evaluation.assignedLevel, evaluation.unlockedLevels, evaluation.scorePercent, false, true)}
                 className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-khmer font-bold text-base shadow-xl shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99]"
               >
                 <span>{showKhmer ? 'ចាប់ផ្តើមរៀនឥឡូវនេះ (Start Learning)' : 'Start Learning Now'}</span>
@@ -720,10 +786,10 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                     <h3 className="text-sm sm:text-base font-bold leading-tight truncate drop-shadow-2xs">
                       {showKhmer ? 'Placement Test • តេស្តវាស់ស្ទង់សមត្ថភាព' : 'English Placement Test'}
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-white/90 font-khmer truncate mt-0.5">
+                    <p className="text-[11px] sm:text-xs text-white/90 font-khmer truncate mt-0.5 tabular-nums">
                       {showKhmer
-                        ? 'កំណត់កម្រិតសិក្សា (Beginner • Intermediate • Advanced)'
-                        : 'Adaptive CEFR Assessment (A1–C1)'}
+                        ? `លើកទី ${currentAttemptNumber} នៃ ${MAX_PLACEMENT_ATTEMPTS} • កំណត់កម្រិតសិក្សា`
+                        : `Attempt ${currentAttemptNumber} of ${MAX_PLACEMENT_ATTEMPTS} · Adaptive CEFR Assessment (A1–C1)`}
                     </p>
                   </div>
                 </div>
@@ -1147,10 +1213,15 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
 
               {/* Skip Question Area */}
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                <div className="p-3 sm:p-3.5 rounded-xl bg-rose-50/80 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-900/60 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4">
-                  <div className="flex items-start sm:items-center gap-2.5 text-rose-900 dark:text-rose-200 text-xs flex-1">
-                    <HelpCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5 sm:mt-0" />
-                    <span className="font-khmer text-rose-800 dark:text-rose-200 text-xs sm:text-[13px] leading-relaxed font-medium">
+                <div
+                  className="p-3 sm:p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4"
+                >
+                  <div className="flex items-start sm:items-center gap-2.5 text-slate-700 dark:text-slate-200 text-xs flex-1">
+                    <HelpCircle
+                      className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0"
+                      style={{ color: 'var(--primary)' }}
+                    />
+                    <span className="font-khmer text-slate-700 dark:text-slate-200 text-xs sm:text-[13px] leading-relaxed font-medium">
                       {showKhmer
                         ? 'ប្រសិនបើមិនចេះ ឬមិនយល់ អ្នកអាចចុចរំលងសំណួរនេះបាន ដើម្បីវាស់ស្ទង់សមត្ថភាពពិតប្រាកដរបស់អ្នក។'
                         : 'Unsure about this question? You can skip it so your proficiency level is measured accurately.'}
@@ -1161,10 +1232,10 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                     type="button"
                     id="btn-skip-question-placement"
                     onClick={() => setShowSkipConfirm(true)}
-                    className="w-full sm:w-auto px-3.5 py-1.5 rounded-lg bg-white dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 active:scale-95 text-xs font-bold font-khmer transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
+                    className="btn-accent-skip w-full sm:w-auto px-3.5 py-1.5 rounded-lg active:scale-95 text-xs font-bold font-khmer transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
                     title={showKhmer ? 'រំលងសំណួរ' : 'Skip Question'}
                   >
-                    <SkipForward className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                    <SkipForward className="w-3.5 h-3.5" />
                     <span>{showKhmer ? 'រំលងសំណួរ' : 'Skip Question'}</span>
                   </button>
                 </div>
@@ -1184,13 +1255,14 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                 }`}
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span>{showKhmer ? 'ថយក្រោយ (Previous)' : 'Previous'}</span>
+                <span>{showKhmer ? 'ថយក្រោយ' : 'Previous'}</span>
               </button>
 
               <div className="flex items-center gap-2">
                 {currentIndex < totalQuestions - 1 && (
                   <button
                     type="button"
+                    id="btn-placement-next"
                     disabled={!selectedAnswers[currentQuestion.id]}
                     onClick={() => {
                       if (selectedAnswers[currentQuestion.id]) {
@@ -1200,7 +1272,7 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                     className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold font-khmer flex items-center gap-1.5 transition-all whitespace-nowrap ${
                       !selectedAnswers[currentQuestion.id]
                         ? 'opacity-45 cursor-not-allowed bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-300 dark:border-slate-700'
-                        : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm hover:shadow-md cursor-pointer active:scale-95'
+                        : 'btn-accent-next text-white cursor-pointer active:scale-95'
                     }`}
                     title={
                       !selectedAnswers[currentQuestion.id]
@@ -1212,7 +1284,7 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                         : 'Next Question'
                     }
                   >
-                    <span>{showKhmer ? 'បន្ទាប់ (Next)' : 'Next'}</span>
+                    <span>{showKhmer ? 'បន្ទាប់' : 'Next'}</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 )}
@@ -1316,8 +1388,8 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                 </h4>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-khmer leading-relaxed">
                   {showKhmer
-                    ? 'ប្រសិនបើអ្នកយល់ព្រមចាកចេញ ប្រព័ន្ធនឹងកំណត់ផ្លូវសិក្សាជូនអ្នកដោយចាប់ផ្តើមពីកម្រិតដំបូង (Beginner A1-A2 Foundation)។ អ្នកអាចធ្វើតេស្តវាស់ស្ទង់សមត្ថភាពឡើងវិញបានគ្រប់ពេល។'
-                    : 'If you exit now, your learning path will start from the Beginner level (A1–A2 Foundation). You can retake this placement test at any time.'}
+                    ? `ប្រសិនបើអ្នកយល់ព្រមចាកចេញ ប្រព័ន្ធនឹងកំណត់ផ្លូវសិក្សាជូនអ្នកដោយចាប់ផ្តើមពីកម្រិតដំបូង (Beginner A1-A2 Foundation)។ អ្នកអាចធ្វើតេស្តវាស់ស្ទង់សមត្ថភាពបានរហូតដល់ ${MAX_PLACEMENT_ATTEMPTS} ដង។`
+                    : `If you exit now, your learning path will start from the Beginner level (A1–A2 Foundation). You can take this placement test up to ${MAX_PLACEMENT_ATTEMPTS} times.`}
                 </p>
               </div>
 
@@ -1360,8 +1432,15 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
               className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-5 sm:p-6 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-700 text-center space-y-4 animate-in zoom-in-95 duration-150 relative overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 mx-auto flex items-center justify-center shadow-xs">
-                <AlertCircle className="w-6 h-6 text-rose-500 dark:text-rose-400" />
+              <div
+                className="w-12 h-12 rounded-2xl border mx-auto flex items-center justify-center shadow-xs"
+                style={{
+                  backgroundColor: 'var(--primary-light)',
+                  borderColor: 'var(--primary-border)',
+                  color: 'var(--primary-text)',
+                }}
+              >
+                <AlertCircle className="w-6 h-6" />
               </div>
 
               <div className="space-y-1.5">
@@ -1391,7 +1470,7 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                     setShowSkipConfirm(false);
                     handleSkipQuestion();
                   }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold font-khmer transition cursor-pointer shadow-xs active:scale-95"
+                  className="btn-accent-next w-full py-2.5 px-3 rounded-xl text-white text-xs sm:text-sm font-bold font-khmer transition cursor-pointer active:scale-95"
                 >
                   {showKhmer ? 'រំលងសំណួរ' : 'Skip Question'}
                 </button>

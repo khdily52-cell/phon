@@ -517,7 +517,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
       padding: 16px;
     }
     .clean-card-container {
-      max-width: 900px;
+      max-width: 1080px;
       margin: 0 auto;
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -741,11 +741,10 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
     }
   };
 
-  // Build an isolated content-only clone (no ignored toolbars, no hidden desktop table inflating mobile, static values instead of inputs)
+  // Build an isolated desktop-landscape clone so exports (both mobile and desktop) always render a wide horizontal grid without excess height
   const buildTightExportClone = (sourceEl: HTMLElement): { host: HTMLElement; target: HTMLElement } => {
-    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768;
     const sourceRect = sourceEl.getBoundingClientRect();
-    const targetWidth = Math.max(320, Math.round(sourceRect.width || (isMobileViewport ? 390 : 900)));
+    const targetWidth = Math.max(1140, Math.round(sourceRect.width || 1140));
 
     const host = document.createElement('div');
     host.style.position = 'fixed';
@@ -767,6 +766,8 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
     clone.style.minHeight = '0';
     clone.style.maxHeight = 'none';
     clone.style.margin = '0';
+    clone.style.padding = '24px';
+    clone.style.borderRadius = '20px';
     clone.style.overflow = 'visible';
     clone.style.backgroundColor = '#ffffff';
     clone.style.color = '#0f172a';
@@ -788,22 +789,64 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
       .querySelectorAll('[data-html2canvas-ignore="true"], [data-print-hidden="true"]')
       .forEach((el) => el.remove());
 
-    // Keep only the active responsive view so neither hidden table nor mobile cards distort bounds
+    // Always remove stacked mobile cards and keep the horizontal desktop table for landscape export
     const mobileCardsEl = clone.querySelector('#timetable-mobile-cards') as HTMLElement | null;
     const desktopTableEl = clone.querySelector('#timetable-table-wrapper') as HTMLElement | null;
+    mobileCardsEl?.remove();
+    if (desktopTableEl) {
+      desktopTableEl.classList.remove('hidden', 'md:block');
+      desktopTableEl.style.display = 'block';
+      desktopTableEl.style.width = '100%';
+      const scrollWrap = desktopTableEl.querySelector('div.overflow-x-auto') as HTMLElement | null;
+      if (scrollWrap) {
+        scrollWrap.style.overflow = 'visible';
+        scrollWrap.style.width = '100%';
+      }
+      const tableEl = desktopTableEl.querySelector('table') as HTMLElement | null;
+      if (tableEl) {
+        tableEl.style.width = '100%';
+        tableEl.style.minWidth = '0';
+      }
+    }
 
-    if (isMobileViewport) {
-      desktopTableEl?.remove();
-      if (mobileCardsEl) {
-        mobileCardsEl.classList.remove('print:hidden', 'md:hidden', 'hidden');
-        mobileCardsEl.classList.add('block');
-      }
-    } else {
-      mobileCardsEl?.remove();
-      if (desktopTableEl) {
-        desktopTableEl.classList.remove('hidden', 'md:block');
-        desktopTableEl.classList.add('block');
-      }
+    // Override viewport-tied Tailwind responsive breakpoints on the clone so mobile exports stay horizontal like desktop
+    const headerSubtitleEl = clone.querySelector('#timetable-header-subtitle') as HTMLElement | null;
+    if (headerSubtitleEl) {
+      headerSubtitleEl.classList.remove('truncate');
+      headerSubtitleEl.style.whiteSpace = 'normal';
+    }
+
+    const credBarEl = clone.querySelector('#timetable-credentials-bar') as HTMLElement | null;
+    if (credBarEl) {
+      credBarEl.style.display = 'grid';
+      credBarEl.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+      credBarEl.style.gap = '10px';
+    }
+
+    const summaryFooterEl = clone.querySelector('#timetable-summary-footer') as HTMLElement | null;
+    if (summaryFooterEl) {
+      summaryFooterEl.style.display = 'flex';
+      summaryFooterEl.style.flexDirection = 'row';
+      summaryFooterEl.style.alignItems = 'center';
+      summaryFooterEl.style.justifyContent = 'space-between';
+      summaryFooterEl.style.gap = '16px';
+    }
+    const summaryStatsEl = clone.querySelector('#timetable-summary-stats') as HTMLElement | null;
+    if (summaryStatsEl) {
+      summaryStatsEl.style.width = 'auto';
+      summaryStatsEl.style.justifyContent = 'flex-start';
+    }
+    const progressWrapEl = clone.querySelector('#timetable-progress-bar-wrap') as HTMLElement | null;
+    if (progressWrapEl) {
+      progressWrapEl.style.width = '220px';
+      progressWrapEl.style.flexShrink = '0';
+    }
+
+    const sigGridEl = clone.querySelector('#timetable-verification-signatures') as HTMLElement | null;
+    if (sigGridEl) {
+      sigGridEl.style.display = 'grid';
+      sigGridEl.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+      sigGridEl.style.gap = '32px';
     }
 
     // Swap interactive/static helper wrappers where present
@@ -852,22 +895,6 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
         inp.replaceWith(staticTopic);
       }
     });
-
-    // In mobile day cards, keep only the selected skill pill for clean compact proportions
-    if (isMobileViewport && mobileCardsEl) {
-      mobileCardsEl.querySelectorAll('div.flex.flex-wrap').forEach((row) => {
-        const buttons = Array.from(row.querySelectorAll('button'));
-        if (buttons.length > 1) {
-          buttons.forEach((btn) => {
-            if (!btn.className.includes('shadow-2xs')) {
-              btn.remove();
-            } else {
-              btn.classList.remove('cursor-pointer');
-            }
-          });
-        }
-      });
-    }
 
     // Compact signature vertical gap when no handwritten signature image is present
     clone.querySelectorAll('#signature-slot-student, #signature-slot-teacher').forEach((slot) => {
@@ -937,12 +964,13 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
         }
       }
 
-      // Secondary Fallback: Generate SVG/Canvas rasterized PNG blob directly
+      // Secondary Fallback: Generate SVG/Canvas rasterized PNG blob directly in landscape desktop proportions
       if (!pngBlob) {
-        const fallbackHeight = 960;
+        const fallbackWidth = 1140;
+        const fallbackHeight = 760;
         const svgContent = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="960" height="${fallbackHeight}">
-            <foreignObject width="960" height="${fallbackHeight}">
+          <svg xmlns="http://www.w3.org/2000/svg" width="${fallbackWidth}" height="${fallbackHeight}">
+            <foreignObject width="${fallbackWidth}" height="${fallbackHeight}">
               <div xmlns="http://www.w3.org/1999/xhtml">
                 ${generateCleanTimetableHtml({
                   studentName,
@@ -967,7 +995,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
         });
 
         const canvas = document.createElement('canvas');
-        canvas.width = 960;
+        canvas.width = fallbackWidth;
         canvas.height = fallbackHeight;
         const ctx = canvas.getContext('2d');
         if (ctx) {
@@ -1098,7 +1126,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
                   ? 'Weekly English Study Plan (WEEKLY ENGLISH TIMETABLE GRID)' 
                   : 'ផែនការសិក្សាភាសាអង់គ្លេសប្រចាំសប្ដាហ៍ (WEEKLY ENGLISH TIMETABLE GRID)'}
               </h2>
-              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-200 font-khmer truncate sm:whitespace-normal">
+              <p id="timetable-header-subtitle" className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-200 font-khmer truncate sm:whitespace-normal">
                 {isEn 
                   ? 'Structured 7-day study plan with time slots, skill distribution, and progress tracking.' 
                   : 'តារាងបែងចែកម៉ោងសិក្សា ជំនាញ និងខ្លឹមសាររៀន ៧ ថ្ងៃក្នុងមួយសប្តាហ៍ ដើម្បីធានាប្រសិទ្ធភាពនៃការរៀន។'}
@@ -1183,7 +1211,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
                - Prevents card clipping, text truncation, and badge overlap
                - Stacks cleanly on mobile screens (<640px)
            ======================================================== */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 bg-slate-50/80 rounded-xl p-2.5 border border-slate-200/80">
+        <div id="timetable-credentials-bar" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 bg-slate-50/80 rounded-xl p-2.5 border border-slate-200/80">
           
           {/* 1. Student Name */}
           <div className="p-2 sm:p-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-2.5 min-w-0">
@@ -1621,8 +1649,8 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
         {/* ========================================================
             5) COMPACT FOOTER: SUMMARY STATS & MOTIVATIONAL PROGRESS
            ======================================================== */}
-        <div className="bg-slate-50 p-2.5 sm:p-3 border border-slate-200 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs font-khmer">
-          <div className="flex items-center gap-3 sm:gap-4 flex-wrap justify-between sm:justify-start w-full sm:w-auto">
+        <div id="timetable-summary-footer" className="bg-slate-50 p-2.5 sm:p-3 border border-slate-200 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs font-khmer">
+          <div id="timetable-summary-stats" className="flex items-center gap-3 sm:gap-4 flex-wrap justify-between sm:justify-start w-full sm:w-auto">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
               <span className="text-slate-600">
@@ -1644,7 +1672,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
           </div>
 
           {/* Progress Bar */}
-          <div className="flex items-center gap-2 w-full sm:w-52">
+          <div id="timetable-progress-bar-wrap" className="flex items-center gap-2 w-full sm:w-52">
             <span className="text-[11px] font-bold text-slate-500">{completionRate}%</span>
             <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
               <div 

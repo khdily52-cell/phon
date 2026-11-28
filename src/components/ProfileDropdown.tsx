@@ -19,9 +19,11 @@ import {
   Languages,
   BarChart3,
   ArrowRightLeft,
-  Edit3
+  Edit3,
+  Lock
 } from 'lucide-react';
 import { UserProgress, ThemeColorId, UserRole } from '../types';
+import { MAX_PLACEMENT_ATTEMPTS, getPlacementTestAttempts, isPlacementTestLocked } from '../utils/progression';
 import { getLevelRankTitle } from '../utils/storage';
 import { THEME_COLORS } from './ThemeAndFontSettingsModal';
 import { isMasterAdmin, isDeveloperRole, hasAdminPrivilege, getCleanDisplayName, canAccessContentPortal } from '../utils/memberStorage';
@@ -625,53 +627,61 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
               <span>{isEn ? 'Learning Tools' : 'ឧបករណ៍សិក្សា (Learning Tools)'}</span>
             </div>
 
-            {/* Placement Test */}
-            <button
-              id="dropdown-btn-placement-test"
-              type="button"
-              onClick={() => {
-                setShowProfileMenu(false);
-                onOpenPlacementTest?.();
-              }}
-              className="w-full px-3 py-2 rounded-xl hover:bg-indigo-50 dark:hover:bg-slate-800 text-slate-800 dark:text-white flex items-center justify-between transition cursor-pointer text-left group"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 group-hover:bg-indigo-200 transition-colors">
-                  <GraduationCap className="w-4 h-4" />
-                </div>
-                <span className="font-bold text-slate-800 dark:text-white text-xs leading-tight font-khmer">
-                  {isEn ? 'Proficiency Placement Test' : 'តេស្តវាស់ស្ទង់សមត្ថភាព'}
-                </span>
-              </div>
-              <span className="text-[10px] px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 font-bold font-khmer">
-                {isEn 
-                  ? (progress.hasCompletedPlacementTest ? 'Retake' : 'Start') 
-                  : (progress.hasCompletedPlacementTest ? 'ធ្វើឡើងវិញ' : 'ចាប់ផ្តើម')}
-              </span>
-            </button>
-
-            {/* Certificate */}
-            <button
-              id="dropdown-btn-certificate"
-              type="button"
-              onClick={() => {
-                setShowProfileMenu(false);
-                onOpenCertificate();
-              }}
-              className="w-full px-3 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-slate-800 text-slate-800 dark:text-white flex items-center justify-between transition cursor-pointer text-left group"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 group-hover:bg-amber-200 transition-colors">
-                  <Award className="w-4 h-4" />
-                </div>
-                <span className={`font-bold text-slate-800 dark:text-white text-xs leading-tight ${isEn ? 'font-sans' : 'font-khmer'}`}>
-                  {isEn ? 'Certificate of Completion' : 'វិញ្ញាបនបត្របញ្ជាក់ការសិក្សា'}
-                </span>
-              </div>
-              <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-bold whitespace-nowrap font-khmer">
-                {isEn ? 'View' : 'មើល'}
-              </span>
-            </button>
+            {/* Placement Test (Locked after 2 attempts for learners) */}
+            {(() => {
+              const placementAttempts = getPlacementTestAttempts(progress);
+              const placementLocked = isPlacementTestLocked(progress);
+              return (
+                <button
+                  id="dropdown-btn-placement-test"
+                  type="button"
+                  disabled={placementLocked}
+                  onClick={() => {
+                    if (placementLocked) return;
+                    setShowProfileMenu(false);
+                    onOpenPlacementTest?.();
+                  }}
+                  className={`w-full px-3 py-2 rounded-xl flex items-center justify-between transition text-left group ${
+                    placementLocked
+                      ? 'bg-slate-100/80 dark:bg-slate-800/60 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-75'
+                      : 'hover:bg-indigo-50 dark:hover:bg-slate-800 text-slate-800 dark:text-white cursor-pointer'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className={`p-1.5 rounded-lg transition-colors shrink-0 ${
+                      placementLocked
+                        ? 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
+                        : 'bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 group-hover:bg-indigo-200'
+                    }`}>
+                      {placementLocked ? <Lock className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
+                    </div>
+                    <div className="min-w-0">
+                      <span className={`block font-bold text-xs leading-tight font-khmer truncate ${
+                        placementLocked ? 'text-slate-500 dark:text-slate-400' : 'text-slate-800 dark:text-white'
+                      }`}>
+                        {isEn ? 'Proficiency Placement Test' : 'តេស្តវាស់ស្ទង់សមត្ថភាព'}
+                      </span>
+                      <span className="block text-[10px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                        {isEn
+                          ? `${Math.min(placementAttempts, MAX_PLACEMENT_ATTEMPTS)} / ${MAX_PLACEMENT_ATTEMPTS} attempts used`
+                          : `បានប្រើ ${Math.min(placementAttempts, MAX_PLACEMENT_ATTEMPTS)} / ${MAX_PLACEMENT_ATTEMPTS} ដង`}
+                      </span>
+                    </div>
+                  </div>
+                  <span className={`text-[10px] px-2 py-0.5 rounded-md font-bold font-khmer shrink-0 ${
+                    placementLocked
+                      ? 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                      : 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200'
+                  }`}>
+                    {placementLocked
+                      ? (isEn ? 'Locked' : 'ចាក់សោ')
+                      : isEn
+                      ? (placementAttempts > 0 ? 'Retake' : 'Start')
+                      : (placementAttempts > 0 ? 'ធ្វើឡើងវិញ' : 'ចាប់ផ្តើម')}
+                  </span>
+                </button>
+              );
+            })()}
           </div>
 
           {/* Section: Administration & Member Management (if Admin/Developer) */}

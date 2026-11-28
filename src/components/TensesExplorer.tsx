@@ -8,6 +8,7 @@ import {
   Search,
   Layers,
   Zap,
+  ArrowLeft,
   ArrowRight,
   ChevronDown,
   History,
@@ -80,11 +81,6 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'present' | 'past' | 'future'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedTenseId, setExpandedTenseId] = useState<string | null>(null);
-  const [openSections, setOpenSections] = useState<Record<'present' | 'past' | 'future', boolean>>({
-    present: true,
-    past: true,
-    future: true,
-  });
   const [showFormulaTable, setShowFormulaTable] = useState(false);
   const [isGrammarPlayerOpen, setIsGrammarPlayerOpen] = useState(false);
   const [selectedGrammarLevel, setSelectedGrammarLevel] = useState<GrammarCefrLevel>('A1');
@@ -104,14 +100,23 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
     await speakEnglish(text, progress.speechRate);
   };
 
-  const toggleSection = (cat: 'present' | 'past' | 'future') => {
-    setOpenSections((prev) => ({ ...prev, [cat]: !prev[cat] }));
+  const handleSelectMainCategory = (cat: 'present' | 'past' | 'future') => {
+    setSelectedCategory(cat);
+    setExpandedTenseId(null);
   };
 
-  const visibleSections = TENSE_SECTIONS.filter((sec) => {
-    if (selectedCategory !== 'all' && sec.category !== selectedCategory) return false;
-    return filteredTenses.some((t) => t.category === sec.category);
-  });
+  const handleBackToMainCategories = () => {
+    setSelectedCategory('all');
+    setExpandedTenseId(null);
+    setSearchQuery('');
+  };
+
+  const activeMainSection =
+    selectedCategory !== 'all'
+      ? TENSE_SECTIONS.find((sec) => sec.category === selectedCategory) || null
+      : null;
+
+  const isSearchingInOverview = selectedCategory === 'all' && searchQuery.trim().length > 0;
 
   const renderTenseCard = (tense: EnglishTense) => {
     const isExpanded = expandedTenseId === tense.id;
@@ -469,7 +474,11 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
             <button
               key={cat.id}
               type="button"
-              onClick={() => setSelectedCategory(cat.id as 'all' | 'present' | 'past' | 'future')}
+              onClick={() => {
+                const nextCat = cat.id as 'all' | 'present' | 'past' | 'future';
+                setSelectedCategory(nextCat);
+                setExpandedTenseId(null);
+              }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                 selectedCategory === cat.id
                   ? 'bg-white dark:bg-slate-900 text-indigo-900 dark:text-sky-300 shadow-xs font-bold'
@@ -486,7 +495,7 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
           <Search className="w-4 h-4 text-slate-400 dark:text-sky-400/80 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search tense or formula..."
+            placeholder={isEn ? 'Search tense or formula...' : 'ស្វែងរកកាល ឬរូបមន្ត...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-8 py-2 bg-slate-50/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 dark:focus:ring-sky-500/40 focus:bg-white dark:focus:bg-slate-900 transition"
@@ -505,67 +514,133 @@ export const TensesExplorer: React.FC<TensesExplorerProps> = ({
         </div>
       </div>
 
-      {/* 3 Main Grouped Sections: Present, Past, Future */}
-      <div className="space-y-6">
-        {visibleSections.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            {isEn ? 'No tenses match your search.' : 'មិនមានកាលណាត្រូវនឹងការស្វែងរករបស់អ្នកទេ។'}
+      {/* Overview (3 Main Tenses) OR Focused Sub-Tense Drill-Down View */}
+      {activeMainSection ? (
+        <section
+          id={`tense-subview-${activeMainSection.category}`}
+          className="rounded-3xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/95 shadow-xs overflow-hidden animate-in fade-in duration-200"
+        >
+          {/* Top Sub-View Bar with Prominent Back Button */}
+          <div className={`p-4 sm:p-5 border-b border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${activeMainSection.headerAccent}`}>
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                id="btn-tenses-back"
+                type="button"
+                onClick={handleBackToMainCategories}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-white text-xs font-bold shadow-2xs transition cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span>{isEn ? 'Back' : 'ថយក្រោយ'}</span>
+              </button>
+
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${activeMainSection.iconBg}`}>
+                  <activeMainSection.Icon className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
+                      {isEn ? activeMainSection.titleEn : `${activeMainSection.titleEn} (${activeMainSection.titleKh})`}
+                    </h2>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${activeMainSection.badgeClass}`}>
+                      {filteredTenses.length} {filteredTenses.length === 1 ? 'Tense' : 'Tenses'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 font-khmer">
+                    {isEn ? activeMainSection.subtitleEn : activeMainSection.subtitleKh}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
-        ) : (
-          visibleSections.map((section) => {
-            const sectionTenses = filteredTenses.filter((t) => t.category === section.category);
-            const isSectionOpen = openSections[section.category] || Boolean(searchQuery.trim());
+
+          {/* Focused Sub-Tenses List */}
+          <div className="p-3 sm:p-5 space-y-3 bg-slate-50/50 dark:bg-slate-950/60">
+            {filteredTenses.length === 0 ? (
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                {isEn ? 'No tenses match your search in this category.' : 'មិនមានកាលណាត្រូវនឹងការស្វែងរកក្នុងផ្នែកនេះទេ។'}
+              </div>
+            ) : (
+              filteredTenses.map((tense) => renderTenseCard(tense))
+            )}
+          </div>
+        </section>
+      ) : isSearchingInOverview ? (
+        <section className="rounded-3xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/95 shadow-xs overflow-hidden space-y-3 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3 flex-wrap pb-2 border-b border-slate-200 dark:border-slate-800">
+            <button
+              id="btn-tenses-back"
+              type="button"
+              onClick={handleBackToMainCategories}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white text-xs font-bold transition cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>{isEn ? 'Back' : 'ថយក្រោយ'}</span>
+            </button>
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              {filteredTenses.length} {isEn ? 'matching tenses' : 'លទ្ធផលដែលរកឃើញ'}
+            </span>
+          </div>
+
+          {filteredTenses.length === 0 ? (
+            <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              {isEn ? 'No tenses match your search.' : 'មិនមានកាលណាត្រូវនឹងការស្វែងរករបស់អ្នកទេ។'}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredTenses.map((tense) => renderTenseCard(tense))}
+            </div>
+          )}
+        </section>
+      ) : (
+        /* Default Overview: Show ONLY the 3 Main Tense Categories cleanly */
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {TENSE_SECTIONS.map((section) => {
+            const categoryCount = ENGLISH_TENSES.filter((t) => t.category === section.category).length;
             const SectionIcon = section.Icon;
 
             return (
-              <section
+              <button
                 key={section.category}
                 id={`tense-section-${section.category}`}
-                className="rounded-3xl border border-slate-200/90 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/60 shadow-xs overflow-hidden"
+                type="button"
+                onClick={() => handleSelectMainCategory(section.category)}
+                className="group text-left rounded-3xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/95 hover:border-indigo-400 dark:hover:border-sky-500/70 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4 cursor-pointer"
               >
-                {/* Section Header */}
-                <button
-                  type="button"
-                  onClick={() => toggleSection(section.category)}
-                  className={`w-full p-4 sm:p-5 flex items-center justify-between gap-3 border-b transition-colors cursor-pointer text-left ${section.headerAccent} ${
-                    isSectionOpen ? 'border-slate-200/80 dark:border-slate-700/80' : 'border-transparent'
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${section.iconBg}`}>
-                      <SectionIcon className="w-5 h-5" />
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ${section.iconBg}`}>
+                      <SectionIcon className="w-6 h-6" />
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
-                          {isEn ? section.titleEn : `${section.titleEn} (${section.titleKh})`}
-                        </h2>
-                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${section.badgeClass}`}>
-                          {sectionTenses.length} {sectionTenses.length === 1 ? 'Tense' : 'Tenses'}
-                        </span>
+                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${section.badgeClass}`}>
+                      {categoryCount} {isEn ? 'Tenses' : 'កាល'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h2 className="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
+                      {isEn ? section.titleEn : `${section.titleEn}`}
+                    </h2>
+                    {!isEn && (
+                      <div className="text-sm font-khmer font-bold text-indigo-700 dark:text-sky-300 mt-0.5">
+                        {section.titleKh}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate font-khmer">
-                        {isEn ? section.subtitleEn : section.subtitleKh}
-                      </p>
-                    </div>
+                    )}
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed font-khmer">
+                      {isEn ? section.subtitleEn : section.subtitleKh}
+                    </p>
                   </div>
+                </div>
 
-                  <div className="w-8 h-8 rounded-xl bg-white/80 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
-                    <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isSectionOpen ? 'rotate-180' : ''}`} />
-                  </div>
-                </button>
-
-                {/* Compact Tenses inside this Section (Click a tense to expand its full options & guide) */}
-                {isSectionOpen && (
-                  <div className="p-3 sm:p-4 space-y-2.5 bg-slate-50/40 dark:bg-slate-950/30">
-                    {sectionTenses.map((tense) => renderTenseCard(tense))}
-                  </div>
-                )}
-              </section>
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-indigo-700 dark:text-sky-300">
+                  <span>{isEn ? `Open ${categoryCount} Sub-Tenses` : `ចូលមើល ${categoryCount} កាលរង`}</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </button>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
 
       <GrammarLessonPlayer
         isOpen={isGrammarPlayerOpen}

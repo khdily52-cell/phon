@@ -53,6 +53,7 @@ export const DEFAULT_PROGRESS: UserProgress = {
   appLanguage: 'en',
   failedQuizAttempts: 0,
   quizLockedUntil: undefined,
+  placementTestAttempts: 0,
 };
 
 // Seed default verified credentials

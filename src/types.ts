@@ -449,6 +449,7 @@ export interface UserProgress {
   failedQuizAttempts?: number;
   quizLockedUntil?: string;
   hasCompletedPlacementTest?: boolean;
+  placementTestAttempts?: number;
   placementTestScore?: number;
   placementAssignedLevel?: DifficultyLevel;
   activeViewRole?: UserRole;

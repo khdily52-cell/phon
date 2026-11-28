@@ -259,9 +259,10 @@ export function calculateLevelProgress(level: DifficultyLevel, progress: UserPro
   // Each curriculum lesson is accompanied by a mastery quiz/test
   const totalTests = levelLessons.length;
 
-  // Passed tests for this level (accuracy >= 50%)
+  // Passed tests for this level (accuracy >= configured passing threshold)
+  const passRatio = getLevelPassThreshold() / 100;
   const passedQuizzes = (progress.quizHistory || []).filter(
-    (q) => q.level === level && (q.score / Math.max(q.total, 1)) >= 0.5
+    (q) => q.level === level && q.total > 0 && q.score / q.total >= passRatio
   );
 
   // Lesson IDs that have a passed quiz
@@ -291,3 +292,35 @@ export function calculateLevelProgress(level: DifficultyLevel, progress: UserPro
     isFullyComplete,
   };
 }
+
+export const MAX_PLACEMENT_ATTEMPTS = 2;
+
+export function getPlacementTestAttempts(progress?: Partial<UserProgress> | null): number {
+  if (typeof progress?.placementTestAttempts === 'number' && Number.isFinite(progress.placementTestAttempts)) {
+    return Math.max(0, Math.floor(progress.placementTestAttempts));
+  }
+  if (
+    progress?.hasCompletedPlacementTest &&
+    typeof progress?.placementTestScore === 'number' &&
+    progress.placementTestScore > 0
+  ) {
+    return 1;
+  }
+  return 0;
+}
+
+export function isPlacementTestLocked(progress?: Partial<UserProgress> | null): boolean {
+  const currentRole = String(progress?.activeViewRole || progress?.role || 'Student').toLowerCase();
+  const canBypassLock =
+    ['admin', 'teacher', 'developer', 'creator'].includes(currentRole) ||
+    Boolean(progress?.isDeveloperMode);
+  if (canBypassLock) {
+    return false;
+  }
+  return getPlacementTestAttempts(progress) >= MAX_PLACEMENT_ATTEMPTS;
+}
+
+export function isPlacementCertificateEarned(_progress?: Partial<UserProgress> | null): boolean {
+  return false;
+}
+

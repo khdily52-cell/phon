@@ -455,18 +455,18 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
         <button
           id="btn-flashcard-prev"
           onClick={handlePrev}
-          className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors"
+          className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" />
-          <span>{isEn ? 'Previous' : 'Previous / ថយក្រោយ'}</span>
+          <span className={isEn ? 'font-sans' : 'font-khmer'}>{isEn ? 'Previous' : 'ថយក្រោយ'}</span>
         </button>
 
         <button
           id="btn-flashcard-next"
           onClick={handleNext}
-          className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-white text-xs sm:text-sm font-semibold transition-colors shadow-xs cursor-pointer bg-emerald-600 hover:bg-emerald-700 active:scale-95"
+          className="btn-accent-next flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer active:scale-95"
         >
-          <span>{isEn ? 'Next' : 'Next / បន្ទាប់'}</span>
+          <span className={isEn ? 'font-sans' : 'font-khmer'}>{isEn ? 'Next' : 'បន្ទាប់'}</span>
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>

@@ -1694,8 +1694,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
             </div>
           </div>
 
-          {/* Quick Shortcuts: 12 Tenses & Quiz Arena */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 font-khmer">
+          {/* Quick Shortcut: 12 Tenses Master Guide */}
+          <div className="font-khmer">
             <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-indigo-500 via-indigo-600 to-blue-600 text-white border border-indigo-400/80 flex items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-3">
                 <span className="text-2xl">⚡</span>
@@ -1716,28 +1716,6 @@ export const LessonView: React.FC<LessonViewProps> = ({
                 className="px-3.5 py-1.5 rounded-xl bg-white text-indigo-900 hover:bg-indigo-50 text-xs font-bold transition shrink-0 cursor-pointer shadow-xs"
               >
                 {t.studyTense}
-              </button>
-            </div>
-
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 text-amber-950 flex items-center justify-between gap-3 shadow-xs">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">🎯</span>
-                <div>
-                  <h4 className="font-bold text-sm">កម្រង Quiz សាកល្បងសមត្ថភាព</h4>
-                  <p className="text-[11px] text-amber-700">Quiz Arena • Collect XP & Medals</p>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  if (onNavigateToTab) {
-                    onNavigateToTab('quiz');
-                  } else {
-                    onStartQuizForLesson(beginnerLessons[0]?.id || 'beg-1');
-                  }
-                }}
-                className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shrink-0 cursor-pointer shadow-xs"
-              >
-                ចូលធ្វើ Quiz
               </button>
             </div>
           </div>
@@ -2719,13 +2697,13 @@ export const LessonView: React.FC<LessonViewProps> = ({
                   <span>{activeVocabIndex + 1} / {activeVocabularyList.length}</span>
                 </div>
 
-                {/* Right: Primary-colored 'បន្ទាប់ ›' (Next) */}
+                {/* Right: Accent-synced 'បន្ទាប់ ›' (Next) */}
                 {activeVocabIndex < (activeVocabularyList?.length || 1) - 1 ? (
                   <button
                     type="button"
                     id="btn-lesson-nav-next"
                     onClick={() => setActiveVocabIndex((prev) => prev + 1)}
-                    className="px-6 sm:px-8 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm font-khmer shadow-sm hover:shadow transition-all cursor-pointer flex items-center gap-1.5"
+                    className="btn-accent-next px-6 sm:px-8 py-2.5 rounded-xl text-white font-bold text-xs sm:text-sm font-khmer transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
                   >
                     <span>{isEn ? 'Next ›' : 'បន្ទាប់ ›'}</span>
                   </button>
@@ -3140,10 +3118,10 @@ export const LessonView: React.FC<LessonViewProps> = ({
                   setSelectedLesson(null);
                   onStartQuizForLesson(targetQuiz);
                 }}
-                className="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer group active:scale-98 font-khmer"
+                className="btn-accent-next w-full py-3.5 px-4 rounded-2xl text-white text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer group active:scale-98 font-khmer"
               >
                 <span className="text-base group-hover:scale-110 transition-transform">🎯</span>
-                <span>{isEn ? 'Practice Quiz' : '🎯 ធ្វើតេស្តអនុវត្ត (Practice Quiz)'}</span>
+                <span>{isEn ? 'Practice Quiz' : 'ធ្វើតេស្តអនុវត្ត (Quiz)'}</span>
               </button>
 
               {/* Option A: Back to Lessons */}
@@ -3159,7 +3137,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                 className="w-full py-3.5 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-200 dark:border-slate-700 active:scale-98 font-khmer"
               >
                 <span>📚</span>
-                <span>{isEn ? 'Back to Lessons' : '📚 ត្រឡប់ទៅមេរៀន (Back to Lessons)'}</span>
+                <span>{isEn ? 'Back to Lessons' : 'ត្រឡប់ទៅមេរៀនវិញ'}</span>
               </button>
             </div>
           </div>

@@ -16,8 +16,17 @@ import {
   ensureClientStorageInitialized,
   getAccountApprovalStatus
 } from './utils/storage';
-import { isLevelUnlocked, areAllLevelsCompleted, isBeginnerLevelFullyCompleted, isIntermediateLevelFullyCompleted } from './utils/progression';
-import { loadBrandConfig, saveBrandConfig, DEFAULT_BRAND_CONFIG } from './utils/brandConfig';
+import {
+  isLevelUnlocked,
+  areAllLevelsCompleted,
+  isBeginnerLevelFullyCompleted,
+  isIntermediateLevelFullyCompleted,
+  isAdvancedLevelFullyCompleted,
+  isPlacementTestLocked,
+  getPlacementTestAttempts,
+  MAX_PLACEMENT_ATTEMPTS
+} from './utils/progression';
+import { loadBrandConfig, saveBrandConfig, DEFAULT_BRAND_CONFIG, getLevelPassThreshold } from './utils/brandConfig';
 import {
   saveAndSyncAvatar,
   getStoredUserAvatar,
@@ -246,8 +255,12 @@ function AppContent() {
   });
   const isDevUser = canUserSwitchRole || activeEffectiveRole === 'Developer' || activeEffectiveRole === 'Teacher';
 
-  // Trigger Placement Test immediately on onboarding for regular users if not yet completed
-  const shouldTriggerPlacementTest = isLoggedIn && !progress.hasCompletedPlacementTest && !isDevUser;
+  // Trigger Placement Test immediately on onboarding for regular users if not yet completed and under 2 attempts
+  const shouldTriggerPlacementTest =
+    isLoggedIn &&
+    !progress.hasCompletedPlacementTest &&
+    !isDevUser &&
+    !isPlacementTestLocked(progress);
   const isPlacementModalVisible = isPlacementTestOpen || shouldTriggerPlacementTest;
 
   // Quiz specific triggers
@@ -608,50 +621,70 @@ function AppContent() {
     }, 2500);
   };
 
-  // Complete Placement Test and auto-assign level (Requirement 1 & 3)
-  const handleCompletePlacementTest = (
+  const applyPlacementOutcome = (
     assignedLevel: DifficultyLevel,
     unlockedLevels: DifficultyLevel[],
     scorePercent: number,
-    openCertImmediately?: boolean
+    incrementAttempt: boolean
   ) => {
-    const certId = `AEA-CEFR-${Math.floor(100000 + Math.random() * 900000)}`;
-    const issueDate = new Date().toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-
     setProgress((prev) => {
       const mergedUnlocked = Array.from(new Set([...(prev.unlockedLevels || ['beginner']), ...unlockedLevels]));
+      const prevAttempts = getPlacementTestAttempts(prev);
+      const nextAttempts = incrementAttempt
+        ? Math.min(MAX_PLACEMENT_ATTEMPTS, prevAttempts + 1)
+        : prevAttempts;
+
       return {
         ...prev,
         hasCompletedPlacementTest: true,
+        placementTestAttempts: nextAttempts,
         placementTestScore: scorePercent,
         placementAssignedLevel: assignedLevel,
         currentLevel: assignedLevel,
         unlockedLevels: mergedUnlocked,
-        placementCertificateId: prev.placementCertificateId || certId,
-        placementCertificateIssuedDate: prev.placementCertificateIssuedDate || issueDate,
-        certificateId: prev.certificateId || certId,
-        certificateIssuedDate: prev.certificateIssuedDate || issueDate,
       };
     });
+  };
+
+  // Persist placement attempt immediately when user submits or timer expires
+  const handlePlacementAttemptSubmitted = (
+    assignedLevel: DifficultyLevel,
+    unlockedLevels: DifficultyLevel[],
+    scorePercent: number
+  ) => {
+    applyPlacementOutcome(assignedLevel, unlockedLevels, scorePercent, true);
+  };
+
+  // Complete Placement Test and auto-assign level (no premature certificate toast)
+  const handleCompletePlacementTest = (
+    assignedLevel: DifficultyLevel,
+    unlockedLevels: DifficultyLevel[],
+    scorePercent: number,
+    _openCertImmediately?: boolean,
+    isSubmittedAttempt: boolean = true
+  ) => {
+    if (!isSubmittedAttempt) {
+      applyPlacementOutcome(assignedLevel, unlockedLevels, scorePercent, false);
+    }
 
     setIsPlacementTestOpen(false);
 
-    if (openCertImmediately) {
-      setCertificateInitialLevel('placement');
-      setIsCertificateOpen(true);
-    } else {
-      setRoleToast(isEn 
-        ? `Placement Complete! Level: ${assignedLevel.toUpperCase()} (${scorePercent}%) • CEFR Certificate Ready!`
-        : `ការវាស់ស្ទង់បានជោគជ័យ! កម្រិតរបស់អ្នកគឺ: ${assignedLevel.toUpperCase()} (${scorePercent}%) • វិញ្ញាបនបត្រ CEFR ត្រូវបានបង្កើតជូន!`
+    if (isSubmittedAttempt) {
+      setRoleToast(
+        isEn
+          ? `Placement Complete! Assigned Level: ${assignedLevel.toUpperCase()} (${scorePercent}%)`
+          : `ការវាស់ស្ទង់បានបញ្ចប់! កម្រិតរបស់អ្នកគឺ៖ ${assignedLevel.toUpperCase()} (${scorePercent}%)`
       );
-      setTimeout(() => {
-        setRoleToast('');
-      }, 4500);
+    } else {
+      setRoleToast(
+        isEn
+          ? 'Learning path set to Beginner level.'
+          : 'បានកំណត់ផ្លូវសិក្សាចាប់ផ្តើមពីកម្រិតដំបូង (Beginner)។'
+      );
     }
+    setTimeout(() => {
+      setRoleToast('');
+    }, 4500);
   };
 
   // Developer Bypass of Placement Test (Requirement 1)
@@ -669,16 +702,20 @@ function AppContent() {
     }, 3500);
   };
 
-  // Open Certificate Modal (Requirement 3: supports level parameter or smart default)
+  // Open Certificate Modal (supports level parameter or first earned certificate)
   const handleOpenCertificate = (level?: CertificateCategory | DifficultyLevel) => {
-    if (level) {
+    if (level && level !== 'placement') {
       setCertificateInitialLevel(level as CertificateCategory);
     } else {
-      const isDev = progress.role === 'Developer';
-      if (!isDev && progress.hasCompletedPlacementTest && !areAllLevelsCompleted(progress)) {
-        setCertificateInitialLevel('placement');
-      } else {
+      const isDev = activeEffectiveRole === 'Developer';
+      if (isDev || areAllLevelsCompleted(progress)) {
         setCertificateInitialLevel('all');
+      } else if (isAdvancedLevelFullyCompleted(progress)) {
+        setCertificateInitialLevel('advanced');
+      } else if (isIntermediateLevelFullyCompleted(progress)) {
+        setCertificateInitialLevel('intermediate');
+      } else {
+        setCertificateInitialLevel('beginner');
       }
     }
     setIsCertificateOpen(true);
@@ -1014,7 +1051,18 @@ function AppContent() {
         onOpenAdmin={() => setIsAdminBrandingOpen(true)}
         onOpenAdminMembers={() => setIsAdminMembersOpen(true)}
         onOpenPersonalQr={() => setIsPersonalQrOpen(true)}
-        onOpenPlacementTest={() => setIsPlacementTestOpen(true)}
+        onOpenPlacementTest={() => {
+          if (!isDevUser && isPlacementTestLocked(progress)) {
+            setRoleToast(
+              isEn
+                ? `Placement Test is locked (${MAX_PLACEMENT_ATTEMPTS}/${MAX_PLACEMENT_ATTEMPTS} attempts used).`
+                : `តេស្តវាស់ស្ទង់សមត្ថភាពត្រូវបានចាក់សោ (${MAX_PLACEMENT_ATTEMPTS}/${MAX_PLACEMENT_ATTEMPTS} ដង)។`
+            );
+            setTimeout(() => setRoleToast(''), 3500);
+            return;
+          }
+          setIsPlacementTestOpen(true);
+        }}
         onToggleRole={handleToggleRole}
         canSwitchRole={canUserSwitchRole}
         onLogout={handleLogout}
@@ -1363,12 +1411,13 @@ function AppContent() {
         />
       )}
 
-      {/* Placement Test Modal (Mandatory first-time entry for Students + On-demand Retake) */}
+      {/* Placement Test Modal (Mandatory first-time entry for Students + Up to 2 total attempts) */}
       {isPlacementModalVisible && (
         <PlacementTestModal
           isOpen={isPlacementModalVisible}
           progress={progress}
           onClose={() => setIsPlacementTestOpen(false)}
+          onAttemptSubmitted={handlePlacementAttemptSubmitted}
           onComplete={handleCompletePlacementTest}
           onBypassDev={handleBypassPlacementDev}
         />

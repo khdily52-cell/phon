@@ -588,8 +588,8 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
             )}
             <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
-                className="h-full bg-sky-500 rounded-full transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
+                className="h-full rounded-full transition-all duration-300"
+                style={{ width: `${progressPct}%`, background: 'var(--theme-gradient)' }}
               />
             </div>
           </div>
@@ -598,7 +598,7 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
             type="button"
             id="btn-grammar-player-next"
             onClick={handleNext}
-            className="bg-slate-800 hover:bg-slate-900 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white rounded-full px-6 py-2.5 text-sm font-bold transition cursor-pointer shadow-xs active:scale-[0.98]"
+            className="btn-accent-next text-white rounded-full px-6 py-2.5 text-sm font-bold transition cursor-pointer active:scale-[0.98]"
           >
             {isLastCard
               ? onTakeLevelQuiz
@@ -608,7 +608,9 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
                 : isEn
                 ? 'Done'
                 : 'រួចរាល់'
-              : 'Next'}
+              : isEn
+              ? 'Next ›'
+              : 'បន្ទាប់ ›'}
           </button>
         </div>
       </div>

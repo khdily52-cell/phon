@@ -5,7 +5,6 @@ import {
   HelpCircle, 
   Layers, 
   Search, 
-  Award, 
   User, 
   Settings, 
   LogOut, 
@@ -22,9 +21,11 @@ import {
   GraduationCap,
   KeyRound,
   BarChart3,
-  Edit3
+  Edit3,
+  Lock
 } from 'lucide-react';
 import { UserProgress, DifficultyLevel, UserRole, NavigationTab } from '../types';
+import { MAX_PLACEMENT_ATTEMPTS, getPlacementTestAttempts, isPlacementTestLocked } from '../utils/progression';
 import { isDeveloperRole, hasAdminPrivilege, getCleanDisplayName, canAccessContentPortal } from '../utils/memberStorage';
 import { THEME_COLORS } from './ThemeAndFontSettingsModal';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -468,53 +469,60 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
               <ChevronRight className="w-3 h-3 text-slate-400 group-hover:text-blue-600 transition-colors" />
             </button>
 
-            {/* Placement Test */}
-            {onOpenPlacementTest && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenPlacementTest();
-                }}
-                className="w-full px-2.5 py-1.5 sm:py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-indigo-50/60 dark:hover:bg-slate-700/80 border border-slate-200/90 dark:border-slate-700 shadow-2xs hover:border-indigo-300 text-slate-700 dark:text-slate-100 flex items-center justify-between transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 group-hover:bg-indigo-200 transition-colors">
-                    <GraduationCap className="w-3.5 h-3.5" />
+            {/* Placement Test (Locked after 2 attempts for learners) */}
+            {onOpenPlacementTest && (() => {
+              const placementAttempts = getPlacementTestAttempts(progress);
+              const placementLocked = isPlacementTestLocked(progress);
+              return (
+                <button
+                  type="button"
+                  disabled={placementLocked}
+                  onClick={() => {
+                    if (placementLocked) return;
+                    onClose();
+                    onOpenPlacementTest();
+                  }}
+                  className={`w-full px-2.5 py-1.5 sm:py-2 rounded-xl border shadow-2xs flex items-center justify-between transition-all group ${
+                    placementLocked
+                      ? 'bg-slate-100 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/70 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-75'
+                      : 'bg-white dark:bg-slate-800 hover:bg-indigo-50/60 dark:hover:bg-slate-700/80 border-slate-200/90 dark:border-slate-700 hover:border-indigo-300 text-slate-700 dark:text-slate-100 cursor-pointer'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className={`p-1.5 rounded-lg transition-colors shrink-0 ${
+                      placementLocked
+                        ? 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
+                        : 'bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 group-hover:bg-indigo-200'
+                    }`}>
+                      {placementLocked ? <Lock className="w-3.5 h-3.5" /> : <GraduationCap className="w-3.5 h-3.5" />}
+                    </div>
+                    <div className="min-w-0 text-left">
+                      <span className={`block font-khmer font-bold text-[10.5px] sm:text-[11px] leading-tight truncate ${
+                        placementLocked ? 'text-slate-500 dark:text-slate-400' : 'text-slate-800 dark:text-white group-hover:text-indigo-950 dark:group-hover:text-white'
+                      }`}>
+                        {isEn ? 'Proficiency Placement Test' : 'តេស្តវាស់ស្ទង់សមត្ថភាព'}
+                      </span>
+                      <span className="block text-[9px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        {isEn
+                          ? `${Math.min(placementAttempts, MAX_PLACEMENT_ATTEMPTS)} / ${MAX_PLACEMENT_ATTEMPTS} attempts`
+                          : `${Math.min(placementAttempts, MAX_PLACEMENT_ATTEMPTS)} / ${MAX_PLACEMENT_ATTEMPTS} ដង`}
+                      </span>
+                    </div>
                   </div>
-                  <span className="font-khmer font-bold text-[10.5px] sm:text-[11px] text-slate-800 dark:text-white leading-tight group-hover:text-indigo-950 dark:group-hover:text-white transition-colors">
-                    {isEn ? 'Proficiency Placement Test' : 'តេស្តវាស់ស្ទង់សមត្ថភាព'}
+                  <span className={`text-[8.5px] px-1.5 py-0.5 rounded-md font-bold font-khmer shrink-0 ${
+                    placementLocked
+                      ? 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                      : 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200'
+                  }`}>
+                    {placementLocked
+                      ? (isEn ? 'Locked' : 'ចាក់សោ')
+                      : isEn
+                      ? (placementAttempts > 0 ? 'Retake' : 'Start')
+                      : (placementAttempts > 0 ? 'ធ្វើឡើងវិញ' : 'ចាប់ផ្តើម')}
                   </span>
-                </div>
-                <span className="text-[8.5px] px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 font-bold font-khmer">
-                  {isEn 
-                    ? (progress.hasCompletedPlacementTest ? 'Retake' : 'Start') 
-                    : (progress.hasCompletedPlacementTest ? 'ធ្វើឡើងវិញ' : 'ចាប់ផ្តើម')}
-                </span>
-              </button>
-            )}
-
-            {/* Graduation Certificate */}
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenCertificate();
-              }}
-              className="w-full px-2.5 py-1.5 sm:py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-amber-50/60 dark:hover:bg-slate-700/80 border border-slate-200/90 dark:border-slate-700 shadow-2xs hover:border-amber-300 text-slate-700 dark:text-slate-100 flex items-center justify-between transition-all cursor-pointer group"
-            >
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 group-hover:bg-amber-200 transition-colors">
-                  <Award className="w-3.5 h-3.5" />
-                </div>
-                <span className="font-khmer font-bold text-[10.5px] sm:text-[11px] text-slate-800 dark:text-white leading-tight group-hover:text-amber-950 dark:group-hover:text-white transition-colors">
-                  {isEn ? 'Certificate of Completion' : 'វិញ្ញាបនបត្របញ្ជាក់ការសិក្សា'}
-                </span>
-              </div>
-              <span className="text-[8.5px] px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-bold">
-                {isEn ? 'Certificate' : 'វិញ្ញាបនបត្រ'}
-              </span>
-            </button>
+                </button>
+              );
+            })()}
 
             {/* Personal Login QR */}
             {onOpenPersonalQr && (

@@ -41,11 +41,13 @@ import {
   isBeginnerLevelFullyCompleted, 
   isIntermediateLevelFullyCompleted, 
   isAdvancedLevelFullyCompleted,
+  isPlacementTestLocked,
+  MAX_PLACEMENT_ATTEMPTS,
   BEGINNER_LESSONS,
   INTERMEDIATE_LESSONS,
   ADVANCED_LESSONS
 } from '../utils/progression';
-import { isDeveloperRole } from '../utils/memberStorage';
+import { getLevelPassThreshold } from '../utils/brandConfig';
 import {
   CertificateBrandingConfig,
   CertificateThemeColor as SharedCertificateThemeColor,
@@ -250,15 +252,9 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
     setDevConfig(reset);
   };
 
-  // DEVELOPER ROLE CHECK: Only users with user.role === 'developer' (or Developer Mode)
-  const isDeveloper = Boolean(
-    progress?.role === 'Developer' ||
-    String(progress?.role || '').toLowerCase() === 'developer' ||
-    progress?.activeViewRole === 'Developer' ||
-    String(progress?.activeViewRole || '').toLowerCase() === 'developer' ||
-    Boolean(progress?.isDeveloperMode) ||
-    isDeveloperRole(progress?.userIdentifier || progress?.email, progress?.userName, progress?.role)
-  );
+  // DEVELOPER ROLE CHECK: Respect activeViewRole so switching to Student/Teacher enforces normal learner rules
+  const effectiveRole = String(progress?.activeViewRole || progress?.role || 'Student').toLowerCase();
+  const isDeveloper = effectiveRole === 'developer' || (Boolean(progress?.isDeveloperMode) && effectiveRole !== 'student' && effectiveRole !== 'teacher');
 
   const gradeResult = calculateOverallGrade(progress);
   const isEn = progress?.appLanguage === 'en';
@@ -266,14 +262,13 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   const completedIds = Array.isArray(progress?.completedLessonIds) ? progress.completedLessonIds : [];
   const safeXp = typeof progress?.xp === 'number' && Number.isFinite(progress.xp) ? progress.xp : 0;
 
-  // Completion status for learning levels
-  // Condition 1: 100% of that learning level's lessons
+  // Completion status for learning levels (lessons + passing score threshold)
   const begDone = isBeginnerLevelFullyCompleted(progress);
   const intDone = isIntermediateLevelFullyCompleted(progress);
   const advDone = isAdvancedLevelFullyCompleted(progress);
   const allLevelsDone = areAllLevelsCompleted(progress);
-  // Condition 2: Placement test completed and submitted
-  const placementDone = !!progress?.hasCompletedPlacementTest || !!progress?.placementAssignedLevel;
+  const placementLocked = isPlacementTestLocked(progress);
+  const passThreshold = getLevelPassThreshold();
 
   const begLessonsDoneCount = BEGINNER_LESSONS.filter(l => completedIds.includes(l.id)).length;
   const intLessonsDoneCount = INTERMEDIATE_LESSONS.filter(l => completedIds.includes(l.id)).length;
@@ -285,25 +280,19 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   const effectiveWatermarkUrl = devConfig?.watermarkUrl || effectiveLogoUrl;
 
   // STRICT ACCESS CONTROL & UNLOCKING RULES:
-  // DEVELOPER: Unrestricted access to view, preview, switch tabs & download certificates for all levels.
-  // STUDENTS / TEACHERS: Locked by default unless specific completion criteria are met.
+  // DEVELOPER (in Developer view): Unrestricted studio access to preview & customize level/graduation certificates.
+  // STUDENTS / TEACHERS: Locked unless 100% of lessons and passing score threshold are met. Placement test never grants a certificate.
   const isCategoryUnlocked = (category: CertificateCategory): boolean => {
-    if (isDeveloper) return true; // Developer Override for ALL levels
+    if (category === 'placement') return false;
+    if (isDeveloper) return true;
     switch (category) {
-      case 'placement':
-        // Condition 2: Unlock Placement CEFR certificate immediately after placement test completion
-        return placementDone;
       case 'beginner':
-        // Condition 1: Unlock Level 1 certificate only after completing 100% of beginner lessons
         return begDone;
       case 'intermediate':
-        // Condition 1: Unlock Level 2 certificate only after completing 100% of intermediate lessons
         return intDone;
       case 'advanced':
-        // Condition 1: Unlock Level 3 certificate only after completing 100% of advanced lessons
         return advDone;
       case 'all':
-        // Tri-Level diploma only if all 3 levels are completed
         return allLevelsDone;
       default:
         return false;
@@ -312,16 +301,16 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
 
   // Default active category tab
   const [selectedCategory, setSelectedCategory] = useState<CertificateCategory>(() => {
-    if (initialLevel && (isDeveloper || isCategoryUnlocked(initialLevel))) {
-      return initialLevel;
+    const safeInitial = initialLevel && initialLevel !== 'placement' ? initialLevel : undefined;
+    if (safeInitial && (isDeveloper || isCategoryUnlocked(safeInitial))) {
+      return safeInitial;
     }
-    if (isDeveloper) return initialLevel || 'all';
+    if (isDeveloper) return safeInitial || 'all';
     if (allLevelsDone) return 'all';
-    if (placementDone) return 'placement';
     if (begDone) return 'beginner';
     if (intDone) return 'intermediate';
     if (advDone) return 'advanced';
-    return initialLevel || 'placement';
+    return safeInitial || 'beginner';
   });
 
   const isCurrentEligible = isCategoryUnlocked(selectedCategory);
@@ -344,7 +333,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
 
   // Sync initial level when passed from parent and reset to overview tab
   useEffect(() => {
-    if (initialLevel) {
+    if (initialLevel && initialLevel !== 'placement') {
       setSelectedCategory(initialLevel);
       setUnlockedViewMode('overview');
     }
@@ -1017,13 +1006,6 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
       icon: Trophy,
       badge: 'C1 - C2',
     },
-    {
-      id: 'placement',
-      labelEn: 'Placement Test (CEFR)',
-      labelKh: 'តេស្តវាស់ស្ទង់សមត្ថភាព CEFR',
-      icon: ClipboardCheck,
-      badge: 'Diagnostic',
-    },
   ];
 
   return (
@@ -1097,18 +1079,20 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Sleek Compact Share Button */}
-            <button
-              id="btn-cert-header-share"
-              type="button"
-              onClick={handleShare}
-              className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer shadow-2xs active:scale-95 shrink-0"
-              title={isEn ? "Share Certificate" : "ចែករំលែកវិញ្ញាបនបត្រ (Share)"}
-              aria-label="Share Certificate"
-            >
-              <Share2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <span className="hidden xs:inline">{copied ? (isEn ? 'Copied!' : 'បានចម្លង!') : (isEn ? 'Share' : 'ចែករំលែក')}</span>
-            </button>
+            {/* Sleek Compact Share Button (only when eligible) */}
+            {isCurrentEligible && (
+              <button
+                id="btn-cert-header-share"
+                type="button"
+                onClick={handleShare}
+                className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer shadow-2xs active:scale-95 shrink-0"
+                title={isEn ? "Share Certificate" : "ចែករំលែកវិញ្ញាបនបត្រ (Share)"}
+                aria-label="Share Certificate"
+              >
+                <Share2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                <span className="hidden xs:inline">{copied ? (isEn ? 'Copied!' : 'បានចម្លង!') : (isEn ? 'Share' : 'ចែករំលែក')}</span>
+              </button>
+            )}
 
             {/* Close Button - ALWAYS pinned on top-right, never hidden */}
             <button
@@ -1123,44 +1107,45 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           </div>
         </div>
 
-        {/* Level / Certificate Selection Bar with Vibrant Pill Tabs */}
-        <div className="bg-slate-100/90 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-2.5 flex items-center gap-2 sm:gap-2.5 overflow-x-auto shrink-0 print:hidden no-scrollbar">
-          {CATEGORIES.map((cat) => {
-            const unlocked = isCategoryUnlocked(cat.id);
-            const isSelected = selectedCategory === cat.id;
-            const Icon = cat.icon;
+        {/* Level / Certificate Selection Bar (Shows ONLY earned certificates for learners; all for developers) */}
+        {(() => {
+          const visibleCategories = isDeveloper
+            ? CATEGORIES
+            : CATEGORIES.filter((cat) => isCategoryUnlocked(cat.id));
+          if (visibleCategories.length === 0) return null;
+          return (
+            <div className="bg-slate-100/90 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-2.5 flex items-center gap-2 sm:gap-2.5 overflow-x-auto shrink-0 print:hidden no-scrollbar">
+              {visibleCategories.map((cat) => {
+                const unlocked = isCategoryUnlocked(cat.id);
+                const isSelected = selectedCategory === cat.id;
+                const Icon = cat.icon;
 
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                  isSelected
-                    ? 'bg-indigo-600 text-white shadow-md rounded-xl ring-2 ring-indigo-400/40'
-                    : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 rounded-xl border border-transparent dark:border-slate-700/80'
-                }`}
-              >
-                <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : unlocked ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}`} />
-                <span className="font-semibold tracking-tight">{isEn ? cat.labelEn : cat.labelKh}</span>
-                {unlocked ? (
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                    isSelected ? 'bg-white/20 text-white' : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60'
-                  }`}>
-                    {cat.badge}
-                  </span>
-                ) : (
-                  <span className={`flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md ${
-                    isSelected ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-500 dark:text-slate-300 font-medium'
-                  }`}>
-                    <Lock className="w-2.5 h-2.5" />
-                    <span>Locked</span>
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                      isSelected
+                        ? 'bg-indigo-600 text-white shadow-md rounded-xl ring-2 ring-indigo-400/40'
+                        : 'bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl border border-slate-200 dark:border-slate-700/80'
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : unlocked ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}`} />
+                    <span className="font-semibold tracking-tight">{isEn ? cat.labelEn : cat.labelKh}</span>
+                    {unlocked && (
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                        isSelected ? 'bg-white/20 text-white' : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60'
+                      }`}>
+                        {cat.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
 
         {/* Developer Studio Bar */}
         {isDeveloper && (
@@ -1558,7 +1543,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             className={`w-full min-w-0 min-h-0 ${
               isDeveloper && isDevToolsOpen
                 ? 'shrink-0 lg:flex-1 lg:shrink lg:h-full lg:overflow-y-auto overscroll-contain bg-slate-900/95'
-                : 'flex-1 overflow-y-auto overscroll-contain bg-slate-100/70'
+                : 'flex-1 overflow-y-auto overscroll-contain bg-slate-100/70 dark:bg-slate-950/90'
             } p-3 sm:p-5 print:p-0 print:bg-white print:max-h-none print:overflow-visible flex flex-col justify-start items-center`}
           >
           
@@ -1567,34 +1552,38 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             <div className="flex flex-col items-center justify-center p-4 sm:p-8 space-y-5 my-auto">
               
               {/* Requested Clean Lock Badge */}
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs sm:text-sm font-bold font-khmer shadow-2xs text-center">
-                <Lock className="w-4 h-4 text-amber-700 shrink-0" />
-                <span>បញ្ចប់ការសិក្សាកម្រិតនេះ ឬធ្វើ Placement Test ដើម្បីទទួលបានវិញ្ញាបនបត្រ</span>
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/70 text-xs sm:text-sm font-bold font-khmer shadow-2xs text-center">
+                <Lock className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+                <span>
+                  {isEn
+                    ? `Complete all lessons & pass the assessment (${passThreshold}%+) to unlock this certificate`
+                    : `បញ្ចប់ការសិក្សា និងប្រឡងជាប់កម្រិតនេះ (${passThreshold}%+) ដើម្បីទទួលបានវិញ្ញាបនបត្រ`}
+                </span>
               </div>
 
               {/* Locked Explanation Card */}
-              <div className="p-6 sm:p-8 rounded-2xl bg-white border border-amber-200/90 text-center max-w-xl mx-auto shadow-sm space-y-4">
-                <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto border border-amber-200 shadow-2xs">
+              <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200/90 dark:border-slate-700/80 text-center max-w-xl mx-auto shadow-sm space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 flex items-center justify-center mx-auto border border-amber-200 dark:border-amber-700/60 shadow-2xs">
                   <Lock className="w-7 h-7" />
                 </div>
                 
                 <div className="space-y-1">
-                  <h3 className="text-lg sm:text-xl font-bold text-slate-900">
-                    {isEn ? 'Certificate Locked' : 'វិញ្ញាបនបត្រនេះត្រូវបានចាក់សោ'}
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                    {isEn ? 'Certificate Not Earned Yet' : 'មិនទាន់ទទួលបានវិញ្ញាបនបត្រនេះទេ'}
                   </h3>
-                  <p className="font-khmer text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  <p className="font-khmer text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     {selectedCategory === 'placement' ? (
                       isEn 
-                        ? 'You have not completed the CEFR Placement Diagnostic Test yet. Take the 20-minute placement test to earn your official CEFR Placement Certificate!'
-                        : 'អ្នកមិនទាន់បានធ្វើតេស្តវាស់ស្ទង់សមត្ថភាព CEFR (Placement Test) នៅឡើយទេ។ សូមធ្វើតេស្តរយៈពេល ២០ នាទី ដើម្បីទទួលបានវិញ្ញាបនបត្រ CEFR ផ្លូវការនេះ!'
+                        ? `To earn the CEFR Placement Certificate, you must pass the Placement Diagnostic Test with at least ${passThreshold}% accuracy.`
+                        : `ដើម្បីទទួលបានវិញ្ញាបនបត្រ CEFR អ្នកត្រូវប្រឡងតេស្តវាស់ស្ទង់សមត្ថភាពឱ្យជាប់យ៉ាងតិច ${passThreshold}%។`
                     ) : selectedCategory === 'all' ? (
                       isEn 
-                        ? 'The official Graduation Diploma requires completing 100% of lessons across all 3 levels (Beginner, Intermediate, Advanced).'
-                        : 'វិញ្ញាបនបត្របញ្ចប់ការសិក្សាពេញលេញ តម្រូវឱ្យអ្នកបញ្ចប់ ១០០% នៃមេរៀនគ្រប់កម្រិតទាំង ៣ (Beginner, Intermediate, Advanced)។'
+                        ? `The official Graduation Diploma requires completing 100% of lessons and passing quizzes (${passThreshold}%+) across all 3 levels.`
+                        : `វិញ្ញាបនបត្របញ្ចប់ការសិក្សាពេញលេញ តម្រូវឱ្យអ្នកបញ្ចប់ ១០០% នៃមេរៀន និងប្រឡងជាប់ (${passThreshold}%+) គ្រប់កម្រិតទាំង ៣។`
                     ) : (
                       isEn 
-                        ? `To unlock this certificate, you must complete 100% of lessons for Level: ${selectedCategory.toUpperCase()}.`
-                        : `ដើម្បីដោះសោវិញ្ញាបនបត្រនេះ អ្នកត្រូវតែបញ្ចប់ ១០០% នៃមេរៀនទាំងអស់សម្រាប់កម្រិត ${selectedCategory.toUpperCase()}។`
+                        ? `To unlock this certificate, complete 100% of lessons and pass the quiz (${passThreshold}%+) for Level: ${selectedCategory.toUpperCase()}.`
+                        : `ដើម្បីដោះសោវិញ្ញាបនបត្រនេះ អ្នកត្រូវបញ្ចប់ ១០០% នៃមេរៀន និងប្រឡងជាប់ (${passThreshold}%+) សម្រាប់កម្រិត ${selectedCategory.toUpperCase()}។`
                     )}
                   </p>
                 </div>
@@ -1602,12 +1591,12 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                 {/* Progress Indicators */}
                 <div className="pt-2">
                   {selectedCategory === 'beginner' && (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-left">
-                      <div className="flex justify-between text-xs font-semibold mb-1">
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-left">
+                      <div className="flex justify-between text-xs font-semibold text-slate-800 dark:text-slate-100 mb-1">
                         <span>Level 1: Beginner Foundation</span>
-                        <span className="font-bold">{begLessonsDoneCount}/{BEGINNER_LESSONS.length} Lessons</span>
+                        <span className="font-bold tabular-nums">{begLessonsDoneCount}/{BEGINNER_LESSONS.length} {isEn ? 'Lessons' : 'មេរៀន'}</span>
                       </div>
-                      <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                         <div 
                           className="h-full bg-emerald-500 rounded-full transition-all duration-500" 
                           style={{ width: `${Math.round((begLessonsDoneCount / BEGINNER_LESSONS.length) * 100)}%` }} 
@@ -1617,12 +1606,12 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                   )}
 
                   {selectedCategory === 'intermediate' && (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-left">
-                      <div className="flex justify-between text-xs font-semibold mb-1">
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-left">
+                      <div className="flex justify-between text-xs font-semibold text-slate-800 dark:text-slate-100 mb-1">
                         <span>Level 2: Intermediate Fluency</span>
-                        <span className="font-bold">{intLessonsDoneCount}/{INTERMEDIATE_LESSONS.length} Lessons</span>
+                        <span className="font-bold tabular-nums">{intLessonsDoneCount}/{INTERMEDIATE_LESSONS.length} {isEn ? 'Lessons' : 'មេរៀន'}</span>
                       </div>
-                      <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                         <div 
                           className="h-full bg-blue-500 rounded-full transition-all duration-500" 
                           style={{ width: `${Math.round((intLessonsDoneCount / INTERMEDIATE_LESSONS.length) * 100)}%` }} 
@@ -1632,12 +1621,12 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                   )}
 
                   {selectedCategory === 'advanced' && (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-left">
-                      <div className="flex justify-between text-xs font-semibold mb-1">
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-left">
+                      <div className="flex justify-between text-xs font-semibold text-slate-800 dark:text-slate-100 mb-1">
                         <span>Level 3: Advanced Mastery</span>
-                        <span className="font-bold">{advLessonsDoneCount}/{ADVANCED_LESSONS.length} Lessons</span>
+                        <span className="font-bold tabular-nums">{advLessonsDoneCount}/{ADVANCED_LESSONS.length} {isEn ? 'Lessons' : 'មេរៀន'}</span>
                       </div>
-                      <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                         <div 
                           className="h-full bg-purple-500 rounded-full transition-all duration-500" 
                           style={{ width: `${Math.round((advLessonsDoneCount / ADVANCED_LESSONS.length) * 100)}%` }} 
@@ -1650,14 +1639,25 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                 {/* Call to Action Button */}
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                   {selectedCategory === 'placement' ? (
-                    <button
-                      onClick={() => {
-                        onClose();
-                      }}
-                      className="py-2.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-khmer font-bold text-xs shadow-md transition cursor-pointer"
-                    >
-                      <span>ចាប់ផ្តើមធ្វើតេស្តវាស់ស្ទង់សមត្ថភាព (Start Placement Test)</span>
-                    </button>
+                    placementLocked ? (
+                      <div className="inline-flex items-center gap-2 py-2.5 px-5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs">
+                        <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span>
+                          {isEn
+                            ? `Placement Test Locked (${MAX_PLACEMENT_ATTEMPTS}/${MAX_PLACEMENT_ATTEMPTS} attempts used)`
+                            : `តេស្តវាស់ស្ទង់ត្រូវបានចាក់សោ (${MAX_PLACEMENT_ATTEMPTS}/${MAX_PLACEMENT_ATTEMPTS} ដង)`}
+                        </span>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          onClose();
+                        }}
+                        className="py-2.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-khmer font-bold text-xs shadow-md transition cursor-pointer"
+                      >
+                        <span>{isEn ? 'Return to Placement Test' : 'ត្រឡប់ទៅធ្វើតេស្តវាស់ស្ទង់សមត្ថភាព'}</span>
+                      </button>
+                    )
                   ) : onNavigateToLevel && (
                     <button
                       onClick={() => {
@@ -1677,59 +1677,65 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
               {/* 3-Level Status Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full max-w-2xl">
                 <div className={`p-3 rounded-xl border transition ${
-                  begDone ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-white'
+                  begDone
+                    ? 'border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/60 dark:bg-emerald-950/60'
+                    : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900'
                 }`}>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                       Level 1
                     </span>
                     {begDone ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                      <Lock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     )}
                   </div>
-                  <h4 className="font-bold text-slate-900 text-xs">Beginner</h4>
-                  <p className="font-khmer text-[11px] text-slate-500">
-                    {begLessonsDoneCount}/{BEGINNER_LESSONS.length} មេរៀន
+                  <h4 className="font-bold text-slate-900 dark:text-white text-xs">Beginner</h4>
+                  <p className="font-khmer text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                    {begLessonsDoneCount}/{BEGINNER_LESSONS.length} {isEn ? 'Lessons' : 'មេរៀន'}
                   </p>
                 </div>
 
                 <div className={`p-3 rounded-xl border transition ${
-                  intDone ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-white'
+                  intDone
+                    ? 'border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/60 dark:bg-emerald-950/60'
+                    : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900'
                 }`}>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300">
                       Level 2
                     </span>
                     {intDone ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                      <Lock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     )}
                   </div>
-                  <h4 className="font-bold text-slate-900 text-xs">Intermediate</h4>
-                  <p className="font-khmer text-[11px] text-slate-500">
-                    {intLessonsDoneCount}/{INTERMEDIATE_LESSONS.length} មេរៀន
+                  <h4 className="font-bold text-slate-900 dark:text-white text-xs">Intermediate</h4>
+                  <p className="font-khmer text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                    {intLessonsDoneCount}/{INTERMEDIATE_LESSONS.length} {isEn ? 'Lessons' : 'មេរៀន'}
                   </p>
                 </div>
 
                 <div className={`p-3 rounded-xl border transition ${
-                  advDone ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-white'
+                  advDone
+                    ? 'border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/60 dark:bg-emerald-950/60'
+                    : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900'
                 }`}>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300">
                       Level 3
                     </span>
                     {advDone ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                      <Lock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     )}
                   </div>
-                  <h4 className="font-bold text-slate-900 text-xs">Advanced</h4>
-                  <p className="font-khmer text-[11px] text-slate-500">
-                    {advLessonsDoneCount}/{ADVANCED_LESSONS.length} មេរៀន
+                  <h4 className="font-bold text-slate-900 dark:text-white text-xs">Advanced</h4>
+                  <p className="font-khmer text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                    {advLessonsDoneCount}/{ADVANCED_LESSONS.length} {isEn ? 'Lessons' : 'មេរៀន'}
                   </p>
                 </div>
               </div>

@@ -333,7 +333,12 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
   const [activeReviewEntry, setActiveReviewEntry] = useState<QuizHistoryEntry | null>(null);
   const [isQuizActive, setIsQuizActive] = useState<boolean>(false);
   const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
+  const [showSkipConfirmModal, setShowSkipConfirmModal] = useState<boolean>(false);
   const [showKhmerTranslation, setShowKhmerTranslation] = useState<boolean>(!isEn);
+
+  useEffect(() => {
+    setShowKhmerTranslation(!isEn);
+  }, [isEn]);
   const [audioSpeed, setAudioSpeed] = useState<number>(1.0);
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
   const [isSpeedDropdownOpen, setIsSpeedDropdownOpen] = useState<boolean>(false);
@@ -594,11 +599,31 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
     const isVideoGateSatisfied = !currentQ.videoCompletionRequired || Boolean(completedVideos[currentQ.id]);
     if (!isVideoGateSatisfied) return;
 
+    const hasAnswer = Boolean(
+      selectedOptionId ||
+        fillBlankInput.trim() ||
+        userAnswers[currentQ.id] ||
+        speakingScore !== null
+    );
+
+    // Require clear bilingual confirmation ONLY when skipping an unanswered question
+    if (!hasAnswer && currentIndex + 1 < activeQuestions.length) {
+      setShowSkipConfirmModal(true);
+      return;
+    }
+
     // Blind Exam Mode: immediately move to next question or submit on the final question without any feedback reveal
     if (currentIndex + 1 < activeQuestions.length) {
       handleGoToQuestion(currentIndex + 1);
     } else {
       finishQuiz();
+    }
+  };
+
+  const handleConfirmSkipQuestion = () => {
+    setShowSkipConfirmModal(false);
+    if (currentIndex + 1 < activeQuestions.length) {
+      handleGoToQuestion(currentIndex + 1);
     }
   };
 
@@ -2649,8 +2674,8 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                               !canProceed
                                 ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-300/60 dark:border-slate-700/60 shadow-none'
                                 : isCurrentQuestionAnswered
-                                ? 'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-sm hover:shadow cursor-pointer'
-                                : 'bg-slate-700 hover:bg-slate-800 text-white shadow-sm cursor-pointer'
+                                ? 'btn-accent-next text-white cursor-pointer active:scale-95'
+                                : 'btn-accent-skip cursor-pointer active:scale-95'
                             }`}
                             title={
                               !canProceed
@@ -2660,7 +2685,7 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
                                 : (isEnglishMode ? 'Skip to next question' : 'រំលងទៅសំណួរបន្ទាប់')
                             }
                           >
-                            <span>
+                            <span className={isEnglishMode ? 'font-sans' : 'font-khmer'}>
                               {isCurrentQuestionAnswered
                                 ? (isEnglishMode ? 'Next ›' : 'បន្ទាប់ ›')
                                 : (isEnglishMode ? 'Skip ›' : 'រំលង ›')}
@@ -2700,12 +2725,67 @@ export const QuizArena: React.FC<QuizArenaProps> = ({
               onConfirm={() => {
                 setIsQuizActive(false);
                 setIsExitModalOpen(false);
+                setShowSkipConfirmModal(false);
                 if (onBackToLessons && (isLessonQuiz || initialLessonId)) {
                   onBackToLessons(initialLessonId);
                 }
               }}
               onCancel={() => setIsExitModalOpen(false)}
             />
+
+            {showSkipConfirmModal && (
+              <div
+                id="quiz-skip-confirm-modal"
+                className="fixed inset-0 z-[10010] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+                onClick={() => setShowSkipConfirmModal(false)}
+              >
+                <div
+                  className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-5 sm:p-6 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-700 text-center space-y-4 animate-in zoom-in-95 duration-150"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div
+                    className="w-12 h-12 rounded-2xl border mx-auto flex items-center justify-center shadow-xs"
+                    style={{
+                      backgroundColor: 'var(--primary-light)',
+                      borderColor: 'var(--primary-border)',
+                      color: 'var(--primary-text)',
+                    }}
+                  >
+                    <AlertTriangle className="w-6 h-6" />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <h4 className={`text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug ${isEnglishMode ? 'font-sans' : 'font-khmer'}`}>
+                      {isEnglishMode ? 'Skip this question?' : 'តើអ្នកពិតជាចង់រំលងសំណួរនេះមែនទេ?'}
+                    </h4>
+                    <p className={`text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed ${isEnglishMode ? 'font-sans' : 'font-khmer'}`}>
+                      {isEnglishMode
+                        ? 'You have not selected an answer yet. You can still go back before submitting, or skip ahead now.'
+                        : 'អ្នកមិនទាន់បានជ្រើសរើសចម្លើយនៅឡើយទេ។ អ្នកអាចត្រឡប់មកឆ្លើយវិញមុនពេលបញ្ជូន ឬបន្តទៅសំណួរបន្ទាប់ឥឡូវនេះ។'}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      id="btn-quiz-skip-cancel"
+                      onClick={() => setShowSkipConfirmModal(false)}
+                      className={`w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer ${isEnglishMode ? 'font-sans' : 'font-khmer'}`}
+                    >
+                      {isEnglishMode ? 'Cancel' : 'បន្តធ្វើសំណួរ'}
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-quiz-skip-confirm"
+                      onClick={handleConfirmSkipQuestion}
+                      className={`btn-accent-next w-full py-2.5 px-3 rounded-xl text-white text-xs sm:text-sm font-bold transition cursor-pointer active:scale-95 ${isEnglishMode ? 'font-sans' : 'font-khmer'}`}
+                    >
+                      {isEnglishMode ? 'Skip Question' : 'រំលងសំណួរ'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             </div>
           </div>
         );

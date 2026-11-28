@@ -77,26 +77,53 @@
 
 /* =========================================================
    DYNAMIC ACCENT COLOR & GRADIENT SYNCHRONIZATION
-   Binds major action buttons to active Accent Color or True Gradient
-   when the user changes accent color in Settings.
-   When "Reset" is clicked (data-theme-custom="false"),
-   reverts back to each module's native multi-color identities.
-   - Flashcard: "Next / បន្ទាប់" button (#btn-flashcard-next)
-   - Quiz: "Start Practice Quiz" button (#btn-start-quiz)
-   - Dictionary: "Search" button (#btn-vocab-search)
+   Binds major action buttons (including Skip & Next buttons across
+   Quiz, Lessons, Placement Test, Grammar Player, and Flashcards)
+   dynamically to the active Accent Color / Gradient from Settings.
    ========================================================= */
-[data-theme-custom="true"] #btn-flashcard-next,
+.btn-accent-next:not(:disabled),
+#btn-flashcard-next:not(:disabled),
+[data-theme-color] #btn-flashcard-next:not(:disabled),
 [data-theme-custom="true"] #btn-start-quiz:not(:disabled),
 [data-theme-custom="true"] #btn-vocab-search:not(:disabled) {
   background: var(--theme-gradient) !important;
   color: #ffffff !important;
+  border-color: transparent !important;
   box-shadow: 0 4px 14px var(--primary-ring) !important;
 }
 
-[data-theme-custom="true"] #btn-flashcard-next:hover,
+.btn-accent-next:not(:disabled):hover,
+#btn-flashcard-next:not(:disabled):hover,
+[data-theme-color] #btn-flashcard-next:not(:disabled):hover,
 [data-theme-custom="true"] #btn-start-quiz:not(:disabled):hover,
 [data-theme-custom="true"] #btn-vocab-search:not(:disabled):hover {
   filter: brightness(1.08) !important;
+  color: #ffffff !important;
+}
+
+.btn-accent-skip:not(:disabled) {
+  background: var(--primary-light) !important;
+  color: var(--primary-text) !important;
+  border: 1.5px solid var(--primary-border) !important;
+  box-shadow: 0 2px 8px var(--primary-ring) !important;
+}
+
+.btn-accent-skip:not(:disabled):hover {
+  background: var(--theme-gradient) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+}
+
+.dark .btn-accent-skip:not(:disabled) {
+  background: rgba(15, 23, 42, 0.88) !important;
+  color: #f8fafc !important;
+  border: 1.5px solid var(--primary) !important;
+  box-shadow: inset 0 0 0 1px var(--primary-ring), 0 2px 8px var(--primary-ring) !important;
+}
+
+.dark .btn-accent-skip:not(:disabled):hover {
+  background: var(--theme-gradient) !important;
+  border-color: transparent !important;
   color: #ffffff !important;
 }
 

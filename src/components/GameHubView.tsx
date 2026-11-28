@@ -21,10 +21,7 @@ import { SkyGliderGame } from './SkyGliderGame';
 import { WordMatrixGame } from './WordMatrixGame';
 import SoundSafariGame from './SoundSafariGame';
 
-import speedRunnerBanner from '../assets/images/game_banner_speed_runner_1795801475146.jpg';
-import skyGliderBanner from '../assets/images/game_banner_sky_glider_1795801475851.jpg';
-import wordMatrixBanner from '../assets/images/game_banner_word_matrix_1795801476600.jpg';
-import soundSafariBanner from '../assets/images/game_banner_sound_safari_1795801476781.jpg';
+import { GameCard2DArtwork } from './GameHubArtworks';
 
 export interface GameHubViewProps {
   progress: UserProgress;
@@ -44,8 +41,6 @@ interface ArcadeGameCardConfig {
   badgeLabel: string;
   descriptionEn: string;
   descriptionKh: string;
-  imageSrc: string;
-  imageAlt: string;
   fallbackGradient: string;
   borderHoverClass: string;
   khmerTextClass: string;
@@ -64,8 +59,6 @@ const ARCADE_GAMES: ArcadeGameCardConfig[] = [
     badgeLabel: 'Adventure Drill',
     descriptionEn: 'Sprint, leap over obstacles, and hit the target vocabulary gates.',
     descriptionKh: 'រត់លោតឆ្លងឧបសគ្គ និងជ្រើសរើសទ្វារពាក្យអង់គ្លេសឱ្យបានត្រឹមត្រូវ។',
-    imageSrc: speedRunnerBanner,
-    imageAlt: 'Speed Runner 2D educational arcade illustration',
     fallbackGradient: 'from-amber-900 via-orange-900 to-slate-900',
     borderHoverClass: 'hover:border-amber-500 dark:hover:border-amber-400',
     khmerTextClass: 'text-amber-700 dark:text-amber-400',
@@ -82,8 +75,6 @@ const ARCADE_GAMES: ArcadeGameCardConfig[] = [
     badgeLabel: 'Flight Arcade',
     descriptionEn: 'Soar across sky portals, pick your winged avatar, and glide through matching clouds.',
     descriptionKh: 'ហោះហើរឆ្លងកាត់ទ្វារពពក និងផ្គូផ្គងពាក្យអង់គ្លេសលើមេឃ។',
-    imageSrc: skyGliderBanner,
-    imageAlt: 'Sky Glider eagle soaring through sky portals illustration',
     fallbackGradient: 'from-sky-900 via-indigo-950 to-slate-900',
     borderHoverClass: 'hover:border-sky-500 dark:hover:border-sky-400',
     khmerTextClass: 'text-sky-700 dark:text-sky-400',
@@ -100,8 +91,6 @@ const ARCADE_GAMES: ArcadeGameCardConfig[] = [
     badgeLabel: 'Tile Matching',
     descriptionEn: 'Focused academic vocabulary sprint with rapid 4×4 English–Khmer tile matching.',
     descriptionKh: 'ផ្គូផ្គងក្រឡាពាក្យអង់គ្លេស និងភាសាខ្មែរក្នុងតារាង 4×4 ឱ្យបានលឿន។',
-    imageSrc: wordMatrixBanner,
-    imageAlt: 'Word Matrix isometric 4x4 puzzle board illustration',
     fallbackGradient: 'from-cyan-900 via-slate-900 to-indigo-950',
     borderHoverClass: 'hover:border-cyan-500 dark:hover:border-cyan-400',
     khmerTextClass: 'text-cyan-700 dark:text-cyan-400',
@@ -118,8 +107,6 @@ const ARCADE_GAMES: ArcadeGameCardConfig[] = [
     badgeLabel: 'Audio Safari',
     descriptionEn: 'Listen to spoken English prompts and tap the matching 2D illustration to earn XP.',
     descriptionKh: 'ស្តាប់ការអានជាភាសាអង់គ្លេស រួចចុចជ្រើសរើសរូបភាពដែលត្រូវគ្នា។',
-    imageSrc: soundSafariBanner,
-    imageAlt: 'Word Safari 2D illustrated meadow animals and audio waves',
     fallbackGradient: 'from-emerald-900 via-teal-950 to-slate-900',
     borderHoverClass: 'hover:border-indigo-500 dark:hover:border-indigo-400',
     khmerTextClass: 'text-indigo-700 dark:text-indigo-400',
@@ -136,7 +123,6 @@ export const GameHubView: React.FC<GameHubViewProps> = ({
 }) => {
   const isEn = progress.appLanguage === 'en';
   const [selectedGame, setSelectedGame] = useState<SelectedGameType>(null);
-  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     onFullscreenGameChange?.(selectedGame !== null);
@@ -239,42 +225,22 @@ export const GameHubView: React.FC<GameHubViewProps> = ({
         </div>
       </div>
 
-      {/* 2. GAME HUB CARDS WITH CUSTOM 4:3 ILLUSTRATION BANNERS */}
+      {/* 2. GAME HUB CARDS WITH COHESIVE 2D GAME VECTOR ARTWORK */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6">
         {ARCADE_GAMES.map((game) => {
-          const hasImageError = Boolean(failedImages[game.id]);
-
           return (
             <div
               key={game.id}
               className={`group rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 ${game.borderHoverClass} transition-all duration-200 shadow-sm hover:shadow-xl flex flex-col justify-between overflow-hidden`}
             >
-              {/* Artwork Banner */}
+              {/* Clean 2D Game Vector Artwork Banner */}
               <div className={`relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br ${game.fallbackGradient}`}>
-                {!hasImageError ? (
-                  <img
-                    src={game.imageSrc}
-                    alt={game.imageAlt}
-                    referrerPolicy="no-referrer"
-                    onError={() =>
-                      setFailedImages((prev) => ({
-                        ...prev,
-                        [game.id]: true,
-                      }))
-                    }
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-white p-4">
-                    <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center">
-                      {game.icon}
-                    </div>
-                    <span className="text-sm font-bold">{game.titleEn}</span>
-                  </div>
-                )}
+                <div className="w-full h-full group-hover:scale-[1.03] transition-transform duration-300">
+                  <GameCard2DArtwork gameId={game.id} />
+                </div>
 
                 {/* Subtle bottom scrim for badge contrast */}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent pointer-events-none" />
+                <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-950/70 to-transparent pointer-events-none" />
 
                 {/* Clean corner game badge */}
                 <div className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/85 border border-white/20 text-white text-xs font-bold shadow-sm">
