@@ -199,7 +199,7 @@ export const PRESET_COVER_SOLIDS: Array<{ id: string; nameKh: string; nameEn: st
 
 // Preset Cover Patterns
 export const PRESET_COVER_PATTERNS: Array<{ id: 'none' | 'dots' | 'grid' | 'mesh' | 'stripes' | 'angkor'; nameKh: string; nameEn: string; previewClass: string }> = [
-  { id: 'none', nameKh: 'គ្មានលំនាំ (None)', nameEn: 'None', previewClass: '' },
+  { id: 'none', nameKh: 'គ្មានលំនាំ (None)', nameEn: 'None', previewClass: 'pattern-none' },
   { id: 'angkor', nameKh: 'ផ្កាចន្ទន៍អង្គរ (Angkor Kbach)', nameEn: 'Angkor Heritage', previewClass: 'pattern-angkor' },
   { id: 'dots', nameKh: 'ចំណុចតូចៗ (Radial Dots)', nameEn: 'Radial Dots', previewClass: 'pattern-dots' },
   { id: 'grid', nameKh: 'ក្រឡាចត្រង្គ (Tech Grid)', nameEn: 'Tech Grid', previewClass: 'pattern-grid' },
@@ -543,8 +543,9 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
     };
   }, [formData.email, progress.email, progress.userIdentifier, progress.twoFactorSecret]);
 
-  // Global Save Toast
+  // Global Save Toast & Inline Signature Save Feedback
   const [saveToast, setSaveToast] = useState<string>('');
+  const [signatureSavedToast, setSignatureSavedToast] = useState<string>('');
 
   const avatarFileInputRef = useRef<HTMLInputElement>(null);
   const coverFileInputRef = useRef<HTMLInputElement>(null);
@@ -657,6 +658,10 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
   };
 
   const handleConfirmProfileSignature = (signatureDataUrl: string) => {
+    const successMsg = isEn
+      ? 'ជោគជ័យ — Signature saved successfully!'
+      : 'ជោគជ័យ — រក្សាទុកហត្ថលេខាបានជោគជ័យ!';
+
     if (activeSignatureRole === 'teacher') {
       const next = saveCertificateBranding((prev) => ({
         ...prev,
@@ -665,15 +670,18 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
       }));
       setCertBranding(next);
       onUpdateSettings({ signatureDataUrl });
-      setSaveToast(isEn ? 'Director signature synced to certificates!' : 'ហត្ថលេខាត្រូវបានរក្សាទុក និងភ្ជាប់ទៅវិញ្ញាបនបត្រ!');
+      setSaveToast(successMsg);
+      setSignatureSavedToast(successMsg);
     } else if (activeSignatureRole === 'student') {
       setStudentSignature(signatureDataUrl);
       saveStudentSignature(signatureDataUrl);
       onUpdateSettings({ signatureDataUrl });
-      setSaveToast(isEn ? 'Your signature is saved and synced to certificates!' : 'ហត្ថលេខារបស់អ្នកត្រូវបានរក្សាទុក និងភ្ជាប់ទៅវិញ្ញាបនបត្រ!');
+      setSaveToast(successMsg);
+      setSignatureSavedToast(successMsg);
     }
     setActiveSignatureRole(null);
-    setTimeout(() => setSaveToast(''), 3000);
+    setTimeout(() => setSaveToast(''), 4000);
+    setTimeout(() => setSignatureSavedToast(''), 4000);
   };
 
   const handleClearDirectorSignature = () => {
@@ -858,7 +866,11 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
       }
     }
 
-    setSaveToast(isEn ? 'Changes saved successfully!' : 'ការផ្លាស់ប្តូរត្រូវបានរក្សាទុកដោយជោគជ័យ!');
+    setSaveToast(
+      isEn
+        ? 'ជោគជ័យ — Changes saved successfully!'
+        : 'ជោគជ័យ — រក្សាទុកការផ្លាស់ប្តូរបានជោគជ័យ!'
+    );
     setTimeout(() => {
       setSaveToast('');
     }, 3500);
@@ -1072,12 +1084,25 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
 
         {/* Global Action Toast Notification */}
         {saveToast && (
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-semibold shadow-md animate-in fade-in slide-in-from-top-1">
-            <CheckCircle2 className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold font-khmer shadow-md animate-in fade-in slide-in-from-top-1">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>{saveToast}</span>
           </div>
         )}
       </div>
+
+      {/* Floating Bottom-Right Toast so "ជោគជ័យ" is immediately visible without scrolling */}
+      {saveToast && (
+        <div
+          id="profile-save-toast-floating"
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-[10010] flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs sm:text-sm font-bold font-khmer shadow-xl border border-emerald-400/50 animate-in fade-in slide-in-from-bottom-2"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{saveToast}</span>
+        </div>
+      )}
 
       {/* ========================================================
           1. RICH COVER BANNER & HEADER CARD
@@ -1128,7 +1153,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                   id="btn-avatar-modal-trigger"
                   type="button"
                   onClick={() => setIsAvatarModalOpen(true)}
-                  className="w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-white dark:border-slate-900 shadow-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center cursor-pointer transition-transform group-hover:scale-102 focus:outline-none ring-4 ring-indigo-500/20"
+                  className="avatar-accent-ring w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-white dark:border-slate-900 shadow-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center cursor-pointer transition-transform group-hover:scale-102 focus:outline-none"
                   title={isEn ? "View / Upload Profile Photo" : "ផ្ទុក/មើលរូបភាពប្រវត្តិរូប"}
                 >
                   {selectedAvatarUrl ? (
@@ -1154,7 +1179,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                   id="badge-avatar-camera-btn"
                   type="button"
                   onClick={() => setIsAvatarModalOpen(true)}
-                  className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 p-2 sm:p-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl border-2 sm:border-3 border-white dark:border-slate-900 transition-transform hover:scale-110 active:scale-95 cursor-pointer"
+                  className="btn-accent-next absolute bottom-1 right-1 sm:bottom-2 sm:right-2 p-2 sm:p-2.5 rounded-full text-white shadow-xl border-2 sm:border-3 border-white dark:border-slate-900 transition-transform hover:scale-110 active:scale-95 cursor-pointer"
                   title={isEn ? "Upload / Preview Photo" : "ផ្ទុក/មើលរូបភាព"}
                 >
                   <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -1299,8 +1324,8 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                   />
                   <defs>
                     <linearGradient id="completionGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#8b5cf6" />
-                      <stop offset="50%" stopColor="#ec4899" />
+                      <stop offset="0%" stopColor="var(--primary)" />
+                      <stop offset="60%" stopColor="var(--primary-hover)" />
                       <stop offset="100%" stopColor="#f59e0b" />
                     </linearGradient>
                   </defs>
@@ -1374,9 +1399,10 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
             onClick={() => setActiveTab('personal')}
             className={`py-3.5 px-3 sm:px-4 font-bold text-xs sm:text-sm flex items-center gap-2 border-b-2 transition cursor-pointer font-khmer whitespace-nowrap ${
               activeTab === 'personal'
-                ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 rounded-t-xl'
+                ? 'bg-white dark:bg-slate-900 rounded-t-xl'
                 : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
+            style={activeTab === 'personal' ? { borderColor: 'var(--primary)', color: 'var(--primary-text)' } : undefined}
           >
             <User className="w-4 h-4" />
             <span>{isEn ? 'Personal Details' : 'ព័ត៌មានផ្ទាល់ខ្លួន'}</span>
@@ -1389,9 +1415,10 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
             onClick={() => setActiveTab('security')}
             className={`py-3.5 px-3 sm:px-4 font-bold text-xs sm:text-sm flex items-center gap-2 border-b-2 transition cursor-pointer font-khmer whitespace-nowrap ${
               activeTab === 'security'
-                ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 rounded-t-xl'
+                ? 'bg-white dark:bg-slate-900 rounded-t-xl'
                 : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
+            style={activeTab === 'security' ? { borderColor: 'var(--primary)', color: 'var(--primary-text)' } : undefined}
           >
             <ShieldCheck className="w-4 h-4" />
             <span>{isEn ? 'Account Security & 2FA' : 'សុវត្ថិភាពពីរជាន់ (2FA)'}</span>
@@ -1404,9 +1431,10 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
             onClick={() => setActiveTab('cover')}
             className={`py-3.5 px-3 sm:px-4 font-bold text-xs sm:text-sm flex items-center gap-2 border-b-2 transition cursor-pointer font-khmer whitespace-nowrap ${
               activeTab === 'cover'
-                ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 rounded-t-xl'
+                ? 'bg-white dark:bg-slate-900 rounded-t-xl'
                 : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
+            style={activeTab === 'cover' ? { borderColor: 'var(--primary)', color: 'var(--primary-text)' } : undefined}
           >
             <Palette className="w-4 h-4" />
             <span>{isEn ? 'Cover Theme' : 'កំណត់រចនាប័ទ្មកម្រប'}</span>
@@ -1436,7 +1464,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
               <button
                 type="submit"
                 id="btn-save-personal-top"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md cursor-pointer transition active:scale-95"
+                className="btn-accent-next inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold cursor-pointer transition active:scale-95"
               >
                 <Save className="w-4 h-4" />
                 <span className="font-khmer">{isEn ? 'Save Changes' : 'រក្សាទុក'}</span>
@@ -1706,7 +1734,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                         <img
                           src={certBranding.directorSignatureUrl}
                           alt="Director Signature"
-                          className="max-h-18 w-auto object-contain"
+                          className="max-h-16 w-auto object-contain"
                         />
                       ) : (
                         <div className="text-center space-y-1">
@@ -1717,6 +1745,13 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                         </div>
                       )}
                     </div>
+
+                    {signatureSavedToast && (
+                      <div className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold font-khmer flex items-center gap-1.5 animate-in fade-in">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        <span>{signatureSavedToast}</span>
+                      </div>
+                    )}
 
                     <div className="flex items-center gap-2">
                       <input
@@ -1735,7 +1770,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                       <button
                         type="button"
                         onClick={() => setActiveSignatureRole('teacher')}
-                        className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer shrink-0"
+                        className="btn-accent-next px-3 py-1.5 rounded-xl text-white text-xs font-bold transition cursor-pointer shrink-0"
                       >
                         {certBranding.directorSignatureUrl ? (isEn ? 'Edit' : 'កែ') : (isEn ? 'Sign' : 'ចុះហត្ថលេខា')}
                       </button>
@@ -1879,7 +1914,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveSignatureRole('student')}
-                      className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+                      className="btn-accent-next px-3.5 py-1.5 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <PenTool className="w-3.5 h-3.5" />
                       <span>{studentSignature ? (isEn ? 'Update Signature' : 'កែហត្ថលេខា') : (isEn ? 'Draw / Upload Signature' : 'ចុះហត្ថលេខា')}</span>
@@ -1903,7 +1938,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                     <img
                       src={studentSignature}
                       alt="My Signature"
-                      className="max-h-18 w-auto object-contain"
+                      className="max-h-16 w-auto object-contain"
                     />
                   ) : (
                     <div className="text-center space-y-1">
@@ -1914,6 +1949,13 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                     </div>
                   )}
                 </div>
+
+                {signatureSavedToast && (
+                  <div className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold font-khmer flex items-center gap-2 animate-in fade-in">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span>{signatureSavedToast}</span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1922,7 +1964,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
               <button
                 type="submit"
                 id="btn-save-personal-bottom"
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg hover:shadow-indigo-500/25 transition cursor-pointer active:scale-95"
+                className="btn-accent-next inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white font-bold text-sm transition cursor-pointer active:scale-95"
               >
                 <Save className="w-4 h-4" />
                 <span className="font-khmer">{isEn ? 'Save Changes' : 'រក្សាទុកការផ្លាស់ប្តូរ'}</span>
@@ -2287,7 +2329,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleCopySecret(twoFactorSetupKey)}
-                                    className="px-3.5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer active:scale-95 shrink-0 shadow-xs"
+                                    className="btn-accent-next px-3.5 py-2.5 rounded-lg text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer active:scale-95 shrink-0"
                                     title={isEn ? 'Copy Setup Key' : 'ចម្លង Setup Key'}
                                   >
                                     <Copy className="w-3.5 h-3.5" />
@@ -2323,7 +2365,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                                     type="button"
                                     onClick={handleVerifyAndActivate2FA}
                                     disabled={isVerifyingSetup || setupVerifyCode.trim().length !== 6}
-                                    className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-khmer text-xs font-bold shadow-sm transition cursor-pointer active:scale-95 disabled:opacity-50 disabled:pointer-events-none shrink-0"
+                                    className="btn-accent-next px-5 py-2.5 rounded-lg text-white font-khmer text-xs font-bold transition cursor-pointer active:scale-95 disabled:opacity-50 disabled:pointer-events-none shrink-0"
                                   >
                                     {isVerifyingSetup ? (
                                       <span>{isEn ? 'Verifying...' : 'កំពុងផ្ទៀងផ្ទាត់...'}</span>
@@ -2397,7 +2439,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                             <button
                               type="button"
                               onClick={handleSavePin}
-                              className="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition cursor-pointer active:scale-95"
+                              className="btn-accent-next px-4 py-2 rounded-lg text-white text-xs font-semibold transition cursor-pointer active:scale-95"
                             >
                               <span className="font-khmer">{isEn ? 'Save PIN' : 'រក្សាទុក PIN'}</span>
                             </button>
@@ -2542,7 +2584,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                     type="submit"
                     disabled={isSubmittingPass}
                     id="btn-submit-change-pass"
-                    className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition cursor-pointer active:scale-95 disabled:opacity-50"
+                    className="btn-accent-next w-full py-2.5 px-4 rounded-xl text-white font-bold text-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
                   >
                     <span className="font-khmer">{isEn ? 'Update Password' : 'ផ្លាស់ប្តូរពាក្យសម្ងាត់'}</span>
                   </button>
@@ -2639,7 +2681,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                 type="button"
                 id="btn-open-cover-modal-tab"
                 onClick={() => setIsCoverModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md cursor-pointer transition active:scale-95 font-khmer"
+                className="btn-accent-next inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white text-xs font-bold cursor-pointer transition active:scale-95 font-khmer"
               >
                 <Palette className="w-3.5 h-3.5 text-amber-300" />
                 <span>{isEn ? 'Open Customizer Modal' : 'ផ្ទាំងប្ដូរគម្របពេញលេញ (Modal)'}</span>
@@ -2839,7 +2881,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                   <button
                     type="button"
                     onClick={() => coverFileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition cursor-pointer active:scale-95"
+                    className="btn-accent-next inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white font-bold text-xs transition cursor-pointer active:scale-95"
                   >
                     <Upload className="w-4 h-4" />
                     <span className="font-khmer">{isEn ? 'Upload From Device' : 'ផ្ទុករូបភាពពីឧបករណ៍'}</span>
@@ -2959,7 +3001,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsAvatarLightboxOpen(true)}
-                  className="w-36 h-36 rounded-full border-4 border-indigo-600 dark:border-indigo-400 shadow-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center relative ring-8 ring-indigo-500/10 cursor-pointer hover:scale-102 transition-transform touch-manipulation"
+                  className="avatar-accent-ring w-36 h-36 rounded-full shadow-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center relative cursor-pointer hover:scale-102 transition-transform touch-manipulation"
                 >
                   {selectedAvatarUrl ? (
                     <img
@@ -3001,7 +3043,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                       avatarFileInputRef.current?.click();
                     }
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition cursor-pointer active:scale-95 font-khmer touch-manipulation select-none"
+                  className="btn-accent-next inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl text-white font-bold text-xs transition cursor-pointer active:scale-95 font-khmer touch-manipulation select-none"
                 >
                   <Upload className="w-4 h-4" />
                   <span>{isEn ? 'Upload Photo' : 'ផ្ទុករូបភាពថ្មី'}</span>

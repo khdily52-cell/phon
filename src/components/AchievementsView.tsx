@@ -635,69 +635,85 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                       <div className="px-4 py-3 space-y-3">
                         <div
                           onClick={() => onOpenCertificate?.(item.id)}
-                          className="relative rounded-xl border-2 p-3 bg-gradient-to-b from-[#fffefc] via-white to-[#fbf7ee] shadow-2xs hover:shadow-sm transition-all cursor-pointer group overflow-hidden"
-                          style={{ borderColor: item.themeColor + '40' }}
+                          className="relative rounded-xl border border-[#0f2447]/40 bg-[#fcfbf7] shadow-2xs hover:shadow-sm transition-all cursor-pointer group overflow-hidden"
                           title={isEn ? 'Click to preview certificate' : 'ចុចដើម្បីមើលគំរូវិញ្ញាបនបត្រ'}
                         >
+                          {/* Mini Left Vertical Navy & Gold Ribbon */}
+                          <div className="absolute inset-y-0 left-3 w-4 bg-gradient-to-b from-[#0b1f44] via-[#133163] to-[#081733] border-x border-[#d4af37] z-0" />
+
+                          {/* Mini Deep Navy Header with Gold Wave Trim */}
+                          <div className="relative z-10 bg-gradient-to-r from-[#091936] via-[#122d5c] to-[#0b2045] px-3 py-2 pl-9 border-b-2 border-[#d4af37] flex items-center gap-2">
+                            {(certBranding.schoolLogo || certBranding.logoUrl) ? (
+                              <img
+                                src={certBranding.schoolLogo || certBranding.logoUrl}
+                                alt="School Logo"
+                                className="h-5 w-5 object-contain rounded bg-white/95 p-0.5 shrink-0"
+                              />
+                            ) : (
+                              <span className="h-5 w-5 rounded bg-amber-400/20 border border-amber-300/60 flex items-center justify-center text-[10px] font-black text-amber-200 shrink-0">
+                                π
+                              </span>
+                            )}
+                            <div className="min-w-0 text-left">
+                              <div className="text-[8.5px] font-black tracking-wider text-white uppercase truncate">
+                                {certBranding.customAcademyEn || loadBrandConfig().appName || 'π Angkor English'}
+                              </div>
+                              <div className="text-[6.5px] font-bold tracking-widest text-[#f5d061] uppercase truncate">
+                                {item.cefrTag}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Mini Golden Rosette Badge */}
+                          <div className="absolute left-2 top-7 z-20 w-6 h-6 rounded-full bg-gradient-to-br from-[#fef08a] via-[#f5d061] to-[#b4831a] border border-amber-900/60 shadow-xs flex items-center justify-center">
+                            <div className="w-4 h-4 rounded-full bg-[#0f2447] border border-[#f5d061] flex items-center justify-center text-[5px] font-black text-amber-200">
+                              ★
+                            </div>
+                          </div>
+
+                          {/* Watermark */}
                           {(certBranding.watermarkUrl || certBranding.schoolLogo || certBranding.logoUrl) && (
-                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 pl-5 pt-6">
                               <img
                                 src={certBranding.watermarkUrl || certBranding.schoolLogo || certBranding.logoUrl}
                                 alt="School Watermark"
-                                className="w-24 h-24 object-contain opacity-10"
+                                className="w-20 h-20 object-contain opacity-10"
                               />
                             </div>
                           )}
 
-                          <div className="absolute top-1 left-1 w-2 h-2 border-t-2 border-l-2" style={{ borderColor: item.themeColor }} />
-                          <div className="absolute top-1 right-1 w-2 h-2 border-t-2 border-r-2" style={{ borderColor: item.themeColor }} />
-                          <div className="absolute bottom-1 left-1 w-2 h-2 border-b-2 border-l-2" style={{ borderColor: item.themeColor }} />
-                          <div className="absolute bottom-1 right-1 w-2 h-2 border-b-2 border-r-2" style={{ borderColor: item.themeColor }} />
-
-                          <div className="relative z-10 text-center pb-1.5 border-b border-amber-200/50">
-                            {(certBranding.schoolLogo || certBranding.logoUrl) && (
-                              <img
-                                src={certBranding.schoolLogo || certBranding.logoUrl}
-                                alt="School Logo"
-                                className="h-5 w-auto object-contain mx-auto mb-0.5"
-                              />
-                            )}
-                            <div className="text-[9px] font-bold tracking-wider text-slate-800 uppercase">
-                              {certBranding.customAcademyEn || loadBrandConfig().appName || 'π Angkor English'}
-                            </div>
-                          </div>
-
-                          <div className="relative z-10 py-2 text-center space-y-0.5">
-                            <div className="text-[8px] font-semibold text-slate-500 uppercase tracking-widest">
+                          {/* Body */}
+                          <div className="relative z-10 pl-9 pr-3 py-2.5 text-center space-y-0.5">
+                            <div className="text-[7.5px] font-black text-[#0b1f44] uppercase tracking-wider">
                               CERTIFICATE OF ACHIEVEMENT
                             </div>
-                            <div className="text-xs font-bold text-slate-900 font-serif line-clamp-1">
+                            <div className="text-xs font-bold text-[#091936] font-serif line-clamp-1 border-b border-[#d4af37]/60 inline-block px-3">
                               {progress.userName || (isEn ? 'Student Learner' : 'អ្នកសិក្សា')}
                             </div>
-                            <div className="text-[9.5px] font-semibold line-clamp-1" style={{ color: item.themeColor }}>
-                              {item.cefrTag} • {item.levelTag}
-                            </div>
-                          </div>
-
-                          <div className="relative z-10 pt-1.5 border-t border-amber-200/50 flex items-center justify-between text-[7px] text-slate-500">
-                            <div className="text-left">
-                              <div className="font-serif italic text-slate-700">{certBranding.directorName || 'Dr. Chan Sophal'}</div>
-                              <div className="text-[6.5px] text-slate-400">Director</div>
+                            <div className="text-[8.5px] font-semibold text-[#122d5c] line-clamp-1">
+                              {item.levelTag}
                             </div>
 
-                            <div className={`w-6 h-6 rounded-full bg-gradient-to-tr ${item.sealColor} p-0.5 flex items-center justify-center text-white shadow-2xs shrink-0`}>
-                              <div className="w-full h-full rounded-full border border-dashed border-white/80 flex items-center justify-center text-[5.5px] font-black uppercase text-center leading-none">
-                                SEAL
+                            <div className="pt-1.5 mt-1 border-t border-[#d4af37]/35 flex items-center justify-between text-[6.5px] text-slate-600">
+                              <div className="text-left">
+                                <div className="font-serif italic text-[#0f2447] truncate max-w-[75px]">
+                                  {progress.userName || 'Student'}
+                                </div>
+                                <div className="text-[5.5px] font-bold uppercase text-slate-500">Student</div>
+                              </div>
+                              <div className="text-[6px] font-mono text-amber-800 font-bold">
+                                ACCREDITED
+                              </div>
+                              <div className="text-right">
+                                <div className="font-serif italic text-[#0f2447] truncate max-w-[75px]">
+                                  {certBranding.directorName || 'Dr. Chan Sophal'}
+                                </div>
+                                <div className="text-[5.5px] font-bold uppercase text-slate-500">Director</div>
                               </div>
                             </div>
-
-                            <div className="text-right">
-                              <div className="font-serif italic text-slate-700">Sarah Jenkins</div>
-                              <div className="text-[6.5px] text-slate-400">Linguist</div>
-                            </div>
                           </div>
 
-                          <div className="absolute inset-0 bg-slate-900/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl flex items-center justify-center">
+                          <div className="absolute inset-0 bg-slate-900/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl flex items-center justify-center z-30">
                             <span className="px-2 py-1 rounded-md bg-white/95 text-slate-800 text-[10px] font-bold shadow-xs flex items-center gap-1">
                               <Eye className="w-3 h-3 text-slate-600" />
                               <span>{isEn ? 'Click to Preview' : 'ចុចមើលគំរូ'}</span>

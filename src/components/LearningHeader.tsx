@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { X, Clock } from 'lucide-react';
 import { getDisplayUserId } from '../utils/storage';
 
 export interface LearningHeaderProps {
@@ -9,6 +9,8 @@ export interface LearningHeaderProps {
   userIdentifier?: string;
   questionId?: string | number;
   initialSeconds?: number;
+  timerMode?: 'count-up' | 'countdown';
+  remainingSeconds?: number;
   onTimerTick?: (totalSeconds: number) => void;
   onStudyTimeTick?: (totalSeconds: number) => void;
   title?: string;
@@ -38,13 +40,15 @@ export const LearningHeader: React.FC<LearningHeaderProps> = ({
   userIdentifier,
   questionId = '246635',
   initialSeconds = 0,
+  timerMode = 'count-up',
+  remainingSeconds,
   onTimerTick,
   onStudyTimeTick,
   isEn = false,
   showKhmerTranslation = true,
   onToggleTranslation,
 }) => {
-  // Count-Up Stopwatch: ALWAYS starts at 00:00 as soon as a lesson or quiz opens
+  // Lesson mode counts UP from 00:00 with no expiry; Test mode displays controlled countdown
   const [seconds, setSeconds] = useState<number>(initialSeconds || 0);
   const secondsRef = useRef<number>(initialSeconds || 0);
   const tickHandler = onTimerTick || onStudyTimeTick;
@@ -62,12 +66,13 @@ export const LearningHeader: React.FC<LearningHeaderProps> = ({
     setSeconds(startSec);
   }, [initialSeconds]);
 
-  // Live Count-Up Stopwatch incrementing every second from 00:00 without time limit
+  // Live 1s interval: counts up in lesson mode and reports active study ticks
   useEffect(() => {
     const timer = setInterval(() => {
-      secondsRef.current += 1;
-      const current = secondsRef.current;
-      setSeconds(current);
+      if (timerMode === 'count-up') {
+        secondsRef.current += 1;
+        setSeconds(secondsRef.current);
+      }
 
       if (tickHandlerRef.current) {
         tickHandlerRef.current(1);
@@ -75,17 +80,22 @@ export const LearningHeader: React.FC<LearningHeaderProps> = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [timerMode]);
 
   const progressPercentage = Math.min(
     100,
     Math.round(((currentIndex + 1) / Math.max(totalCount, 1)) * 100)
   );
 
+  const isCountdown = timerMode === 'countdown';
+  const displaySeconds = isCountdown ? Math.max(0, remainingSeconds ?? 0) : seconds;
+  const isWarningCountdown = isCountdown && displaySeconds <= 60 && displaySeconds > 15;
+  const isUrgentCountdown = isCountdown && displaySeconds <= 15;
+
   return (
     <div 
       id="learning-view-top-header"
-      className="bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 px-3 sm:px-6 py-3 rounded-t-2xl sm:rounded-t-3xl shadow-2xs"
+      className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 px-3 sm:px-6 py-2.5 sm:py-3 shadow-2xs shrink-0 z-20"
     >
       <div className="flex items-center justify-between gap-2 sm:gap-4 max-w-4xl mx-auto w-full">
         
@@ -104,20 +114,20 @@ export const LearningHeader: React.FC<LearningHeaderProps> = ({
         <div className="flex-1 flex items-center gap-2 sm:gap-3 min-w-0 max-w-xs sm:max-w-md">
           <div className="flex-1 h-2.5 sm:h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/80 dark:border-slate-700 p-0.5 shadow-inner">
             <div 
-              className="h-full bg-emerald-600 rounded-full transition-all duration-300 shadow-2xs"
-              style={{ width: `${progressPercentage}%` }}
+              className="h-full rounded-full transition-all duration-300 shadow-2xs"
+              style={{ width: `${progressPercentage}%`, background: 'var(--theme-gradient)' }}
             />
           </div>
           
           <span 
             id="learning-header-counter"
-            className="text-xs sm:text-sm font-black font-mono text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg border border-slate-200 dark:border-slate-700 whitespace-nowrap shrink-0"
+            className="text-xs sm:text-sm font-black font-mono tabular-nums text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg border border-slate-200 dark:border-slate-700 whitespace-nowrap shrink-0"
           >
             {currentIndex + 1}/{totalCount}
           </span>
         </div>
 
-        {/* Right Action & Stats: Flag Toggle + Glowing Timer + Question ID */}
+        {/* Right Action & Stats: Flag Toggle + Timer (Count-Up for Lessons / Countdown for Tests) + Question ID */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           
           {/* Translation Toggle Flag Button (KH/EN) */}
@@ -144,18 +154,38 @@ export const LearningHeader: React.FC<LearningHeaderProps> = ({
             </span>
           </button>
 
-          {/* Clean White Timer Container with High-Contrast Text in Dark Mode & Status Dot */}
+          {/* Timer Badge: Count-Up Stopwatch in Lessons vs Countdown Auto-Submit Timer in Tests */}
           <div 
             id="exercise-live-timer-badge"
-            className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-sm rounded-full px-3 py-1 flex items-center gap-1.5 sm:gap-2 select-none shrink-0"
-            title={isEn ? "Elapsed Exercise Timer" : "នាឡិការាប់ម៉ោងសិក្សាជាក់ស្តែង"}
+            data-timer-mode={timerMode}
+            className={`border shadow-sm rounded-xl px-2.5 sm:px-3 py-1 flex items-center gap-1.5 select-none shrink-0 transition-colors ${
+              isUrgentCountdown
+                ? 'bg-rose-50 dark:bg-rose-950/80 border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-200'
+                : isWarningCountdown
+                ? 'bg-amber-50 dark:bg-amber-950/70 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200'
+                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white'
+            }`}
+            title={
+              isCountdown
+                ? (isEn ? "Test Countdown (auto-submits at 00:00)" : "ម៉ោងប្រឡងរាប់ថយក្រោយ (បញ្ជូនស្វ័យប្រវត្តិពេលអស់ម៉ោង)")
+                : (isEn ? "Study Time (counts up)" : "រយៈពេលសិក្សា (រាប់ឡើង)")
+            }
           >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span className="text-gray-900 dark:text-white font-medium font-mono text-xs sm:text-sm tracking-wider">
-              {formatDigitalTimer(seconds)}
+            <Clock
+              className="w-3.5 h-3.5 shrink-0"
+              style={
+                isUrgentCountdown || isWarningCountdown
+                  ? undefined
+                  : { color: 'var(--primary)' }
+              }
+            />
+            {isCountdown && (
+              <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-wider opacity-80">
+                {isEn ? 'Left' : 'សល់'}
+              </span>
+            )}
+            <span className="font-bold font-mono tabular-nums text-xs sm:text-sm tracking-wider">
+              {formatDigitalTimer(displaySeconds)}
             </span>
           </div>
 

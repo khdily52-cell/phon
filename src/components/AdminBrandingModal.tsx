@@ -497,7 +497,7 @@ export const AdminBrandingModal: React.FC<AdminBrandingModalProps> = ({
                     value={safeThreshold}
                     onChange={(e) => {
                       const val = Number(e.target.value);
-                      setPassThresholdPercent(Number.isFinite(val) ? Math.min(100, Math.max(50, val)) : 80);
+                      setPassThresholdPercent(Number.isFinite(val) ? Math.min(100, Math.max(50, val)) : 85);
                       setResetNotice(false);
                     }}
                     className="w-16 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -520,7 +520,7 @@ export const AdminBrandingModal: React.FC<AdminBrandingModalProps> = ({
               />
 
               <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Minimum score required to pass level quizzes, unlock the next level, and qualify for level completion certificates (default 80%).
+                Minimum score required to pass level & tense quizzes, unlock the next section, and qualify for completion certificates (default 85%).
               </p>
             </div>
           </div>

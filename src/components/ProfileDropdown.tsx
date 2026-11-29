@@ -186,8 +186,8 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
           className="relative flex items-center gap-1 sm:gap-1.5 py-0.5 px-0.5 sm:px-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none shrink-0 select-none border border-transparent hover:border-slate-200/80 dark:hover:border-slate-700"
           title={`${cleanName} (${roleBadgeText}) - Menu & Settings`}
         >
-          {/* 1) Stationary Crisp Circular Profile Avatar */}
-          <div className="shrink-0 w-9 h-9 min-w-[36px] min-h-[36px] aspect-square rounded-full overflow-hidden ring-2 ring-indigo-500/30 bg-white dark:bg-slate-900 shadow-xs flex items-center justify-center">
+          {/* 1) Stationary Crisp Circular Profile Avatar synced with Settings Accent Color */}
+          <div className="avatar-accent-ring shrink-0 w-9 h-9 min-w-[36px] min-h-[36px] aspect-square rounded-full overflow-hidden bg-white dark:bg-slate-900 shadow-xs flex items-center justify-center">
             {progress.avatarUrl ? (
               <img 
                 src={progress.avatarUrl} 
@@ -338,7 +338,13 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                 onClick={() => fileInputRef.current?.click()}
                 title={isEn ? "Click to upload new photo" : "ចុចដើម្បីប្តូររូបថតថ្មី"}
               >
-                <div className="w-12 h-12 rounded-full overflow-hidden bg-white/20 border-2 border-white/60 shadow-lg flex items-center justify-center backdrop-blur-md shrink-0">
+                <div
+                  className="w-12 h-12 rounded-full overflow-hidden bg-white/20 shadow-lg flex items-center justify-center backdrop-blur-md shrink-0"
+                  style={{
+                    border: '2px solid var(--primary)',
+                    boxShadow: '0 0 0 2px var(--primary-ring)',
+                  }}
+                >
                   {progress.avatarUrl ? (
                     <img 
                       src={progress.avatarUrl} 

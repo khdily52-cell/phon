@@ -40,7 +40,11 @@ import {
   Leaf,
   Sprout,
   Compass,
-  PlaneTakeoff
+  PlaneTakeoff,
+  Hash,
+  Calendar,
+  CloudSun,
+  TrendingUp
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Lesson, VocabItem, DifficultyLevel, UserProgress, EnglishTense, LessonCategory } from '../types';
@@ -48,7 +52,7 @@ import { getAllLessons } from '../utils/customContentStorage';
 import { ENGLISH_TENSES } from '../data/tensesData';
 import { GRAMMAR_FOUNDATIONS, GrammarFoundationItem } from '../data/grammarFoundations';
 import { speakEnglish, stopSpeaking, subscribeAudioState, playFanfareSound } from '../utils/audio';
-import { isLevelUnlocked, calculateLevelProgress, resolveLessonCategory } from '../utils/progression';
+import { isLevelUnlocked, calculateLevelProgress, resolveLessonCategory, isUnrestrictedAdminOrDev, getLessonLockStatus } from '../utils/progression';
 import { LearningHeader } from './LearningHeader';
 import { IllustrationCard } from './IllustrationCard';
 import { CuteAnimalIllustration, normalizeAnimalKey } from './CuteAnimalIllustration';
@@ -174,14 +178,26 @@ export const FruitLeafSvg = ({ className = 'w-4 h-4' }: { className?: string }) 
 );
 
 export const getDynamicLessonMetadata = (lesson: Lesson, index: number) => {
-  const seq = (typeof index === 'number' && index >= 0 ? index : (lesson.order ? lesson.order - 1 : 0)) % 4;
+  const seq = (typeof lesson.order === 'number' && lesson.order > 0 ? lesson.order - 1 : index) % 4;
+  const domainIcon =
+    lesson.id === 'beg-6' || lesson.id === 'int-5'
+      ? (cls = 'w-4 h-4') => <Hash className={cls} />
+      : lesson.id === 'beg-7' || lesson.id === 'int-6'
+      ? (cls = 'w-4 h-4') => <Calendar className={cls} />
+      : lesson.id === 'int-7'
+      ? (cls = 'w-4 h-4') => <CloudSun className={cls} />
+      : lesson.id === 'adv-3'
+      ? (cls = 'w-4 h-4') => <TrendingUp className={cls} />
+      : lesson.id === 'adv-4'
+      ? (cls = 'w-4 h-4') => <Award className={cls} />
+      : null;
 
-  // 1. Item 01: Cyan/Sky theme (border-sky-300 text-sky-700 bg-sky-50) + Wave Icon 👋
+  // 1. Item 01: Cyan/Sky theme
   if (seq === 0) {
     return {
       topicKh: lesson.titleKh,
       topicEn: lesson.titleEn,
-      icon: (cls = 'w-4 h-4') => <HandWaveSvg className={cls} />,
+      icon: domainIcon || ((cls = 'w-4 h-4') => <HandWaveSvg className={cls} />),
       badgeClass: 'border-sky-300 text-sky-700 bg-sky-50 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800',
       borderClass: 'border-sky-300 dark:border-sky-800 hover:border-sky-400',
       cardBg: 'bg-sky-50/40 dark:bg-sky-950/20',
@@ -193,12 +209,12 @@ export const getDynamicLessonMetadata = (lesson: Lesson, index: number) => {
     };
   }
 
-  // 2. Item 02: Amber theme (border-amber-300 text-amber-700 bg-amber-50) + Clock Icon ⏰
+  // 2. Item 02: Amber theme
   if (seq === 1) {
     return {
       topicKh: lesson.titleKh,
       topicEn: lesson.titleEn,
-      icon: (cls = 'w-4 h-4') => <ClockSvg className={cls} />,
+      icon: domainIcon || ((cls = 'w-4 h-4') => <ClockSvg className={cls} />),
       badgeClass: 'border-amber-300 text-amber-700 bg-amber-50 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800',
       borderClass: 'border-amber-300 dark:border-amber-800 hover:border-amber-400',
       cardBg: 'bg-amber-50/40 dark:bg-amber-950/20',
@@ -210,12 +226,12 @@ export const getDynamicLessonMetadata = (lesson: Lesson, index: number) => {
     };
   }
 
-  // 3. Item 03: Purple theme (border-purple-300 text-purple-700 bg-purple-50) + Utensils Icon 🍽️
+  // 3. Item 03: Purple theme
   if (seq === 2) {
     return {
       topicKh: lesson.titleKh,
       topicEn: lesson.titleEn,
-      icon: (cls = 'w-4 h-4') => <UtensilsSvg className={cls} />,
+      icon: domainIcon || ((cls = 'w-4 h-4') => <UtensilsSvg className={cls} />),
       badgeClass: 'border-purple-300 text-purple-700 bg-purple-50 dark:bg-purple-950/70 dark:text-purple-300 dark:border-purple-800',
       borderClass: 'border-purple-300 dark:border-purple-800 hover:border-purple-400',
       cardBg: 'bg-purple-50/40 dark:bg-purple-950/20',
@@ -227,11 +243,11 @@ export const getDynamicLessonMetadata = (lesson: Lesson, index: number) => {
     };
   }
 
-  // 4. Item 04: Emerald theme (border-emerald-300 text-emerald-700 bg-emerald-50) + Leaf/Fruit Icon 🍎
+  // 4. Item 04: Emerald theme
   return {
     topicKh: lesson.titleKh,
     topicEn: lesson.titleEn,
-    icon: (cls = 'w-4 h-4') => <FruitLeafSvg className={cls} />,
+    icon: domainIcon || ((cls = 'w-4 h-4') => <FruitLeafSvg className={cls} />),
     badgeClass: 'border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800',
     borderClass: 'border-emerald-300 dark:border-emerald-800 hover:border-emerald-400',
     cardBg: 'bg-emerald-50/40 dark:bg-emerald-950/20',
@@ -267,7 +283,36 @@ export const LessonView: React.FC<LessonViewProps> = ({
   const [selectedGrammar, setSelectedGrammar] = useState<GrammarFoundationItem | null>(null);
   const [isGrammarPlayerOpen, setIsGrammarPlayerOpen] = useState(false);
   const [activeGrammarCefrLevel, setActiveGrammarCefrLevel] = useState<GrammarCefrLevel>('A1');
+  const [activeGrammarInitialCardId, setActiveGrammarInitialCardId] = useState<string | undefined>(undefined);
   const [selectedLevelForModal, setSelectedLevelForModal] = useState<DifficultyLevel | null>(null);
+
+  const resolveLessonGrammarMeta = (lesson: Lesson): { cefrLevel: GrammarCefrLevel; cardId: string } => {
+    if (lesson.id === 'beg-1' || lesson.id === 'beg-2') {
+      return { cefrLevel: 'A1', cardId: 'gram-present-simple' };
+    }
+    if (lesson.id === 'beg-3' || lesson.id === 'beg-4') {
+      return { cefrLevel: 'A1', cardId: 'gram-articles' };
+    }
+    if (lesson.id === 'beg-5') {
+      return { cefrLevel: 'A2', cardId: 'gram-prepositions' };
+    }
+    if (lesson.id === 'beg-6') {
+      return { cefrLevel: 'A2', cardId: 'gram-present-continuous' };
+    }
+    if (lesson.level === 'beginner') {
+      return { cefrLevel: 'A2', cardId: 'gram-past-simple' };
+    }
+    if (lesson.id === 'int-1' || lesson.id === 'int-5') {
+      return { cefrLevel: 'B1', cardId: 'gram-modal-can' };
+    }
+    if (lesson.id === 'int-2' || lesson.id === 'int-6') {
+      return { cefrLevel: 'B1', cardId: 'gram-present-perfect' };
+    }
+    if (lesson.id === 'int-3' || lesson.id === 'int-7') {
+      return { cefrLevel: 'B2', cardId: 'gram-passive-voice' };
+    }
+    return { cefrLevel: 'B2', cardId: 'gram-second-conditional' };
+  };
   const [showAllLessonsCatalog, setShowAllLessonsCatalog] = useState(false);
   const [hasFinishedReading, setHasFinishedReading] = useState(false);
   const [lockedNotice, setLockedNotice] = useState<{ [key: string]: string | null }>({});
@@ -313,6 +358,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
   const [showKhmerReading, setShowKhmerReading] = useState<boolean>(false);
   const [speechFeedback, setSpeechFeedback] = useState<{ [key: string]: 'speaking' | 'success' }>({});
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
+  const [failedLessonImages, setFailedLessonImages] = useState<Record<string, boolean>>({});
 
   // Animal Lesson Sub-Category Selector (Land Animals, Water Animals, Reptiles)
   const [animalSubCategory, setAnimalSubCategory] = useState<'land' | 'water' | 'reptiles'>('land');
@@ -516,7 +562,9 @@ export const LessonView: React.FC<LessonViewProps> = ({
   );
 
   const userRole = progress.activeViewRole || progress.role || 'Student';
-  const canBypassLock = ['admin', 'teacher', 'developer', 'creator'].includes(userRole?.toLowerCase());
+  const canBypassLock =
+    isUnrestrictedAdminOrDev(progress) ||
+    ['admin', 'teacher', 'developer', 'creator'].includes(userRole?.toLowerCase());
 
   const begUnlocked = canBypassLock || isLevelUnlocked('beginner', progress);
   const begStats = calculateLevelProgress('beginner', progress);
@@ -629,26 +677,10 @@ export const LessonView: React.FC<LessonViewProps> = ({
   const totalLessonsCount = LESSONS.length + ENGLISH_TENSES.length + GRAMMAR_FOUNDATIONS.length;
 
   const isLessonUnlocked = (lesson: Lesson, levelLessons: Lesson[]): boolean => {
-    // 1. Privileged Roles: NEVER lock any lesson or quiz (unrestricted testing & management)
-    if (canBypassLock) {
-      return true;
-    }
-
-    // 2. Regular Students/Learners: Enforce strict sequential locking logic
-    if (lesson.level === 'intermediate' && !intUnlocked) return false;
-    if (lesson.level === 'advanced' && !advUnlocked) return false;
-
-    const list = levelLessons && levelLessons.length > 0 
-      ? levelLessons 
+    const list = levelLessons && levelLessons.length > 0
+      ? levelLessons
       : (lesson.level === 'intermediate' ? intermediateLessons : lesson.level === 'advanced' ? advancedLessons : beginnerLessons);
-
-    const idx = list.findIndex((l) => l.id === lesson.id);
-    // Lesson 0 (first lesson) is UNLOCKED by default
-    if (idx <= 0) return true;
-
-    // Subsequent lessons (index >= 1): Strictly locked unless immediately preceding lesson is 100% completed
-    const prevLesson = list[idx - 1];
-    return Boolean(prevLesson && (progress.completedLessonIds || []).includes(prevLesson.id));
+    return getLessonLockStatus(lesson, list, progress).isUnlocked;
   };
 
   const renderSubjectCard = (
@@ -660,12 +692,13 @@ export const LessonView: React.FC<LessonViewProps> = ({
     const list = levelLessons || defaultList;
     const index = typeof indexOrTheme === 'number' ? indexOrTheme : Math.max(0, list.findIndex((l) => l.id === lesson.id));
     const isCompleted = progress.completedLessonIds.includes(lesson.id);
-    const isUnlocked = isLessonUnlocked(lesson, list);
+    const lockStatus = getLessonLockStatus(lesson, list, progress);
+    const isUnlocked = lockStatus.isUnlocked;
     const dynamicMeta = getDynamicLessonMetadata(lesson, index);
     const meta = typeof indexOrTheme === 'object' && indexOrTheme !== null
       ? { ...dynamicMeta, ...indexOrTheme }
       : dynamicMeta;
-    const prevLesson = index > 0 ? list[index - 1] : null;
+    const prevLesson = lockStatus.prevLesson;
 
     return (
       <motion.div
@@ -735,13 +768,13 @@ export const LessonView: React.FC<LessonViewProps> = ({
             {isEn ? (lesson.descriptionEn || lesson.titleEn) : lesson.descriptionKh}
           </p>
 
-          {!isUnlocked && prevLesson && (
-            <div className="mb-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 font-khmer">
+          {!isUnlocked && (lockStatus.reasonEn || prevLesson) && (
+            <div className="mb-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 text-[10px] text-slate-600 dark:text-slate-300 font-khmer-lesson">
               <span className="text-xs">🔒</span>
-              <span className="line-clamp-1">
+              <span className="line-clamp-2">
                 {isEn
-                  ? `Locked - Complete Lesson 0${prevLesson.order} first`
-                  : `បានចាក់សោ 🔒 - ត្រូវរៀនចប់មេរៀនទី ០${prevLesson.order} ជាមុនសិន`}
+                  ? (lockStatus.reasonEn || `Locked - Complete Lesson ${String(prevLesson?.order || 1).padStart(2, '0')} first`)
+                  : (lockStatus.reasonKh || `បានចាក់សោ 🔒 - ត្រូវរៀនចប់មេរៀនទី ${prevLesson?.order || 1} ជាមុនសិន`)}
               </span>
             </div>
           )}
@@ -1159,10 +1192,6 @@ export const LessonView: React.FC<LessonViewProps> = ({
                       <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500/90 via-teal-500/80 to-emerald-400/90 backdrop-blur-md text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 animate-float-study border border-white/35">
                         <Sprout className="w-6 h-6 text-emerald-100 drop-shadow-xs" />
                       </div>
-                      <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border border-white"></span>
-                      </span>
                     </div>
                     <div>
                       <h3 className="font-bold text-slate-900 dark:text-white text-base font-khmer group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
@@ -1174,23 +1203,23 @@ export const LessonView: React.FC<LessonViewProps> = ({
                     </div>
                   </div>
 
-                  <p className="font-khmer text-xs text-slate-600 dark:text-slate-200 line-clamp-2 mb-2.5">
-                    {isEn ? 'Greetings, everyday routines, dining out, numbers, and fundamental English.' : 'ការស្វាគមន៍ ការសួរសុខទុក្ខ ទម្លាប់ប្រចាំថ្ងៃ ម្ហូបអាហារ និងការបញ្ជាទិញទូទៅ'}
+                  <p className="font-khmer-lesson text-xs text-slate-600 dark:text-slate-200 line-clamp-2 mb-2.5">
+                    {isEn ? 'Greetings, numbers (0–40), all 7 days (Monday–Sunday), plus A1–A2 grammar (To Be, Articles, Present & Prepositions).' : 'ការស្វាគមន៍ លេខ (០–៤០) ថ្ងៃទាំង ៧ (ចន្ទ–អាទិត្យ) និងវេយ្យាករណ៍ A1–A2 (To Be, Articles, Prepositions)'}
                   </p>
 
                   {/* Topic Tags */}
                   <div className="mb-3 flex flex-wrap gap-1.5">
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80">
-                      Key topics
+                      Numbers 0–40
                     </span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80">
-                      Aboundon topics
+                      Days (Mon–Sun)
                     </span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                      Greetings & Routines
+                      A1–A2 Grammar
                     </span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                      Dining & Numbers
+                      Daily Life & Animals
                     </span>
                   </div>
 
@@ -1363,12 +1392,6 @@ export const LessonView: React.FC<LessonViewProps> = ({
                           <Lock className="w-5 h-5 text-slate-500 dark:text-slate-400" />
                         )}
                       </div>
-                      {intUnlocked && (
-                        <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500 border border-white"></span>
-                        </span>
-                      )}
                     </div>
                     <div>
                       <h3 className="font-bold text-slate-900 dark:text-white text-base font-khmer group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
@@ -1382,22 +1405,22 @@ export const LessonView: React.FC<LessonViewProps> = ({
                   </div>
 
                   <p className="font-khmer text-xs text-slate-600 dark:text-slate-200 line-clamp-2 mb-2.5">
-                    {isEn ? 'Travel, airport communications, workplace dialogues, and social discussions.' : 'ការធ្វើដំណើរ ព្រលានយន្តហោះ កន្លែងធ្វើការ និងការពិភាក្សាផ្លូវការ'}
+                    {isEn ? 'Travel, workplace, numbers (41–100), all 12 months, seasons & sequence, plus B1–B2 grammar.' : 'ការធ្វើដំណើរ កន្លែងធ្វើការ លេខ (៤១–១០០) ខែទាំង ១២ រដូវ និងវេយ្យាករណ៍ B1–B2'}
                   </p>
 
                   {/* Topic Tags */}
                   <div className="mb-3 flex flex-wrap gap-1.5">
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/80">
-                      Travel topics
+                      Numbers 41–100
                     </span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/80">
-                      Conversation topics
+                      Months (Jan–Dec)
                     </span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                      Airport Customs
+                      Seasons & Sequence
                     </span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                      Workplace Dialogues
+                      B1–B2 Grammar
                     </span>
                   </div>
 
@@ -1594,12 +1617,6 @@ export const LessonView: React.FC<LessonViewProps> = ({
                           <Lock className="w-5 h-5 text-slate-500 dark:text-slate-400" />
                         )}
                       </div>
-                      {advUnlocked && (
-                        <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500 border border-white"></span>
-                        </span>
-                      )}
                     </div>
                     <div>
                       <h3 className="font-bold text-slate-900 dark:text-white text-base font-khmer group-hover:text-rose-700 dark:group-hover:text-rose-400 transition-colors flex items-center gap-1.5">
@@ -1613,22 +1630,22 @@ export const LessonView: React.FC<LessonViewProps> = ({
                   </div>
 
                   <p className="font-khmer text-xs text-slate-600 dark:text-slate-200 line-clamp-2 mb-2.5">
-                    {isEn ? 'Business negotiations, professional deals, academic debates, and nuanced idioms.' : 'ការចរចាពាណិជ្ជកម្ម កិច្ចសន្យា ការវិភាគស្រាវជ្រាវ និងសំនួនវោហារជាន់ខ្ពស់'}
+                    {isEn ? 'Business negotiations, academic discourse, large numbers (100–100,000+), and formal ordinals (1st–100th).' : 'ការចរចាពាណិជ្ជកម្ម ការស្រាវជ្រាវ ចំនួនលេខធំ (១០០–១០០,០០០+) និងលេខរៀងផ្លូវការ (1st–100th)'}
                   </p>
 
                   {/* Topic Tags */}
                   <div className="mb-3 flex flex-wrap gap-1.5">
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/80">
-                      Negotiation topics
+                      Large Numbers 100k+
                     </span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/80">
-                      Executive Debate
+                      Ordinals (1st–100th)
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                      Business Deals
                     </span>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
                       Academic Research
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                      Idioms & Nuance
                     </span>
                   </div>
 
@@ -1980,37 +1997,41 @@ export const LessonView: React.FC<LessonViewProps> = ({
       {/* MODAL 3: Interactive Lesson Detail Modal / Dedicated Fullscreen Study Studio */}
       {selectedLesson && (
         <ErrorBoundary fallbackTitle="Lesson Viewer Error" onReset={() => setSelectedLesson(null)}>
-          <div className="fixed inset-0 z-50 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 w-screen h-screen overflow-y-auto flex flex-col animate-in fade-in duration-200">
-            <div className="w-full max-w-3xl mx-auto flex-1 flex flex-col pb-10">
+          <div className="fixed inset-0 z-50 bg-[var(--bg-card,#ffffff)] text-[var(--text-main,#0f172a)] w-screen h-[100dvh] overflow-hidden flex flex-col animate-in fade-in duration-200">
+            <div className="relative z-10 w-full max-w-3xl mx-auto flex-1 flex flex-col min-h-0 overflow-hidden">
               
-              {/* Top Bar: Close (X) with confirmation, Horizontal Progress Bar, Counter, Translation Toggle Flag, Live Timer, Question ID */}
-              <LearningHeader
-                onClose={() => {
-                  const targetLevel = selectedLesson?.level || 'beginner';
-                  setSelectedLesson(null);
-                  setShowExitConfirmation(false);
-                  setSelectedLevelForModal(targetLevel);
-                }}
-                currentIndex={activeVocabIndex}
-                totalCount={activeVocabularyList.length}
-                userIdentifier={progress.userIdentifier}
-                questionId="246635"
-                initialSeconds={0}
-                onStudyTimeTick={onStudyTimeTick}
-                onTimerTick={onStudyTimeTick}
-                title={selectedLesson.titleEn}
-                streakDays={progress.streakDays}
-                dailyGoalMinutes={progress.dailyGoalMinutes}
-                minimalist={true}
-                isEn={isEn}
-                showKhmerTranslation={showKhmerTranslation}
-                onToggleTranslation={() => setShowKhmerTranslation((prev) => !prev)}
-              />
+              {/* Top Bar: Close (X) with confirmation, Horizontal Progress Bar, Counter, Translation Toggle Flag, Count-Up Timer */}
+              <div className="shrink-0">
+                <LearningHeader
+                  key={selectedLesson.id}
+                  onClose={() => {
+                    const targetLevel = selectedLesson?.level || 'beginner';
+                    setSelectedLesson(null);
+                    setShowExitConfirmation(false);
+                    setSelectedLevelForModal(targetLevel);
+                  }}
+                  currentIndex={activeVocabIndex}
+                  totalCount={activeVocabularyList.length}
+                  userIdentifier={progress.userIdentifier}
+                  questionId="246635"
+                  timerMode="count-up"
+                  initialSeconds={0}
+                  onStudyTimeTick={onStudyTimeTick}
+                  onTimerTick={onStudyTimeTick}
+                  title={selectedLesson.titleEn}
+                  streakDays={progress.streakDays}
+                  dailyGoalMinutes={progress.dailyGoalMinutes}
+                  minimalist={true}
+                  isEn={isEn}
+                  showKhmerTranslation={showKhmerTranslation}
+                  onToggleTranslation={() => setShowKhmerTranslation((prev) => !prev)}
+                />
+              </div>
 
-              {/* Horizontal Lesson Label Bar (Image 45: [មេរៀនទី ១] Greetings & Basic Introductions) - High-contrast Dark Mode badge */}
+              {/* Horizontal Lesson Label Bar - High-contrast surface */}
               <div 
                 id="lesson-horizontal-badge-bar"
-                className="px-4 sm:px-6 py-2.5 border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/90 flex items-center justify-between gap-3 shadow-2xs"
+                className="shrink-0 px-4 sm:px-6 py-2.5 border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-sm flex items-center justify-between gap-3 shadow-2xs"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
@@ -2041,9 +2062,11 @@ export const LessonView: React.FC<LessonViewProps> = ({
                 )}
               </div>
 
+              {/* Scrollable Lesson Study Body (All 5 Tabs Scroll Cleanly Above Pinned Footer) */}
+              <div className="flex-1 overflow-y-auto min-h-0 flex flex-col">
               {/* Modal Body: Active Tab Content (Based on Image 41) */}
               {activeModalTab === 'vocab' && (
-                <div className="p-4 sm:p-6 overflow-y-auto flex-1 flex flex-col items-center justify-start space-y-4 max-w-4xl mx-auto w-full">
+                <div className="p-4 sm:p-6 flex-1 flex flex-col items-center justify-start space-y-4 max-w-4xl mx-auto w-full">
                   {activeVocabularyList && activeVocabularyList[activeVocabIndex] && (() => {
                     const item = activeVocabularyList[activeVocabIndex];
                     const isSaved = progress.savedVocabIds.includes(item.id);
@@ -2178,14 +2201,19 @@ export const LessonView: React.FC<LessonViewProps> = ({
                                 showCardFrame={true}
                                 className="my-3"
                               />
-                            ) : item.imageUrl ? (
-                              <div className="w-full aspect-square max-w-[280px] mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 my-3 relative group">
+                            ) : item.imageUrl && !failedLessonImages[item.imageUrl] ? (
+                              <div className="w-full aspect-square max-w-[280px] mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 my-3 relative group shadow-xs">
                                 <img
                                   src={item.imageUrl}
                                   alt={item.english}
                                   className="w-full h-full aspect-square object-cover rounded-2xl select-none transition-transform duration-300 group-hover:scale-105"
                                   referrerPolicy="no-referrer"
                                   loading="lazy"
+                                  onError={() => {
+                                    if (item.imageUrl) {
+                                      setFailedLessonImages((prev) => ({ ...prev, [item.imageUrl!]: true }));
+                                    }
+                                  }}
                                 />
                               </div>
                             ) : (
@@ -2193,13 +2221,13 @@ export const LessonView: React.FC<LessonViewProps> = ({
                                 topicId={item.topicId || selectedLesson.id}
                                 englishWord={item.english}
                                 khmerWord={!isEn && showKhmerTranslation ? cleanAnimalKhmer(item.khmerMeaning, item.english) : ''}
-                                imageUrl={item.imageUrl}
+                                imageUrl={failedLessonImages[item.imageUrl || ''] ? undefined : item.imageUrl}
                                 titleEn={selectedLesson.titleEn}
                                 titleKh={!isEn && showKhmerTranslation ? selectedLesson.titleKh : ''}
                                 showPhoneticsBanner={false}
                                 appLanguage={progress.appLanguage}
                                 className="w-full"
-                                containerClassName="w-full aspect-square max-w-[280px] mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 my-3 relative group"
+                                containerClassName="w-full aspect-square max-w-[280px] mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 my-3 relative group shadow-xs"
                                 imageClassName="w-full h-full aspect-square object-cover rounded-2xl select-none transition-transform duration-300 group-hover:scale-105"
                               />
                             )}
@@ -2589,15 +2617,9 @@ export const LessonView: React.FC<LessonViewProps> = ({
                       type="button"
                       id="btn-lesson-modal-open-grammar-cards"
                       onClick={() => {
-                        const lvl: GrammarCefrLevel =
-                          selectedLesson.level === 'advanced'
-                            ? 'B2'
-                            : selectedLesson.level === 'intermediate'
-                            ? 'B1'
-                            : (selectedLesson.order || 1) >= 3
-                            ? 'A2'
-                            : 'A1';
-                        setActiveGrammarCefrLevel(lvl);
+                        const meta = resolveLessonGrammarMeta(selectedLesson);
+                        setActiveGrammarCefrLevel(meta.cefrLevel);
+                        setActiveGrammarInitialCardId(meta.cardId);
                         setIsGrammarPlayerOpen(true);
                       }}
                       className="px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-900 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-bold transition shrink-0 cursor-pointer inline-flex items-center gap-1.5"
@@ -2605,16 +2627,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
                       <Sparkles className="w-3.5 h-3.5 text-sky-300" />
                       <span>
                         {isEn
-                          ? `Study ${
-                              selectedLesson.level === 'advanced'
-                                ? 'B2'
-                                : selectedLesson.level === 'intermediate'
-                                ? 'B1'
-                                : (selectedLesson.order || 1) >= 3
-                                ? 'A2'
-                                : 'A1'
-                            } Grammar Cards`
-                          : 'កាតវេយ្យាករណ៍តាមកម្រិត'}
+                          ? `Study ${resolveLessonGrammarMeta(selectedLesson).cefrLevel} Grammar Cards`
+                          : `កាតវេយ្យាករណ៍ (${resolveLessonGrammarMeta(selectedLesson).cefrLevel})`}
                       </span>
                     </button>
                   </div>
@@ -2672,32 +2686,34 @@ export const LessonView: React.FC<LessonViewProps> = ({
                 </div>
               )}
 
-              {/* FOOTER NAVIGATION (Based on Image 41): Simple bottom bar featuring '‹ បកក្រោយ' (Back) and primary-colored 'បន្ទាប់ ›' (Next) button without extra skip/shortcut buttons */}
+              </div>
+
+              {/* PINNED FOOTER NAVIGATION: Always stays visible at the bottom of the screen */}
               <div 
                 id="lesson-exercise-footer"
-                className="px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 mt-auto shadow-2xs text-slate-900 dark:text-slate-100"
+                className="shrink-0 sticky bottom-0 z-30 px-4 sm:px-6 py-3 sm:py-3.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] text-slate-900 dark:text-slate-100"
               >
-                {/* Left: '‹ បកក្រោយ' (Back) */}
+                {/* Left: Accent-synced '‹ Back' / '‹ បកក្រោយ' */}
                 <button
                   type="button"
                   id="btn-lesson-nav-back"
                   disabled={activeVocabIndex === 0}
                   onClick={() => setActiveVocabIndex((prev) => Math.max(0, prev - 1))}
-                  className={`px-5 sm:px-6 py-2.5 rounded-xl border text-xs sm:text-sm font-bold font-khmer transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-5 sm:px-6 py-2.5 rounded-xl border text-xs sm:text-sm font-bold font-khmer transition-all flex items-center gap-1.5 ${
                     activeVocabIndex === 0
-                      ? 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 text-slate-700 dark:text-slate-200 shadow-2xs'
+                      ? 'border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                      : 'btn-accent-back cursor-pointer active:scale-95'
                   }`}
                 >
                   <span>{isEn ? '‹ Back' : '‹ បកក្រោយ'}</span>
                 </button>
 
-                {/* Center clean slide counter indicator (e.g., "1 / 4") */}
-                <div className="flex items-center justify-center text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 font-mono px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
+                {/* Center clean slide counter indicator */}
+                <div className="flex items-center justify-center text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 font-mono tabular-nums px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
                   <span>{activeVocabIndex + 1} / {activeVocabularyList.length}</span>
                 </div>
 
-                {/* Right: Accent-synced 'បន្ទាប់ ›' (Next) */}
+                {/* Right: Accent-synced 'Next ›' or 'Complete Lesson ✓' */}
                 {activeVocabIndex < (activeVocabularyList?.length || 1) - 1 ? (
                   <button
                     type="button"
@@ -2733,7 +2749,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                         subCategoryLabel,
                       });
                     }}
-                    className="px-6 sm:px-8 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm font-khmer shadow-sm hover:shadow transition-all cursor-pointer flex items-center gap-1.5"
+                    className="btn-accent-next px-6 sm:px-8 py-2.5 rounded-xl text-white font-bold text-xs sm:text-sm font-khmer transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
                   >
                     <span>{isEn ? 'Complete Lesson ✓' : 'បញ្ចប់មេរៀន ✓'}</span>
                   </button>
@@ -3146,14 +3162,26 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
       <GrammarLessonPlayer
         isOpen={isGrammarPlayerOpen}
-        onClose={() => setIsGrammarPlayerOpen(false)}
+        onClose={() => {
+          setIsGrammarPlayerOpen(false);
+          setActiveGrammarInitialCardId(undefined);
+        }}
         speechRate={progress.speechRate}
         isEn={isEn}
+        initialCardId={activeGrammarInitialCardId}
         selectedCefrLevel={activeGrammarCefrLevel}
-        onTakeLevelQuiz={() => {
+        onTakeLevelQuiz={(lvl) => {
+          setIsGrammarPlayerOpen(false);
+          setActiveGrammarInitialCardId(undefined);
           if (selectedLesson) {
             setSelectedLesson(null);
             onStartQuizForLesson(selectedLesson.id);
+          } else {
+            const fallbackId =
+              lvl === 'A1' || lvl === 'A2'
+                ? beginnerLessons[0]?.id || 'beg-1'
+                : intermediateLessons[0]?.id || 'int-1';
+            onStartQuizForLesson(fallbackId);
           }
         }}
       />

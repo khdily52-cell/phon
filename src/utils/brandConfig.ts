@@ -3,7 +3,8 @@ import { PI_BRAND } from '../components/PiHomeScreenBrand';
 
 const BRAND_STORAGE_KEY = 'aea_brand_config_v1';
 
-export const DEFAULT_PASS_THRESHOLD_PERCENT = 80;
+export const DEFAULT_PASS_THRESHOLD_PERCENT = 85;
+const THRESHOLD_MIGRATION_KEY = 'aea_threshold_migrated_85_v1';
 
 export function clampPassThreshold(value?: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -41,6 +42,24 @@ export function loadBrandConfig(): AppBrandConfig {
     const stored = localStorage.getItem(BRAND_STORAGE_KEY);
     if (!stored) return DEFAULT_BRAND_CONFIG;
     const parsed = JSON.parse(stored) as Partial<AppBrandConfig>;
+
+    let effectiveThreshold = parsed.passThresholdPercent;
+    try {
+      const hasMigrated = localStorage.getItem(THRESHOLD_MIGRATION_KEY) === '1';
+      if (!hasMigrated) {
+        if (effectiveThreshold === undefined || effectiveThreshold === 80) {
+          effectiveThreshold = DEFAULT_PASS_THRESHOLD_PERCENT;
+          localStorage.setItem(
+            BRAND_STORAGE_KEY,
+            JSON.stringify({ ...parsed, passThresholdPercent: effectiveThreshold })
+          );
+        }
+        localStorage.setItem(THRESHOLD_MIGRATION_KEY, '1');
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     const normalized: AppBrandConfig = {
       ...DEFAULT_BRAND_CONFIG,
       ...parsed,
@@ -57,7 +76,7 @@ export function loadBrandConfig(): AppBrandConfig {
           ? DEFAULT_BRAND_CONFIG.taglineEn
           : parsed.taglineEn,
       brandAccent: parsed.brandAccent || DEFAULT_BRAND_CONFIG.brandAccent,
-      passThresholdPercent: clampPassThreshold(parsed.passThresholdPercent),
+      passThresholdPercent: clampPassThreshold(effectiveThreshold),
     };
     return normalized;
   } catch {

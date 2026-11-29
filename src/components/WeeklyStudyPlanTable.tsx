@@ -312,7 +312,7 @@ export const WeeklyStudyPlanTable: React.FC<WeeklyStudyPlanTableProps> = ({
     }
     setActiveSignatureRole(null);
     setSaveToast(
-      isEn ? '✓ Signature saved!' : '✓ បានរក្សាទុកហត្ថលេខាដោយជោគជ័យ!'
+      isEn ? 'ជោគជ័យ — Signature saved!' : 'ជោគជ័យ — រក្សាទុកហត្ថលេខាបានជោគជ័យ!'
     );
     setTimeout(() => setSaveToast(null), 2500);
   };

@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { generateCertificateSvg, renderSvgToCanvas, downloadCanvasAsPng, urlToDataUrl } from '../utils/svgPngRenderer';
+import { NavyGoldWaveCertificate } from './NavyGoldWaveCertificate';
 import { UserProgress, DifficultyLevel, AppBrandConfig } from '../types';
 import { 
   areAllLevelsCompleted, 
@@ -580,58 +581,115 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
     window.print();
   };
 
-  // Fallback 2D Canvas Export in case SVG-to-Canvas encounters an issue (100% Formal English)
+  // Fallback 2D Canvas Export in case SVG-to-Canvas encounters an issue (Navy-Blue & Gold Wave)
   const fallbackDownloadPng = () => {
     const canvas = document.createElement('canvas');
-    canvas.width = 1200;
-    canvas.height = 850;
+    canvas.width = 1123;
+    canvas.height = 794;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#fdfcf7';
-    ctx.fillRect(0, 0, 1200, 850);
+    ctx.fillStyle = '#fcfbf7';
+    ctx.fillRect(0, 0, 1123, 794);
 
-    ctx.strokeStyle = currentTheme.borderColor;
-    ctx.lineWidth = 10;
-    ctx.strokeRect(30, 30, 1140, 790);
-
-    ctx.strokeStyle = currentTheme.secondaryColor;
+    // Outer Frame
+    ctx.strokeStyle = '#0f2447';
     ctx.lineWidth = 3;
-    ctx.strokeRect(45, 45, 1110, 760);
+    ctx.strokeRect(12, 12, 1099, 770);
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(20, 20, 1083, 754);
+
+    // Left Navy & Gold Ribbon
+    ctx.fillStyle = '#0b1f44';
+    ctx.fillRect(44, 12, 84, 770);
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(48, 12); ctx.lineTo(48, 782);
+    ctx.moveTo(124, 12); ctx.lineTo(124, 782);
+    ctx.stroke();
+
+    // Gold Wave Band
+    ctx.fillStyle = '#d4af37';
+    ctx.beginPath();
+    ctx.moveTo(12, 158);
+    ctx.bezierCurveTo(280, 226, 610, 112, 1111, 174);
+    ctx.lineTo(1111, 190);
+    ctx.bezierCurveTo(610, 130, 280, 244, 12, 174);
+    ctx.closePath();
+    ctx.fill();
+
+    // Navy Curved Header
+    ctx.fillStyle = '#0b2045';
+    ctx.beginPath();
+    ctx.moveTo(12, 12);
+    ctx.lineTo(1111, 12);
+    ctx.lineTo(1111, 164);
+    ctx.bezierCurveTo(610, 102, 280, 216, 12, 148);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rosette Circle Top-Left
+    ctx.beginPath();
+    ctx.arc(80, 162, 37, 0, Math.PI * 2);
+    ctx.fillStyle = '#d4af37';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(80, 162, 29, 0, Math.PI * 2);
+    ctx.fillStyle = '#0f2447';
+    ctx.fill();
+
+    const pickCanvasFont = (text: string, size: number, style: 'serif' | 'sans' | 'italic-serif' | 'mono') => {
+      const hasKh = /[\u1780-\u17FF]/.test(text);
+      const kh = hasKh ? "'Kantumruy Pro', 'Khmer OS Siemreap', " : '';
+      if (style === 'mono') return `bold ${size}px ui-monospace, monospace`;
+      if (style === 'italic-serif') return `italic ${size}px ${kh}'Playfair Display', Georgia, serif`;
+      if (style === 'serif') return `bold ${size}px ${kh}'Playfair Display', Georgia, serif`;
+      return `bold ${size}px ${kh}'Plus Jakarta Sans', system-ui, sans-serif`;
+    };
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = pickCanvasFont(appNameEn, 20, 'serif');
+    ctx.fillText(appNameEn.toUpperCase(), 156, 56);
+    ctx.fillStyle = '#f5d061';
+    ctx.font = pickCanvasFont(certDetails.programEn, 11, 'sans');
+    ctx.fillText(certDetails.programEn, 156, 76);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = currentTheme.secondaryColor;
-    ctx.font = 'bold 22px Georgia, serif';
-    ctx.fillText(appNameEn.toUpperCase(), 600, 110);
+    ctx.fillStyle = '#8d610d';
+    ctx.font = pickCanvasFont(certDetails.badgeSubEn, 11, 'sans');
+    ctx.fillText(certDetails.badgeSubEn, 612, 225);
 
-    ctx.fillStyle = currentTheme.textColor;
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillText(certDetails.badgeSubEn, 600, 142);
+    ctx.fillStyle = '#081833';
+    ctx.font = "bold 33px 'Playfair Display', Georgia, serif";
+    ctx.fillText('CERTIFICATE OF ACHIEVEMENT', 612, 266);
 
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 38px Georgia, serif';
-    ctx.fillText(certDetails.titleEn.toUpperCase(), 600, 205);
+    ctx.fillStyle = '#9c6e12';
+    ctx.font = pickCanvasFont(certDetails.titleEn, 13, 'sans');
+    ctx.fillText(certDetails.titleEn.toUpperCase(), 612, 290);
+
+    ctx.fillStyle = '#334155';
+    ctx.font = pickCanvasFont(certDetails.awardedTextEn, 16, 'italic-serif');
+    ctx.fillText(certDetails.awardedTextEn, 612, 326);
+
+    ctx.fillStyle = '#081833';
+    ctx.font = pickCanvasFont(studentFullName, 38, 'serif');
+    ctx.fillText(studentFullName, 612, 380);
+
+    ctx.fillStyle = '#123163';
+    ctx.font = pickCanvasFont(certDetails.curriculumEn, 15, 'serif');
+    ctx.fillText(certDetails.curriculumEn, 612, 444);
 
     ctx.fillStyle = '#475569';
-    ctx.font = 'italic 16px Georgia, serif';
-    ctx.fillText(certDetails.awardedTextEn, 600, 265);
+    ctx.font = "12px 'Plus Jakarta Sans', system-ui, sans-serif";
+    ctx.fillText(`${certDetails.perfTitle}  •  ${certDetails.perfAccuracy}  •  Issued: ${certDetails.issueDate}`, 612, 520);
 
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 42px Georgia, serif';
-    ctx.fillText(studentFullName, 600, 330);
-
-    ctx.fillStyle = '#1e293b';
-    ctx.font = 'bold 17px Georgia, serif';
-    ctx.fillText(certDetails.curriculumEn, 600, 392);
-
-    ctx.fillStyle = '#64748b';
-    ctx.font = '14px sans-serif';
-    ctx.fillText(`${certDetails.perfTitle}  •  ${certDetails.perfAccuracy}  •  Issued: ${certDetails.issueDate}`, 600, 460);
-
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillText(`STUDENT SIGNATURE: ${studentFullName}`, 280, 710);
-    ctx.fillText(`${(devConfig.directorTitleEn || 'ACADEMIC DIRECTOR').toUpperCase()}: ${devConfig.directorName || 'Dr. Chan Sophal'}`, 920, 710);
+    ctx.fillStyle = '#081833';
+    ctx.font = pickCanvasFont(studentFullName, 13, 'sans');
+    ctx.fillText(`STUDENT SIGNATURE: ${studentFullName}`, 305, 690);
+    ctx.fillText(`${(devConfig.directorTitleEn || 'ACADEMIC DIRECTOR').toUpperCase()}: ${devConfig.directorName || 'Dr. Chan Sophal'}`, 920, 690);
 
     const link = document.createElement('a');
     link.download = certDetails.fileName;
@@ -757,104 +815,166 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
       const ctx = canvas.getContext('2d');
       if (!ctx) return null;
 
-      ctx.fillStyle = '#fdfcf7';
+      ctx.fillStyle = '#fcfbf7';
       ctx.fillRect(0, 0, 1123, 794);
 
-      ctx.strokeStyle = currentTheme.borderColor;
-      ctx.lineWidth = 10;
-      ctx.strokeRect(18, 18, 1087, 758);
-
-      ctx.strokeStyle = currentTheme.secondaryColor;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(32, 32, 1059, 730);
-
-      ctx.textAlign = 'center';
-      ctx.fillStyle = currentTheme.secondaryColor;
-      ctx.font = 'bold 18px Georgia, serif';
-      ctx.fillText(appNameEn.toUpperCase(), 561, 96);
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.fillText(certDetails.programEn, 561, 122);
-
-      ctx.fillStyle = currentTheme.textColor;
-      ctx.font = 'bold 11px sans-serif';
-      ctx.fillText(certDetails.badgeSubEn, 561, 152);
-
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 34px Georgia, serif';
-      ctx.fillText(certDetails.titleEn.toUpperCase(), 561, 204);
-
-      ctx.fillStyle = '#475569';
-      ctx.font = 'italic 16px Georgia, serif';
-      ctx.fillText(certDetails.awardedTextEn, 561, 260);
-
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 38px Georgia, serif';
-      ctx.fillText(studentFullName, 561, 318);
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = '13px sans-serif';
-      ctx.fillText(`${diplomaHonorific}  •  Credential ID: ${certDetails.id}`, 561, 352);
-
-      ctx.fillStyle = currentTheme.secondaryColor;
-      ctx.font = 'bold 16px Georgia, serif';
-      ctx.fillText(certDetails.curriculumEn, 561, 392);
-
-      ctx.fillStyle = '#fefce8';
-      ctx.fillRect(201, 430, 720, 88);
-      ctx.strokeStyle = '#f59e0b';
+      ctx.strokeStyle = '#0f2447';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(12, 12, 1099, 770);
+      ctx.strokeStyle = '#d4af37';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(201, 430, 720, 88);
+      ctx.strokeRect(20, 20, 1083, 754);
 
-      ctx.fillStyle = currentTheme.textColor;
-      ctx.font = 'bold 13px sans-serif';
-      ctx.fillText(certDetails.perfTitle, 561, 458);
-
-      ctx.fillStyle = '#334155';
-      ctx.font = 'italic 13px Georgia, serif';
-      ctx.fillText(certDetails.distinctionEn, 561, 482);
-
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(`${certDetails.perfAccuracy}  •  ${certDetails.perfXP}  •  ${certDetails.perfCurriculum}`, 561, 504);
-
-      // Gold Seal
-      ctx.beginPath();
-      ctx.arc(561, 636, 42, 0, Math.PI * 2);
-      ctx.fillStyle = '#f59e0b';
-      ctx.fill();
+      // Left Navy & Gold Ribbon
+      ctx.fillStyle = '#0b1f44';
+      ctx.fillRect(44, 12, 84, 770);
+      ctx.strokeStyle = '#d4af37';
       ctx.lineWidth = 2;
-      ctx.strokeStyle = '#92400e';
+      ctx.beginPath();
+      ctx.moveTo(48, 12); ctx.lineTo(48, 782);
+      ctx.moveTo(124, 12); ctx.lineTo(124, 782);
       ctx.stroke();
 
-      ctx.fillStyle = '#451a03';
-      ctx.font = 'bold 8px sans-serif';
-      ctx.fillText(certDetails.sealTop, 561, 622);
-      ctx.font = 'bold 12px Georgia, serif';
-      ctx.fillText(certDetails.sealCenter, 561, 640);
+      // Gold Accent Wave
+      ctx.fillStyle = '#d4af37';
+      ctx.beginPath();
+      ctx.moveTo(12, 158);
+      ctx.bezierCurveTo(280, 226, 610, 112, 1111, 174);
+      ctx.lineTo(1111, 190);
+      ctx.bezierCurveTo(610, 130, 280, 244, 12, 174);
+      ctx.closePath();
+      ctx.fill();
+
+      // Deep Navy Curved Header
+      ctx.fillStyle = '#0b2045';
+      ctx.beginPath();
+      ctx.moveTo(12, 12);
+      ctx.lineTo(1111, 12);
+      ctx.lineTo(1111, 164);
+      ctx.bezierCurveTo(610, 102, 280, 216, 12, 148);
+      ctx.closePath();
+      ctx.fill();
+
+      // Top-Left Gold Rosette Circle
+      ctx.beginPath();
+      ctx.arc(80, 162, 37, 0, Math.PI * 2);
+      ctx.fillStyle = '#d4af37';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(80, 162, 29, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f2447';
+      ctx.fill();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 7.5px sans-serif';
+      ctx.fillText(certDetails.sealTop, 80, 150);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px Georgia, serif';
+      ctx.fillText(certDetails.sealCenter, 80, 166);
+      ctx.fillStyle = '#f5d061';
       ctx.font = 'bold 7px sans-serif';
-      ctx.fillText(certDetails.sealBottom, 561, 654);
+      ctx.fillText(certDetails.sealBottom, 80, 179);
 
-      ctx.fillStyle = '#64748b';
-      ctx.font = '11px monospace';
-      ctx.fillText(`Issued: ${certDetails.issueDate}`, 561, 704);
+      // Navy Header Text
+      const pickCanvasFont = (text: string, size: number, style: 'serif' | 'sans' | 'italic-serif' | 'mono') => {
+        const hasKh = /[\u1780-\u17FF]/.test(text);
+        const kh = hasKh ? "'Kantumruy Pro', 'Khmer OS Siemreap', " : '';
+        if (style === 'mono') return `bold ${size}px ui-monospace, monospace`;
+        if (style === 'italic-serif') return `italic ${size}px ${kh}'Playfair Display', Georgia, serif`;
+        if (style === 'serif') return `bold ${size}px ${kh}'Playfair Display', Georgia, serif`;
+        return `bold ${size}px ${kh}'Plus Jakarta Sans', system-ui, sans-serif`;
+      };
 
-      // Student & Director Signatures
-      ctx.fillStyle = '#1e293b';
-      ctx.font = 'italic 20px Georgia, serif';
-      ctx.fillText(studentFullName, 220, 624);
-      ctx.fillText(directorDisplayName, 902, 624);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = pickCanvasFont(appNameEn, 20, 'serif');
+      ctx.fillText(appNameEn.toUpperCase(), 156, 56);
+      ctx.fillStyle = '#f5d061';
+      ctx.font = pickCanvasFont(certDetails.programEn, 11, 'sans');
+      ctx.fillText(certDetails.programEn, 156, 76);
 
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('STUDENT SIGNATURE', 220, 668);
-      ctx.fillText(directorDisplayTitle.toUpperCase(), 902, 668);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fde68a';
+      ctx.font = "bold 10px 'Plus Jakarta Sans', system-ui, sans-serif";
+      ctx.fillText('OFFICIAL CREDENTIAL', 1076, 50);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 13px ui-monospace, monospace';
+      ctx.fillText(certDetails.id, 1076, 68);
+
+      // Main Body
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#8d610d';
+      ctx.font = pickCanvasFont(certDetails.badgeSubEn, 10, 'sans');
+      ctx.fillText(certDetails.badgeSubEn, 612, 228);
+
+      ctx.fillStyle = '#081833';
+      ctx.font = "bold 33px 'Playfair Display', Georgia, serif";
+      ctx.fillText('CERTIFICATE OF ACHIEVEMENT', 612, 266);
+
+      ctx.fillStyle = '#9c6e12';
+      ctx.font = pickCanvasFont(certDetails.titleEn, 12, 'sans');
+      ctx.fillText(certDetails.titleEn.toUpperCase(), 612, 288);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = pickCanvasFont(certDetails.awardedTextEn, 15.5, 'italic-serif');
+      ctx.fillText(certDetails.awardedTextEn, 612, 324);
+
+      ctx.fillStyle = '#081833';
+      ctx.font = pickCanvasFont(studentFullName, 38, 'serif');
+      ctx.fillText(studentFullName, 612, 380);
 
       ctx.fillStyle = '#475569';
-      ctx.font = '12px sans-serif';
-      ctx.fillText(studentFullName, 220, 688);
-      ctx.fillText(directorDisplayName, 902, 688);
+      ctx.font = pickCanvasFont(diplomaHonorific, 12, 'sans');
+      ctx.fillText(`${diplomaHonorific}  •  Accredited Candidate`, 612, 412);
+
+      ctx.fillStyle = '#123163';
+      ctx.font = pickCanvasFont(certDetails.curriculumEn, 15, 'serif');
+      ctx.fillText(certDetails.curriculumEn, 612, 446);
+
+      ctx.fillStyle = '#fcfbf7';
+      ctx.fillRect(242, 474, 740, 84);
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(242, 474, 740, 84);
+
+      ctx.fillStyle = '#081833';
+      ctx.font = pickCanvasFont(certDetails.perfTitle, 12, 'sans');
+      ctx.fillText(certDetails.perfTitle, 612, 500);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = pickCanvasFont(certDetails.distinctionEn, 12, 'italic-serif');
+      ctx.fillText(certDetails.distinctionEn, 612, 522);
+
+      ctx.fillStyle = '#081833';
+      ctx.font = "bold 11.5px 'Plus Jakarta Sans', system-ui, sans-serif";
+      ctx.fillText(`${certDetails.perfAccuracy}  •  ${certDetails.perfXP}  •  ${certDetails.perfCurriculum}`, 612, 544);
+
+      ctx.fillStyle = '#8d610d';
+      ctx.font = "bold 9.5px 'Plus Jakarta Sans', system-ui, sans-serif";
+      ctx.fillText('ACCREDITED HONORS DIPLOMA', 612, 686);
+      ctx.fillStyle = '#475569';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText(`Issued: ${certDetails.issueDate}`, 612, 704);
+
+      // Student & Director Signatures
+      ctx.fillStyle = '#0c2147';
+      ctx.font = pickCanvasFont(studentFullName, 20, 'italic-serif');
+      ctx.fillText(studentFullName, 305, 650);
+      ctx.font = pickCanvasFont(directorDisplayName, 20, 'italic-serif');
+      ctx.fillText(directorDisplayName, 920, 650);
+
+      ctx.fillStyle = '#081833';
+      ctx.font = "bold 11.5px 'Plus Jakarta Sans', system-ui, sans-serif";
+      ctx.fillText('STUDENT SIGNATURE', 305, 685);
+      ctx.font = pickCanvasFont(directorDisplayTitle, 11.5, 'sans');
+      ctx.fillText(directorDisplayTitle.toUpperCase(), 920, 685);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = pickCanvasFont(studentFullName, 11.5, 'sans');
+      ctx.fillText(studentFullName, 305, 702);
+      ctx.font = pickCanvasFont(directorDisplayName, 11.5, 'sans');
+      ctx.fillText(directorDisplayName, 920, 702);
 
       return canvas.toDataURL('image/png');
     } catch {
@@ -1804,201 +1924,44 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                         transformOrigin: 'top left',
                         width: '640px',
                         height: '452px',
-                        borderColor: currentTheme.borderColor,
-                        backgroundColor: '#fdfcf7',
+                        backgroundColor: '#fcfbf7',
                       }}
-                      className="cert-diploma-paper absolute top-0 left-0 shrink-0 rounded-2xl shadow-xl overflow-hidden border-6 flex flex-col justify-between p-5 bg-[#fdfcf7] text-slate-800 select-none"
+                      className="cert-diploma-paper absolute top-0 left-0 shrink-0 rounded-2xl shadow-xl overflow-hidden select-none"
                     >
-                        {/* Centered School Watermark */}
-                        {effectiveWatermarkUrl && !failedImages.watermark && (
-                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-                            <img
-                              src={effectiveWatermarkUrl}
-                              alt="School Watermark"
-                              onError={() => markImageFailed('watermark')}
-                              style={{ opacity: watermarkOpacityRatio }}
-                              className="w-56 h-56 object-contain transition-opacity duration-100"
-                            />
-                          </div>
-                        )}
-
-                        {/* Inner Guilloche Decorative Borders */}
-                        <div 
-                          className="absolute inset-2 border-2 rounded-xl pointer-events-none opacity-60"
-                          style={{ borderColor: currentTheme.secondaryColor }}
-                        />
-                        <div 
-                          className="absolute inset-3 border rounded-lg pointer-events-none opacity-40"
-                          style={{ borderColor: currentTheme.borderColor }}
-                        />
-
-                        {/* Corner Ornamental Brackets */}
-                        <div className="absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
-                        <div className="absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
-                        <div className="absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
-                        <div className="absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
-
-                        {/* 1. Header Crest & Uploaded School Logo (100% Formal English) */}
-                        <div
-                          className="text-center relative z-10 shrink-0 transition-opacity duration-150"
-                          style={{ opacity: headerCrestOpacityRatio }}
-                        >
-                          <div className="flex flex-col items-center justify-center">
-                            {effectiveLogoUrl && !failedImages.logo ? (
-                              <img
-                                src={effectiveLogoUrl}
-                                alt="School Crest"
-                                onError={() => markImageFailed('logo')}
-                                className="h-10 w-auto object-contain max-w-[120px] mb-1"
-                              />
-                            ) : (
-                              <span className="text-base mb-0.5" style={{ color: currentTheme.textColor }}>⚜</span>
-                            )}
-                            <span 
-                              className="text-xs uppercase tracking-[0.22em] font-black"
-                              style={{ color: currentTheme.secondaryColor }}
-                            >
-                              {appNameEn}
-                            </span>
-                            <span className="text-[8px] uppercase tracking-[0.2em] font-bold text-slate-500 mt-0.5">
-                              {certDetails.programEn}
-                            </span>
-                          </div>
-
-                          <div className="my-1.5 flex items-center justify-center gap-2">
-                            <div className="h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent w-24" />
-                            <span className="text-[7.5px] tracking-[0.18em] uppercase font-extrabold" style={{ color: currentTheme.textColor }}>
-                              {certDetails.badgeSubEn}
-                            </span>
-                            <div className="h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent w-24" />
-                          </div>
-
-                          <h1 className="font-serif text-lg sm:text-xl font-black tracking-wide text-slate-900 uppercase leading-tight">
-                            {certDetails.titleEn}
-                          </h1>
-                        </div>
-
-                        {/* 2. Center Recipient Section */}
-                        <div className="text-center relative z-10 shrink-0">
-                          <p className="text-[11px] text-slate-600 italic font-serif">
-                            {certDetails.awardedTextEn}
-                          </p>
-
-                          <div className="my-1">
-                            <h2 className="text-2xl font-black font-serif text-slate-900 tracking-tight border-b border-slate-300 inline-block pb-0.5 px-8 leading-snug">
-                              {studentFullName}
-                            </h2>
-                            <p className="text-[10px] text-slate-500 mt-0.5">
-                              {diplomaHonorific} • Credential ID: <span className="font-mono font-bold text-slate-700">{certDetails.id}</span>
-                            </p>
-                          </div>
-
-                          <p className="max-w-lg mx-auto text-[11px] font-serif font-bold leading-snug" style={{ color: currentTheme.secondaryColor }}>
-                            {certDetails.curriculumEn}
-                          </p>
-                        </div>
-
-                        {/* 3. Academic Distinction Box */}
-                        <div className="max-w-lg w-full mx-auto px-3 py-2 rounded-xl bg-amber-50/85 border border-amber-300/80 shadow-2xs text-center relative z-10 shrink-0">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <Trophy className="w-3.5 h-3.5" style={{ color: currentTheme.textColor }} />
-                            <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: currentTheme.textColor }}>
-                              {certDetails.perfTitle}
-                            </span>
-                          </div>
-                          <p className="text-[10px] italic font-serif text-slate-700 mt-0.5 truncate">
-                            {certDetails.distinctionEn}
-                          </p>
-                          <div className="flex items-center justify-center gap-3 text-[9.5px] text-slate-600 font-semibold mt-0.5">
-                            <span className="text-slate-900">{certDetails.perfAccuracy}</span>
-                            <span>•</span>
-                            <span style={{ color: currentTheme.secondaryColor }}>{certDetails.perfXP}</span>
-                            <span>•</span>
-                            <span className="text-slate-900">{certDetails.perfCurriculum}</span>
-                          </div>
-                        </div>
-
-                        {/* 4. Two-Column Auto-Synced Signatures & Center Gold Foil Seal */}
-                        <div className="grid grid-cols-3 items-end pt-2 border-t border-slate-200/80 relative z-10 shrink-0">
-                          {/* Left: Student Signature */}
-                          <div className="text-center px-2">
-                            <div className="h-8 flex items-end justify-center">
-                              {studentSignatureUrl && !failedImages.stuSig ? (
-                                <img
-                                  src={studentSignatureUrl}
-                                  alt="Student Signature"
-                                  onError={() => markImageFailed('stuSig')}
-                                  className="h-8 w-auto object-contain max-w-[120px]"
-                                />
-                              ) : (
-                                <span className="font-serif italic text-sm text-slate-800">
-                                  {studentFullName}
-                                </span>
-                              )}
-                            </div>
-                            <div className="w-32 h-px bg-slate-500 mx-auto my-0.5" />
-                            <p className="text-[9px] font-extrabold tracking-wider text-slate-900 uppercase leading-tight">
-                              Student Signature
-                            </p>
-                            <p className="text-[9px] text-slate-600 font-medium leading-tight truncate">
-                              {studentFullName}
-                            </p>
-                          </div>
-
-                          {/* Center: Gold Foil Official Seal */}
-                          <div className="flex flex-col items-center justify-center">
-                            {devConfig.sealStampUrl && !failedImages.seal ? (
-                              <img
-                                src={devConfig.sealStampUrl}
-                                alt="Official Seal"
-                                onError={() => markImageFailed('seal')}
-                                className="w-12 h-12 object-contain drop-shadow-sm"
-                              />
-                            ) : (
-                              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-yellow-700 border-2 border-amber-700/70 shadow-sm flex items-center justify-center">
-                                <div className="w-9.5 h-9.5 rounded-full border border-dashed border-amber-950/60 flex flex-col items-center justify-center text-amber-950 p-0.5">
-                                  <span className="text-[5.5px] font-black tracking-widest uppercase">{certDetails.sealTop}</span>
-                                  <span className="text-[8px] font-black font-serif leading-tight text-center">{certDetails.sealCenter}</span>
-                                  <span className="text-[5px] font-extrabold tracking-wider">{certDetails.sealBottom}</span>
-                                </div>
-                              </div>
-                            )}
-                            <span className="text-[7px] font-extrabold tracking-widest uppercase text-amber-800 mt-0.5">
-                              Official Accredited Diploma
-                            </span>
-                            <span className="text-[8px] font-mono text-slate-500">
-                              Issued: {certDetails.issueDate}
-                            </span>
-                          </div>
-
-                          {/* Right: Academic Director Signature */}
-                          <div className="text-center px-2">
-                            <div className="h-8 flex items-end justify-center">
-                              {devConfig.directorSignatureUrl && !failedImages.dirSig ? (
-                                <img
-                                  src={devConfig.directorSignatureUrl}
-                                  alt="Director Signature"
-                                  onError={() => markImageFailed('dirSig')}
-                                  className="h-8 w-auto object-contain max-w-[120px]"
-                                />
-                              ) : (
-                                <span className="font-serif italic text-sm text-slate-800">
-                                  {directorDisplayName}
-                                </span>
-                              )}
-                            </div>
-                            <div className="w-32 h-px bg-slate-500 mx-auto my-0.5" />
-                            <p className="text-[9px] font-extrabold tracking-wider text-slate-900 uppercase leading-tight">
-                              {directorDisplayTitle}
-                            </p>
-                            <p className="text-[9px] text-slate-600 font-medium leading-tight truncate">
-                              {directorDisplayName}
-                            </p>
-                          </div>
-                        </div>
-
-                      </div>
+                      <NavyGoldWaveCertificate
+                        appNameEn={appNameEn}
+                        programEn={certDetails.programEn}
+                        badgeSubEn={certDetails.badgeSubEn}
+                        titleEn={certDetails.titleEn}
+                        awardedTextEn={certDetails.awardedTextEn}
+                        studentFullName={studentFullName}
+                        diplomaHonorific={diplomaHonorific}
+                        certId={certDetails.id}
+                        curriculumEn={certDetails.curriculumEn}
+                        perfTitle={certDetails.perfTitle}
+                        distinctionEn={certDetails.distinctionEn}
+                        perfAccuracy={certDetails.perfAccuracy}
+                        perfXP={certDetails.perfXP}
+                        perfCurriculum={certDetails.perfCurriculum}
+                        issueDate={certDetails.issueDate}
+                        sealTop={certDetails.sealTop}
+                        sealCenter={certDetails.sealCenter}
+                        sealBottom={certDetails.sealBottom}
+                        directorDisplayName={directorDisplayName}
+                        directorDisplayTitle={directorDisplayTitle}
+                        effectiveLogoUrl={effectiveLogoUrl}
+                        effectiveWatermarkUrl={effectiveWatermarkUrl}
+                        sealStampUrl={devConfig.sealStampUrl}
+                        directorSignatureUrl={devConfig.directorSignatureUrl}
+                        studentSignatureUrl={studentSignatureUrl}
+                        watermarkOpacityRatio={watermarkOpacityRatio}
+                        headerCrestOpacityRatio={headerCrestOpacityRatio}
+                        compact
+                        onImageError={markImageFailed}
+                        failedImages={failedImages}
+                      />
                     </div>
+                  </div>
 
                   {/* Action Buttons: Responsive & Nicely Wrapped */}
                   <div className="w-full max-w-xl flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -2204,176 +2167,42 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                   id="printable-certificate"
                   style={{
                     width: '100%',
-                    minHeight: '700px',
-                    borderColor: currentTheme.borderColor,
-                    backgroundColor: '#fdfcf7'
+                    height: '720px',
+                    backgroundColor: '#fcfbf7',
                   }}
-                  className="relative rounded-2xl border-8 flex flex-col justify-between text-slate-800 select-none p-8 overflow-hidden print:shadow-none print:border-8 print:w-full print:h-auto print:static print:transform-none print:p-8"
+                  className="cert-diploma-paper relative rounded-2xl overflow-hidden select-none print:shadow-none print:w-full print:static print:transform-none"
                 >
-                  {/* Centered School Watermark */}
-                  {effectiveWatermarkUrl && (
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-                      <img
-                        src={effectiveWatermarkUrl}
-                        alt="School Watermark"
-                        style={{ opacity: watermarkOpacityRatio }}
-                        className="w-80 h-80 object-contain"
-                      />
-                    </div>
-                  )}
-
-                  {/* Inner Decorative Borders */}
-                  <div 
-                    className="absolute inset-2 border-2 rounded-xl pointer-events-none opacity-60"
-                    style={{ borderColor: currentTheme.secondaryColor }}
+                  <NavyGoldWaveCertificate
+                    appNameEn={appNameEn}
+                    programEn={certDetails.programEn}
+                    badgeSubEn={certDetails.badgeSubEn}
+                    titleEn={certDetails.titleEn}
+                    awardedTextEn={certDetails.awardedTextEn}
+                    studentFullName={studentFullName}
+                    diplomaHonorific={diplomaHonorific}
+                    certId={certDetails.id}
+                    curriculumEn={certDetails.curriculumEn}
+                    perfTitle={certDetails.perfTitle}
+                    distinctionEn={certDetails.distinctionEn}
+                    perfAccuracy={certDetails.perfAccuracy}
+                    perfXP={certDetails.perfXP}
+                    perfCurriculum={certDetails.perfCurriculum}
+                    issueDate={certDetails.issueDate}
+                    sealTop={certDetails.sealTop}
+                    sealCenter={certDetails.sealCenter}
+                    sealBottom={certDetails.sealBottom}
+                    directorDisplayName={directorDisplayName}
+                    directorDisplayTitle={directorDisplayTitle}
+                    effectiveLogoUrl={effectiveLogoUrl}
+                    effectiveWatermarkUrl={effectiveWatermarkUrl}
+                    sealStampUrl={devConfig.sealStampUrl}
+                    directorSignatureUrl={devConfig.directorSignatureUrl}
+                    studentSignatureUrl={studentSignatureUrl}
+                    watermarkOpacityRatio={watermarkOpacityRatio}
+                    headerCrestOpacityRatio={headerCrestOpacityRatio}
+                    onImageError={markImageFailed}
+                    failedImages={failedImages}
                   />
-                  <div 
-                    className="absolute inset-3.5 border rounded-lg pointer-events-none opacity-40"
-                    style={{ borderColor: currentTheme.borderColor }}
-                  />
-
-                  {/* Corner Decorative Ornaments */}
-                  <div className="absolute top-3.5 left-3.5 w-5 h-5 border-t-2 border-l-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
-                  <div className="absolute top-3.5 right-3.5 w-5 h-5 border-t-2 border-r-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
-                  <div className="absolute bottom-3.5 left-3.5 w-5 h-5 border-b-2 border-l-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
-                  <div className="absolute bottom-3.5 right-3.5 w-5 h-5 border-b-2 border-r-2 pointer-events-none" style={{ borderColor: currentTheme.borderColor }} />
-
-                  {/* 1. Header Crest & School Logo */}
-                  <div className="text-center relative z-10 shrink-0">
-                    <div className="flex flex-col items-center justify-center">
-                      {effectiveLogoUrl ? (
-                        <img src={effectiveLogoUrl} alt="School Crest" className="h-12 w-auto object-contain max-w-[140px] mb-1.5" />
-                      ) : (
-                        <span className="text-xl mb-1" style={{ color: currentTheme.textColor }}>⚜</span>
-                      )}
-                      <span 
-                        className="text-sm uppercase tracking-[0.24em] font-black"
-                        style={{ color: currentTheme.secondaryColor }}
-                      >
-                        {appNameEn}
-                      </span>
-                      <span className="text-[10px] uppercase tracking-[0.22em] font-bold text-slate-500 mt-0.5">
-                        {certDetails.programEn}
-                      </span>
-                    </div>
-
-                    <div className="my-2 flex items-center justify-center gap-3">
-                      <div className="h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent w-28" />
-                      <span className="text-[9.5px] tracking-[0.2em] uppercase font-extrabold" style={{ color: currentTheme.textColor }}>
-                        {certDetails.badgeSubEn}
-                      </span>
-                      <div className="h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent w-28" />
-                    </div>
-
-                    <h1 className="font-serif text-3xl font-black tracking-wide text-slate-900 uppercase leading-tight">
-                      {certDetails.titleEn}
-                    </h1>
-                  </div>
-
-                  {/* 2. Center Recipient Section */}
-                  <div className="text-center relative z-10 shrink-0">
-                    <p className="text-sm text-slate-600 italic font-serif">
-                      {certDetails.awardedTextEn}
-                    </p>
-
-                    <div className="my-1.5">
-                      <h2 className="text-3xl font-black font-serif text-slate-900 tracking-tight border-b-2 border-slate-300 inline-block pb-1 px-10 leading-snug">
-                        {studentFullName}
-                      </h2>
-                      <p className="text-xs text-slate-500 mt-1">
-                        {diplomaHonorific} • Credential ID: <span className="font-mono font-bold text-slate-700">{certDetails.id}</span>
-                      </p>
-                    </div>
-
-                    <p className="max-w-xl mx-auto text-sm font-serif font-bold" style={{ color: currentTheme.secondaryColor }}>
-                      {certDetails.curriculumEn}
-                    </p>
-                  </div>
-
-                  {/* 3. Academic Distinction Box */}
-                  <div className="max-w-xl w-full mx-auto px-5 py-3 rounded-xl bg-amber-50/85 border border-amber-300 text-center relative z-10 shrink-0">
-                    <div className="flex items-center justify-center gap-1.5">
-                      <Trophy className="w-4 h-4" style={{ color: currentTheme.textColor }} />
-                      <span className="text-xs font-black uppercase tracking-wider" style={{ color: currentTheme.textColor }}>
-                        {certDetails.perfTitle}
-                      </span>
-                    </div>
-                    <p className="text-xs italic font-serif text-slate-700 mt-1">
-                      {certDetails.distinctionEn}
-                    </p>
-                    <div className="flex items-center justify-center gap-4 text-[11px] text-slate-600 font-semibold mt-1">
-                      <span className="text-slate-900">{certDetails.perfAccuracy}</span>
-                      <span>•</span>
-                      <span style={{ color: currentTheme.secondaryColor }}>{certDetails.perfXP}</span>
-                      <span>•</span>
-                      <span className="text-slate-900">{certDetails.perfCurriculum}</span>
-                    </div>
-                  </div>
-
-                  {/* 4. Two-Column Auto-Synced Signatures & Center Gold Foil Seal */}
-                  <div className="grid grid-cols-3 items-end pt-3 border-t border-slate-200/80 relative z-10 shrink-0">
-                    {/* Left: Student Signature */}
-                    <div className="text-center px-3">
-                      <div className="h-11 flex items-end justify-center">
-                        {studentSignatureUrl ? (
-                          <img src={studentSignatureUrl} alt="Student Signature" className="h-10 w-auto object-contain max-w-[150px]" />
-                        ) : (
-                          <span className="font-serif italic text-lg text-slate-800">
-                            {studentFullName}
-                          </span>
-                        )}
-                      </div>
-                      <div className="w-40 h-px bg-slate-500 mx-auto my-1" />
-                      <p className="text-[11px] font-extrabold tracking-wider text-slate-900 uppercase leading-tight">
-                        Student Signature
-                      </p>
-                      <p className="text-[11px] text-slate-600 font-medium leading-tight">
-                        {studentFullName}
-                      </p>
-                    </div>
-
-                    {/* Center: Gold Foil Official Seal */}
-                    <div className="flex flex-col items-center justify-center">
-                      {devConfig.sealStampUrl ? (
-                        <img src={devConfig.sealStampUrl} alt="Official Seal" className="w-16 h-16 object-contain drop-shadow-sm" />
-                      ) : (
-                        <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-yellow-700 border-2 border-amber-700/70 shadow-sm flex items-center justify-center">
-                          <div className="w-13 h-13 rounded-full border border-dashed border-amber-950/60 flex flex-col items-center justify-center text-amber-950 p-1">
-                            <span className="text-[7px] font-black tracking-widest uppercase">{certDetails.sealTop}</span>
-                            <span className="text-[10px] font-black font-serif leading-tight text-center">{certDetails.sealCenter}</span>
-                            <span className="text-[6.5px] font-extrabold tracking-wider">{certDetails.sealBottom}</span>
-                          </div>
-                        </div>
-                      )}
-                      <span className="text-[8.5px] font-extrabold tracking-widest uppercase text-amber-800 mt-1">
-                        Official Accredited Diploma
-                      </span>
-                      <span className="text-[10px] font-mono text-slate-500">
-                        Issued: {certDetails.issueDate}
-                      </span>
-                    </div>
-
-                    {/* Right: Academic Director Signature */}
-                    <div className="text-center px-3">
-                      <div className="h-11 flex items-end justify-center">
-                        {devConfig.directorSignatureUrl ? (
-                          <img src={devConfig.directorSignatureUrl} alt="Director Signature" className="h-10 w-auto object-contain max-w-[150px]" />
-                        ) : (
-                          <span className="font-serif italic text-lg text-slate-800">
-                            {devConfig.directorName || 'Dr. Chan Sophal'}
-                          </span>
-                        )}
-                      </div>
-                      <div className="w-40 h-px bg-slate-500 mx-auto my-1" />
-                      <p className="text-[11px] font-extrabold tracking-wider text-slate-900 uppercase leading-tight">
-                        {devConfig.directorTitleEn || 'Academic Director'}
-                      </p>
-                      <p className="text-[11px] text-slate-600 font-medium leading-tight">
-                        {devConfig.directorName || 'Dr. Chan Sophal'}
-                      </p>
-                    </div>
-                  </div>
-
                 </div>
               </div>
             </div>
@@ -2452,143 +2281,41 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             ) : (
               /* Guaranteed Live React Diploma Fallback (never blocks with an error card) */
               <div
-                style={{
-                  borderColor: currentTheme.borderColor,
-                  backgroundColor: '#fdfcf7',
-                }}
-                className="cert-diploma-paper w-full max-w-3xl aspect-[1.414/1] rounded-2xl border-8 p-6 sm:p-8 flex flex-col justify-between text-slate-800 relative overflow-hidden shadow-2xl select-none"
+                style={{ backgroundColor: '#fcfbf7' }}
+                className="cert-diploma-paper w-full max-w-3xl aspect-[1.414/1] rounded-2xl relative overflow-hidden shadow-2xl select-none"
               >
-                {effectiveWatermarkUrl && !failedImages.watermark && (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-                    <img
-                      src={effectiveWatermarkUrl}
-                      alt="School Watermark"
-                      onError={() => markImageFailed('watermark')}
-                      style={{ opacity: watermarkOpacityRatio }}
-                      className="w-56 h-56 object-contain"
-                    />
-                  </div>
-                )}
-
-                <div
-                  className="absolute inset-2 border-2 rounded-xl pointer-events-none opacity-60"
-                  style={{ borderColor: currentTheme.secondaryColor }}
+                <NavyGoldWaveCertificate
+                  appNameEn={appNameEn}
+                  programEn={certDetails.programEn}
+                  badgeSubEn={certDetails.badgeSubEn}
+                  titleEn={certDetails.titleEn}
+                  awardedTextEn={certDetails.awardedTextEn}
+                  studentFullName={studentFullName}
+                  diplomaHonorific={diplomaHonorific}
+                  certId={certDetails.id}
+                  curriculumEn={certDetails.curriculumEn}
+                  perfTitle={certDetails.perfTitle}
+                  distinctionEn={certDetails.distinctionEn}
+                  perfAccuracy={certDetails.perfAccuracy}
+                  perfXP={certDetails.perfXP}
+                  perfCurriculum={certDetails.perfCurriculum}
+                  issueDate={certDetails.issueDate}
+                  sealTop={certDetails.sealTop}
+                  sealCenter={certDetails.sealCenter}
+                  sealBottom={certDetails.sealBottom}
+                  directorDisplayName={directorDisplayName}
+                  directorDisplayTitle={directorDisplayTitle}
+                  effectiveLogoUrl={effectiveLogoUrl}
+                  effectiveWatermarkUrl={effectiveWatermarkUrl}
+                  sealStampUrl={devConfig.sealStampUrl}
+                  directorSignatureUrl={devConfig.directorSignatureUrl}
+                  studentSignatureUrl={studentSignatureUrl}
+                  watermarkOpacityRatio={watermarkOpacityRatio}
+                  headerCrestOpacityRatio={headerCrestOpacityRatio}
+                  compact
+                  onImageError={markImageFailed}
+                  failedImages={failedImages}
                 />
-                <div
-                  className="absolute inset-3.5 border rounded-lg pointer-events-none opacity-40"
-                  style={{ borderColor: currentTheme.borderColor }}
-                />
-
-                <div
-                  className="text-center relative z-10 shrink-0 transition-opacity duration-150"
-                  style={{ opacity: headerCrestOpacityRatio }}
-                >
-                  <div className="flex flex-col items-center justify-center">
-                    {effectiveLogoUrl && !failedImages.logo ? (
-                      <img
-                        src={effectiveLogoUrl}
-                        alt="School Crest"
-                        onError={() => markImageFailed('logo')}
-                        className="h-11 w-auto object-contain max-w-[140px] mb-1"
-                      />
-                    ) : (
-                      <span className="text-lg mb-0.5" style={{ color: currentTheme.textColor }}>⚜</span>
-                    )}
-                    <span
-                      className="text-xs sm:text-sm uppercase tracking-[0.22em] font-black"
-                      style={{ color: currentTheme.secondaryColor }}
-                    >
-                      {appNameEn}
-                    </span>
-                    <span className="text-[9px] uppercase tracking-[0.2em] font-bold text-slate-500 mt-0.5">
-                      {certDetails.programEn}
-                    </span>
-                  </div>
-                  <div className="my-1.5 flex items-center justify-center gap-2">
-                    <div className="h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent w-24" />
-                    <span className="text-[8px] tracking-[0.18em] uppercase font-extrabold" style={{ color: currentTheme.textColor }}>
-                      {certDetails.badgeSubEn}
-                    </span>
-                    <div className="h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent w-24" />
-                  </div>
-                  <h1 className="font-serif text-xl sm:text-2xl font-black tracking-wide text-slate-900 uppercase leading-tight">
-                    {certDetails.titleEn}
-                  </h1>
-                </div>
-
-                <div className="text-center relative z-10 shrink-0">
-                  <p className="text-xs text-slate-600 italic font-serif">
-                    {certDetails.awardedTextEn}
-                  </p>
-                  <div className="my-1">
-                    <h2 className="text-2xl sm:text-3xl font-black font-serif text-slate-900 tracking-tight border-b border-slate-300 inline-block pb-0.5 px-8 leading-snug">
-                      {studentFullName}
-                    </h2>
-                    <p className="text-[10px] text-slate-500 mt-0.5">
-                      {diplomaHonorific} • Credential ID: <span className="font-mono font-bold text-slate-700">{certDetails.id}</span>
-                    </p>
-                  </div>
-                  <p className="max-w-lg mx-auto text-xs font-serif font-bold leading-snug" style={{ color: currentTheme.secondaryColor }}>
-                    {certDetails.curriculumEn}
-                  </p>
-                </div>
-
-                <div className="max-w-lg w-full mx-auto px-3 py-2 rounded-xl bg-amber-50/90 border border-amber-300/80 text-center relative z-10 shrink-0">
-                  <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: currentTheme.textColor }}>
-                    {certDetails.perfTitle}
-                  </span>
-                  <p className="text-[10px] italic font-serif text-slate-700 mt-0.5 truncate">
-                    {certDetails.distinctionEn}
-                  </p>
-                  <div className="flex items-center justify-center gap-3 text-[9.5px] text-slate-700 font-semibold mt-0.5">
-                    <span>{certDetails.perfAccuracy}</span>
-                    <span>•</span>
-                    <span style={{ color: currentTheme.secondaryColor }}>{certDetails.perfXP}</span>
-                    <span>•</span>
-                    <span>{certDetails.perfCurriculum}</span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 items-end pt-2 border-t border-slate-200/80 relative z-10 shrink-0">
-                  <div className="text-center px-2">
-                    <div className="h-8 flex items-end justify-center">
-                      {studentSignatureUrl && !failedImages.stuSig ? (
-                        <img src={studentSignatureUrl} alt="Student Signature" onError={() => markImageFailed('stuSig')} className="h-8 w-auto object-contain max-w-[120px]" />
-                      ) : (
-                        <span className="font-serif italic text-sm text-slate-800">{studentFullName}</span>
-                      )}
-                    </div>
-                    <div className="w-32 h-px bg-slate-500 mx-auto my-0.5" />
-                    <p className="text-[9px] font-extrabold tracking-wider text-slate-900 uppercase">Student Signature</p>
-                    <p className="text-[9px] text-slate-600 truncate">{studentFullName}</p>
-                  </div>
-
-                  <div className="flex flex-col items-center justify-center">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-yellow-700 border-2 border-amber-700/70 flex items-center justify-center">
-                      <div className="w-9.5 h-9.5 rounded-full border border-dashed border-amber-950/60 flex flex-col items-center justify-center text-amber-950 p-0.5">
-                        <span className="text-[5.5px] font-black tracking-widest uppercase">{certDetails.sealTop}</span>
-                        <span className="text-[8px] font-black font-serif leading-tight text-center">{certDetails.sealCenter}</span>
-                        <span className="text-[5px] font-extrabold tracking-wider">{certDetails.sealBottom}</span>
-                      </div>
-                    </div>
-                    <span className="text-[8px] font-mono text-slate-500 mt-0.5">
-                      Issued: {certDetails.issueDate}
-                    </span>
-                  </div>
-
-                  <div className="text-center px-2">
-                    <div className="h-8 flex items-end justify-center">
-                      {devConfig.directorSignatureUrl && !failedImages.dirSig ? (
-                        <img src={devConfig.directorSignatureUrl} alt="Director Signature" onError={() => markImageFailed('dirSig')} className="h-8 w-auto object-contain max-w-[120px]" />
-                      ) : (
-                        <span className="font-serif italic text-sm text-slate-800">{directorDisplayName}</span>
-                      )}
-                    </div>
-                    <div className="w-32 h-px bg-slate-500 mx-auto my-0.5" />
-                    <p className="text-[9px] font-extrabold tracking-wider text-slate-900 uppercase">{directorDisplayTitle}</p>
-                    <p className="text-[9px] text-slate-600 truncate">{directorDisplayName}</p>
-                  </div>
-                </div>
               </div>
             )}
           </div>
@@ -2618,183 +2345,41 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           style={{
             width: '1123px',
             height: '794px',
-            backgroundColor: '#fdfcf7',
-            border: `10px solid ${currentTheme.borderColor}`,
-            borderRadius: '16px',
-            boxSizing: 'border-box',
+            backgroundColor: '#fcfbf7',
             position: 'relative',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '38px 46px',
-            color: '#1e293b',
-            fontFamily: "Georgia, 'Times New Roman', serif, sans-serif",
-            overflow: 'hidden'
+            overflow: 'hidden',
           }}
+          className="cert-diploma-paper"
         >
-          {/* Centered School Watermark */}
-          {effectiveWatermarkUrl && (
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', opacity: watermarkOpacityRatio }}>
-              <img src={effectiveWatermarkUrl} alt="School Watermark" style={{ maxWidth: '340px', maxHeight: '340px', objectFit: 'contain' }} crossOrigin="anonymous" />
-            </div>
-          )}
-
-          {/* Inner Decorative Borders */}
-          <div style={{ position: 'absolute', inset: '10px', border: `2.5px solid ${currentTheme.secondaryColor}`, borderRadius: '10px', pointerEvents: 'none', opacity: 0.65 }} />
-          <div style={{ position: 'absolute', inset: '16px', border: `1.5px solid ${currentTheme.borderColor}`, borderRadius: '6px', pointerEvents: 'none', opacity: 0.4 }} />
-
-          {/* Corner Decorative Ornaments */}
-          <div style={{ position: 'absolute', top: '16px', left: '16px', width: '24px', height: '24px', borderTop: `2.5px solid ${currentTheme.borderColor}`, borderLeft: `2.5px solid ${currentTheme.borderColor}` }} />
-          <div style={{ position: 'absolute', top: '16px', right: '16px', width: '24px', height: '24px', borderTop: `2.5px solid ${currentTheme.borderColor}`, borderRight: `2.5px solid ${currentTheme.borderColor}` }} />
-          <div style={{ position: 'absolute', bottom: '16px', left: '16px', width: '24px', height: '24px', borderBottom: `2.5px solid ${currentTheme.borderColor}`, borderLeft: `2.5px solid ${currentTheme.borderColor}` }} />
-          <div style={{ position: 'absolute', bottom: '16px', right: '16px', width: '24px', height: '24px', borderBottom: `2.5px solid ${currentTheme.borderColor}`, borderRight: `2.5px solid ${currentTheme.borderColor}` }} />
-
-          {/* 1. Header Crest & School Logo */}
-          <div style={{ textAlign: 'center', position: 'relative', zIndex: 10 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' }}>
-              {effectiveLogoUrl ? (
-                <img src={effectiveLogoUrl} alt="School Crest" style={{ height: '48px', width: 'auto', objectFit: 'contain', marginBottom: '6px' }} crossOrigin="anonymous" />
-              ) : (
-                <span style={{ fontSize: '22px', color: currentTheme.textColor, marginBottom: '4px' }}>⚜</span>
-              )}
-              <span style={{ fontSize: '16px', textTransform: 'uppercase', letterSpacing: '0.24em', fontWeight: 900, color: currentTheme.secondaryColor, fontFamily: 'sans-serif' }}>
-                {appNameEn}
-              </span>
-              <span style={{ fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '0.22em', fontWeight: 700, color: '#64748b', fontFamily: 'sans-serif', marginTop: '3px' }}>
-                {certDetails.programEn}
-              </span>
-            </div>
-
-            <div style={{ margin: '8px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
-              <div style={{ height: '1.5px', width: '130px', background: 'linear-gradient(to right, transparent, #d97706, transparent)' }} />
-              <span style={{ fontSize: '10.5px', letterSpacing: '0.22em', textTransform: 'uppercase', fontWeight: 800, color: currentTheme.textColor, fontFamily: 'sans-serif' }}>
-                {certDetails.badgeSubEn}
-              </span>
-              <div style={{ height: '1.5px', width: '130px', background: 'linear-gradient(to right, transparent, #d97706, transparent)' }} />
-            </div>
-
-            <h1 style={{ fontFamily: 'Georgia, serif', fontSize: '30px', fontWeight: 900, letterSpacing: '0.02em', color: '#0f172a', textTransform: 'uppercase', margin: '4px 0 0 0', lineHeight: 1.2 }}>
-              {certDetails.titleEn}
-            </h1>
-          </div>
-
-          {/* 2. Center Recipient Section */}
-          <div style={{ textAlign: 'center', position: 'relative', zIndex: 10, margin: '4px 0' }}>
-            <p style={{ fontSize: '15px', color: '#475569', fontStyle: 'italic', fontFamily: 'Georgia, serif', margin: '0 0 6px 0' }}>
-              {certDetails.awardedTextEn}
-            </p>
-
-            <div style={{ margin: '4px 0' }}>
-              <h2 style={{ fontSize: '36px', fontWeight: 900, color: '#0f172a', fontFamily: 'Georgia, serif', borderBottom: '2px solid #cbd5e1', display: 'inline-block', padding: '0 40px 4px 40px', margin: 0, lineHeight: 1.25 }}>
-                {studentFullName}
-              </h2>
-              <p style={{ fontSize: '12px', color: '#64748b', fontFamily: 'sans-serif', margin: '6px 0 0 0' }}>
-                {diplomaHonorific} • Credential ID: <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b' }}>{certDetails.id}</span>
-              </p>
-            </div>
-
-            <p style={{ maxWidth: '760px', margin: '8px auto 0 auto', fontSize: '15px', fontWeight: 700, fontFamily: 'Georgia, serif', color: currentTheme.secondaryColor }}>
-              {certDetails.curriculumEn}
-            </p>
-          </div>
-
-          {/* 3. Performance Distinction Box */}
-          <div style={{ maxWidth: '720px', width: '100%', margin: '4px auto', padding: '10px 20px', borderRadius: '12px', backgroundColor: 'rgba(254, 252, 232, 0.95)', border: '1.5px solid #f59e0b', textAlign: 'center', position: 'relative', zIndex: 10, boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-              <Trophy style={{ width: '16px', height: '16px', color: currentTheme.textColor }} />
-              <span style={{ fontSize: '12.5px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.09em', color: currentTheme.textColor, fontFamily: 'sans-serif' }}>
-                {certDetails.perfTitle}
-              </span>
-            </div>
-            <p style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: '12.5px', color: '#334155', margin: '4px 0 0 0' }}>
-              {certDetails.distinctionEn}
-            </p>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '16px', fontSize: '11.5px', color: '#475569', fontWeight: 600, fontFamily: 'sans-serif', margin: '4px 0 0 0' }}>
-              <span style={{ color: '#0f172a' }}>{certDetails.perfAccuracy}</span>
-              <span>•</span>
-              <span style={{ color: currentTheme.secondaryColor }}>{certDetails.perfXP}</span>
-              <span>•</span>
-              <span style={{ color: '#0f172a' }}>{certDetails.perfCurriculum}</span>
-            </div>
-          </div>
-
-          {/* 4. Two-Column Auto-Synced Signatures & Center Gold Foil Seal */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', alignItems: 'flex-end', paddingTop: '12px', borderTop: '1px solid rgba(226, 232, 240, 0.9)', position: 'relative', zIndex: 10, width: '100%', boxSizing: 'border-box' }}>
-            {/* Left: Student Signature */}
-            <div style={{ textAlign: 'center', padding: '0 12px' }}>
-              <div style={{ height: '44px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-                {studentSignatureUrl ? (
-                  <img src={studentSignatureUrl} alt="Student Signature" style={{ height: '42px', width: 'auto', objectFit: 'contain', maxWidth: '160px' }} crossOrigin="anonymous" />
-                ) : (
-                  <span style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: '20px', color: '#1e293b' }}>
-                    {studentFullName}
-                  </span>
-                )}
-              </div>
-              <div style={{ width: '180px', height: '1.5px', backgroundColor: '#64748b', margin: '4px auto' }} />
-              <p style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#0f172a', fontFamily: 'sans-serif', margin: 0, lineHeight: 1.2 }}>
-                Student Signature
-              </p>
-              <p style={{ fontSize: '11.5px', color: '#475569', fontFamily: 'sans-serif', margin: '2px 0 0 0', lineHeight: 1.2 }}>
-                {studentFullName}
-              </p>
-            </div>
-
-            {/* Center: Gold Foil Academic Seal */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-              {devConfig.sealStampUrl ? (
-                <img src={devConfig.sealStampUrl} alt="Official Seal" style={{ width: '74px', height: '74px', objectFit: 'contain', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.12))' }} crossOrigin="anonymous" />
-              ) : (
-                <div
-                  style={{
-                    width: '74px',
-                    height: '74px',
-                    borderRadius: '50%',
-                    background: 'radial-gradient(circle at 38% 32%, #fef08a 0%, #f59e0b 40%, #d97706 78%, #92400e 100%)',
-                    border: '2.5px solid #92400e',
-                    boxShadow: '0 2px 8px rgba(146, 64, 14, 0.25)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#451a03'
-                  }}
-                >
-                  <div style={{ width: '60px', height: '60px', borderRadius: '50%', border: '1px dashed rgba(120, 53, 15, 0.65)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2px' }}>
-                    <span style={{ fontSize: '7.5px', fontWeight: 900, letterSpacing: '0.15em', textTransform: 'uppercase', fontFamily: 'sans-serif' }}>{certDetails.sealTop}</span>
-                    <span style={{ fontSize: '12px', fontWeight: 900, lineHeight: 1.1, fontFamily: 'Georgia, serif' }}>{certDetails.sealCenter}</span>
-                    <span style={{ fontSize: '7px', fontWeight: 800, fontFamily: 'sans-serif' }}>{certDetails.sealBottom}</span>
-                  </div>
-                </div>
-              )}
-              <span style={{ fontSize: '9px', fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#92400e', fontFamily: 'sans-serif', marginTop: '5px' }}>
-                Official Accredited Diploma
-              </span>
-              <span style={{ fontSize: '11px', fontFamily: 'monospace', color: '#64748b', marginTop: '2px' }}>
-                Issued: {certDetails.issueDate}
-              </span>
-            </div>
-
-            {/* Right: Academic Director Signature */}
-            <div style={{ textAlign: 'center', padding: '0 12px' }}>
-              <div style={{ height: '44px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-                {devConfig.directorSignatureUrl ? (
-                  <img src={devConfig.directorSignatureUrl} alt="Director Signature" style={{ height: '42px', width: 'auto', objectFit: 'contain', maxWidth: '160px' }} crossOrigin="anonymous" />
-                ) : (
-                  <span style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: '20px', color: '#1e293b' }}>
-                    {devConfig.directorName || 'Dr. Chan Sophal'}
-                  </span>
-                )}
-              </div>
-              <div style={{ width: '180px', height: '1.5px', backgroundColor: '#64748b', margin: '4px auto' }} />
-              <p style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#0f172a', fontFamily: 'sans-serif', margin: 0, lineHeight: 1.2 }}>
-                {devConfig.directorTitleEn || 'Academic Director'}
-              </p>
-              <p style={{ fontSize: '11.5px', color: '#475569', fontFamily: 'sans-serif', margin: '2px 0 0 0', lineHeight: 1.2 }}>
-                {devConfig.directorName || 'Dr. Chan Sophal'}
-              </p>
-            </div>
-          </div>
-
+          <NavyGoldWaveCertificate
+            appNameEn={appNameEn}
+            programEn={certDetails.programEn}
+            badgeSubEn={certDetails.badgeSubEn}
+            titleEn={certDetails.titleEn}
+            awardedTextEn={certDetails.awardedTextEn}
+            studentFullName={studentFullName}
+            diplomaHonorific={diplomaHonorific}
+            certId={certDetails.id}
+            curriculumEn={certDetails.curriculumEn}
+            perfTitle={certDetails.perfTitle}
+            distinctionEn={certDetails.distinctionEn}
+            perfAccuracy={certDetails.perfAccuracy}
+            perfXP={certDetails.perfXP}
+            perfCurriculum={certDetails.perfCurriculum}
+            issueDate={certDetails.issueDate}
+            sealTop={certDetails.sealTop}
+            sealCenter={certDetails.sealCenter}
+            sealBottom={certDetails.sealBottom}
+            directorDisplayName={directorDisplayName}
+            directorDisplayTitle={directorDisplayTitle}
+            effectiveLogoUrl={effectiveLogoUrl}
+            effectiveWatermarkUrl={effectiveWatermarkUrl}
+            sealStampUrl={devConfig.sealStampUrl}
+            directorSignatureUrl={devConfig.directorSignatureUrl}
+            studentSignatureUrl={studentSignatureUrl}
+            watermarkOpacityRatio={watermarkOpacityRatio}
+            headerCrestOpacityRatio={headerCrestOpacityRatio}
+          />
         </div>
       </div>
     </div>

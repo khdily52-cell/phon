@@ -154,9 +154,9 @@ const processSignatureImageToCanvas = (
         continue;
       }
 
-      // Smooth anti-aliased alpha proportional to background contrast
+      // Smooth anti-aliased alpha proportional to background contrast (reinforced for crisp certificate ink)
       const norm = Math.min(1, (diff - threshold) / featherRange);
-      const alpha = Math.round(origA * Math.pow(norm, 0.65));
+      const alpha = Math.min(255, Math.round(origA * Math.pow(norm, 0.5) * 1.18));
 
       // Apply selected ink color cleanly to extracted strokes
       data[i] = inkRgb[0];
@@ -171,7 +171,8 @@ const processSignatureImageToCanvas = (
 };
 
 /**
- * Crops excess empty transparent margins from the canvas for clean footer placement.
+ * Crops excess transparent margins and scales the signature onto a uniform
+ * high-resolution 420×120 certificate canvas so it always renders at a standard, crisp size.
  */
 const trimCanvasToSignaturePng = (sourceCanvas: HTMLCanvasElement): string | null => {
   const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
@@ -201,20 +202,32 @@ const trimCanvasToSignaturePng = (sourceCanvas: HTMLCanvasElement): string | nul
     return null;
   }
 
-  const pad = 10;
+  const pad = 4;
   const sx = Math.max(0, minX - pad);
   const sy = Math.max(0, minY - pad);
   const sw = Math.min(width - sx, maxX - minX + 1 + pad * 2);
   const sh = Math.min(height - sy, maxY - minY + 1 + pad * 2);
 
-  const trimmed = document.createElement('canvas');
-  trimmed.width = sw;
-  trimmed.height = sh;
-  const tCtx = trimmed.getContext('2d');
+  const STANDARD_WIDTH = 420;
+  const STANDARD_HEIGHT = 120;
+  const maxFitW = STANDARD_WIDTH - 24;
+  const maxFitH = STANDARD_HEIGHT - 16;
+  const fitScale = Math.min(maxFitW / sw, maxFitH / sh);
+  const dw = Math.max(1, Math.round(sw * fitScale));
+  const dh = Math.max(1, Math.round(sh * fitScale));
+  const dx = Math.round((STANDARD_WIDTH - dw) / 2);
+  const dy = Math.round((STANDARD_HEIGHT - dh) / 2);
+
+  const normalized = document.createElement('canvas');
+  normalized.width = STANDARD_WIDTH;
+  normalized.height = STANDARD_HEIGHT;
+  const tCtx = normalized.getContext('2d');
   if (!tCtx) return sourceCanvas.toDataURL('image/png');
 
-  tCtx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-  return trimmed.toDataURL('image/png');
+  tCtx.imageSmoothingEnabled = true;
+  tCtx.imageSmoothingQuality = 'high';
+  tCtx.drawImage(sourceCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
+  return normalized.toDataURL('image/png');
 };
 
 export const SignatureModal: React.FC<SignatureModalProps> = ({
@@ -361,11 +374,11 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
     [ctx, layerCtx].forEach((targetCtx) => {
       targetCtx.strokeStyle = inkColor;
       targetCtx.fillStyle = inkColor;
-      targetCtx.lineWidth = 3.2;
+      targetCtx.lineWidth = 4.6;
       targetCtx.lineCap = 'round';
       targetCtx.lineJoin = 'round';
       targetCtx.beginPath();
-      targetCtx.arc(pt.x, pt.y, 1.6, 0, Math.PI * 2);
+      targetCtx.arc(pt.x, pt.y, 2.3, 0, Math.PI * 2);
       targetCtx.fill();
     });
 
@@ -387,7 +400,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
 
     [ctx, layerCtx].forEach((targetCtx) => {
       targetCtx.strokeStyle = inkColor;
-      targetCtx.lineWidth = 3.2;
+      targetCtx.lineWidth = 4.6;
       targetCtx.lineCap = 'round';
       targetCtx.lineJoin = 'round';
       targetCtx.beginPath();

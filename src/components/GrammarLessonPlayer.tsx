@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Sparkles, Volume2, X } from 'lucide-react';
+import { ChevronLeft, Clock, Sparkles, Volume2, X } from 'lucide-react';
+import { formatDigitalTimer } from './LearningHeader';
 
 export type GrammarCefrLevel = 'A1' | 'A2' | 'B1' | 'B2';
 
@@ -60,7 +61,8 @@ export interface GrammarCardItem {
     | 'past-simple'
     | 'modal-can'
     | 'present-perfect'
-    | 'passive-voice';
+    | 'passive-voice'
+    | 'second-conditional';
 }
 
 export const GRAMMAR_LESSON_CARDS: GrammarCardItem[] = [
@@ -159,6 +161,18 @@ export const GRAMMAR_LESSON_CARDS: GrammarCardItem[] = [
     example: 'The letter was delivered to the office early.',
     exampleKh: 'សំបុត្រត្រូវបានបញ្ជូនទៅការិយាល័យតាំងពីព្រលឹម។',
     illustrationId: 'passive-voice',
+  },
+  {
+    id: 'gram-second-conditional',
+    cefrLevel: 'B2',
+    levelLabel: 'B2 Upper-Intermediate',
+    title: 'Second Conditional',
+    tag: 'grammar rule • B2 Upper-Intermediate',
+    rule: 'Use "If + Past Simple, would + base verb" to describe imaginary or unlikely situations now.',
+    ruleKh: 'ប្រើ "If + Past Simple, would + កិរិយាសព្ទដើម (V1)" សម្រាប់ស្ថានភាពសន្មត ឬក្តីស្រមៃក្នុងបច្ចុប្បន្ន។',
+    example: 'If I had wings, I would fly over Angkor Wat.',
+    exampleKh: 'ប្រសិនបើខ្ញុំមានស្លាប ខ្ញុំនឹងហោះពីលើប្រាសាទអង្គរវត្ត។',
+    illustrationId: 'second-conditional',
   },
 ];
 
@@ -312,6 +326,30 @@ const GrammarVectorIllustration: React.FC<{ id: GrammarCardItem['illustrationId'
         </svg>
       );
 
+    case 'second-conditional':
+      return (
+        <svg viewBox="0 0 260 190" className="w-56 h-40 sm:w-64 sm:h-44 relative z-10 drop-shadow-xs" aria-hidden="true">
+          {/* Cloud thought bubble */}
+          <path d="M 66 56 C 66 36, 94 26, 114 34 C 128 22, 162 24, 174 42 C 194 44, 204 66, 192 84 C 184 96, 162 98, 146 94 L 94 94 C 72 94, 58 76, 66 56 Z" fill="#f5f3ff" stroke="#7c3aed" strokeWidth="2.4" />
+          <text x="130" y="60" textAnchor="middle" fontSize="13" fontWeight="800" fill="#5b21b6">IF + V2</text>
+          <text x="130" y="78" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#7c3aed">would + V1</text>
+          {/* Thought dots & learner */}
+          <circle cx="88" cy="110" r="6" fill="#ddd6fe" stroke="#7c3aed" strokeWidth="2" />
+          <circle cx="76" cy="126" r="4" fill="#ddd6fe" stroke="#7c3aed" strokeWidth="1.8" />
+          <circle cx="58" cy="136" r="18" fill="#fed7aa" stroke="#ea580c" strokeWidth="2.2" />
+          <path d="M 41 132 C 43 114, 73 114, 75 132 Z" fill="#1e293b" />
+          <circle cx="52" cy="137" r="2" fill="#1e293b" />
+          <circle cx="64" cy="137" r="2" fill="#1e293b" />
+          {/* Temple silhouette on horizon */}
+          <g fill="#a78bfa" fillOpacity="0.35" stroke="#6d28d9" strokeWidth="1.8" strokeLinejoin="round">
+            <rect x="138" y="136" width="84" height="26" rx="3" />
+            <polygon points="150,136 160,114 170,136" />
+            <polygon points="172,136 180,104 188,136" />
+            <polygon points="190,136 200,114 210,136" />
+          </g>
+        </svg>
+      );
+
     case 'modal-can':
     default:
       return (
@@ -355,12 +393,23 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
 }) => {
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [speakingSlot, setSpeakingSlot] = useState<'title' | 'rule' | 'example' | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
 
   const cardsToShow = useMemo(() => {
     if (selectedCefrLevel === 'all') return GRAMMAR_LESSON_CARDS;
     const filtered = GRAMMAR_LESSON_CARDS.filter((c) => c.cefrLevel === selectedCefrLevel);
     return filtered.length > 0 ? filtered : GRAMMAR_LESSON_CARDS;
   }, [selectedCefrLevel]);
+
+  // Count-up study timer for grammar lesson cards (no expiry)
+  useEffect(() => {
+    if (!isOpen) return;
+    setElapsedSeconds(0);
+    const interval = setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isOpen, selectedCefrLevel]);
 
   // Sync starting slide when opened; strictly NO audio autoplay
   useEffect(() => {
@@ -453,38 +502,48 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
   return (
     <div
       id="modal-grammar-lesson-player"
-      className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center p-3 sm:p-6 pb-20 sm:pb-10 overflow-y-auto bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-6 bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 p-6 sm:p-10 shadow-2xl border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between min-h-[460px] sm:min-h-[520px] my-auto animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl max-h-[92dvh] rounded-3xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-2xl border border-slate-200 dark:border-slate-700/80 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Bar: Level Pill + Slide Count + Clean Exit Button (✕) */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/70 border border-sky-200/80 dark:border-sky-700/60 text-sky-700 dark:text-sky-300 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
-              <span>{activeCard.levelLabel}</span>
+        {/* Top Bar: Level Pill + Slide Count + Count-Up Study Timer + Exit Button (✕) */}
+        <div className="px-5 sm:px-8 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 bg-white/95 dark:bg-slate-900/95">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/70 border border-sky-200/80 dark:border-sky-700/60 text-sky-700 dark:text-sky-300 text-xs font-semibold truncate">
+              <Sparkles className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400 shrink-0" />
+              <span className="truncate">{activeCard.levelLabel}</span>
             </span>
-            <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-mono tabular-nums font-bold text-slate-500 dark:text-slate-400 shrink-0">
               {currentIndex + 1} / {totalCards}
             </span>
           </div>
 
-          <button
-            type="button"
-            id="btn-grammar-player-close"
-            onClick={onClose}
-            aria-label="Close grammar lesson"
-            className="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <div
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono tabular-nums font-bold text-slate-800 dark:text-slate-100"
+              title={isEn ? 'Study Time (counts up)' : 'រយៈពេលសិក្សា (រាប់ឡើង)'}
+            >
+              <Clock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--primary)' }} />
+              <span>{formatDigitalTimer(elapsedSeconds)}</span>
+            </div>
+
+            <button
+              type="button"
+              id="btn-grammar-player-close"
+              onClick={onClose}
+              aria-label="Close grammar lesson"
+              className="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
-        {/* Main Flashcard Body */}
-        <div className="my-auto py-4 space-y-5">
+        {/* Main Flashcard Scrollable Body */}
+        <div className="flex-1 overflow-y-auto min-h-0 px-5 sm:px-8 py-5 space-y-5">
           {/* 1. Main Grammar Point / Structure Title + Speaker Icon */}
           <div className="flex items-center gap-3 flex-wrap">
             <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
@@ -572,33 +631,36 @@ export const GrammarLessonPlayer: React.FC<GrammarLessonPlayerProps> = ({
           </div>
         </div>
 
-        {/* Bottom Navigation Footer: Subtle Progress Bar (Left) + Sleek Pill Next Button (Right) */}
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 flex-1 max-w-xs">
-            {currentIndex > 0 && (
-              <button
-                type="button"
-                id="btn-grammar-player-prev"
-                onClick={handlePrev}
-                aria-label="Previous card"
-                className="p-2 rounded-full border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-            )}
-            <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{ width: `${progressPct}%`, background: 'var(--theme-gradient)' }}
-              />
-            </div>
+        {/* Pinned Bottom Navigation Footer: Back (accent outline) + Progress Bar + Next (accent gradient) */}
+        <div className="px-5 sm:px-8 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md flex items-center justify-between gap-3 shrink-0 sticky bottom-0 z-20">
+          <button
+            type="button"
+            id="btn-grammar-player-prev"
+            disabled={currentIndex === 0}
+            onClick={handlePrev}
+            aria-label="Previous card"
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 transition shrink-0 ${
+              currentIndex === 0
+                ? 'opacity-40 cursor-not-allowed bg-slate-100 dark:bg-slate-800 text-slate-400 border border-slate-200 dark:border-slate-700'
+                : 'btn-accent-back cursor-pointer active:scale-95'
+            }`}
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>{isEn ? 'Back' : 'បកក្រោយ'}</span>
+          </button>
+
+          <div className="flex-1 max-w-[160px] h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{ width: `${progressPct}%`, background: 'var(--theme-gradient)' }}
+            />
           </div>
 
           <button
             type="button"
             id="btn-grammar-player-next"
             onClick={handleNext}
-            className="btn-accent-next text-white rounded-full px-6 py-2.5 text-sm font-bold transition cursor-pointer active:scale-[0.98]"
+            className="btn-accent-next text-white rounded-xl px-5 py-2 text-xs sm:text-sm font-bold transition cursor-pointer active:scale-[0.98] shrink-0"
           >
             {isLastCard
               ? onTakeLevelQuiz

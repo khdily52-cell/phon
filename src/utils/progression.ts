@@ -1,6 +1,18 @@
 import { UserProgress, DifficultyLevel, Lesson, LessonCategory } from '../types';
 import { LESSONS } from '../data/curriculum';
+import { ENGLISH_TENSES } from '../data/tensesData';
 import { getLevelPassThreshold } from './brandConfig';
+
+export type TenseCategory = 'present' | 'past' | 'future';
+
+export function isUnrestrictedAdminOrDev(progress?: Partial<UserProgress> | null): boolean {
+  const currentRole = String(progress?.activeViewRole || progress?.role || 'Student').toLowerCase();
+  return (
+    currentRole === 'admin' ||
+    currentRole === 'developer' ||
+    (Boolean(progress?.isDeveloperMode) && currentRole !== 'student' && currentRole !== 'teacher')
+  );
+}
 
 export function resolveLessonCategory(lesson: Lesson): LessonCategory {
   if (lesson.category === 'vocabulary' || lesson.category === 'grammar' || lesson.category === 'conversation') {
@@ -80,7 +92,9 @@ export function isAdvancedLevelFullyCompleted(progress?: Partial<UserProgress> |
 // - Sequential progression: Level 2 unlocked when Level 1 complete; Level 3 unlocked when Level 2 complete
 export function isLevelUnlocked(level: DifficultyLevel, progress?: Partial<UserProgress> | null): boolean {
   const currentRole = progress?.activeViewRole || progress?.role || 'Student';
-  const canBypassLock = ['admin', 'teacher', 'developer', 'creator'].includes(String(currentRole).toLowerCase());
+  const canBypassLock =
+    isUnrestrictedAdminOrDev(progress) ||
+    ['admin', 'teacher', 'developer', 'creator'].includes(String(currentRole).toLowerCase());
 
   // 1. Privileged Roles: NEVER lock any level, lesson, or quiz (unrestricted testing & management)
   if (canBypassLock) {
@@ -105,10 +119,74 @@ export function isLevelUnlocked(level: DifficultyLevel, progress?: Partial<UserP
   return false;
 }
 
+export function isLessonQuizPassed(lessonId: string, progress?: Partial<UserProgress> | null): boolean {
+  const history = Array.isArray(progress?.quizHistory) ? progress.quizHistory : [];
+  const passRatio = getLevelPassThreshold() / 100;
+  return history.some((q) => q && q.lessonId === lessonId && q.total > 0 && q.score / q.total >= passRatio);
+}
+
+export interface LessonLockStatus {
+  isUnlocked: boolean;
+  prevLesson: Lesson | null;
+  reasonEn?: string;
+  reasonKh?: string;
+}
+
+/**
+ * Sequential lesson progression:
+ * - Admin / Developer (and privileged bypass roles) are NEVER locked.
+ * - Learners unlock levels sequentially (Beginner -> Intermediate -> Advanced) and lessons sequentially within each level (Lesson N requires Lesson N-1 completed).
+ */
+export function getLessonLockStatus(
+  lesson: Lesson,
+  allLessons: Lesson[],
+  progress?: Partial<UserProgress> | null
+): LessonLockStatus {
+  const currentRole = progress?.activeViewRole || progress?.role || 'Student';
+  const canBypassLock =
+    isUnrestrictedAdminOrDev(progress) ||
+    ['admin', 'teacher', 'developer', 'creator'].includes(String(currentRole).toLowerCase());
+
+  const levelLessons = (allLessons || [])
+    .filter((l) => l.level === lesson.level)
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+  const idx = levelLessons.findIndex((l) => l.id === lesson.id);
+  const prevLesson = idx > 0 ? levelLessons[idx - 1] : null;
+
+  if (canBypassLock) {
+    return { isUnlocked: true, prevLesson };
+  }
+
+  if (!isLevelUnlocked(lesson.level, progress)) {
+    const reqLevel = lesson.level === 'intermediate' ? 'Beginner' : 'Intermediate';
+    return {
+      isUnlocked: false,
+      prevLesson,
+      reasonEn: `Complete ${reqLevel} level first to unlock.`,
+      reasonKh: `ត្រូវបញ្ចប់កម្រិត ${reqLevel} ជាមុនសិន។`,
+    };
+  }
+
+  const completedIds = Array.isArray(progress?.completedLessonIds) ? progress!.completedLessonIds! : [];
+
+  if (idx > 0 && prevLesson && !completedIds.includes(prevLesson.id)) {
+    return {
+      isUnlocked: false,
+      prevLesson,
+      reasonEn: `Complete Lesson 0${prevLesson.order} (${prevLesson.titleEn}) first to unlock.`,
+      reasonKh: `ត្រូវរៀនបញ្ចប់មេរៀនទី ០${prevLesson.order} ជាមុនសិន។`,
+    };
+  }
+
+  return { isUnlocked: true, prevLesson };
+}
+
 // Compute unlocked levels array dynamically based on progress
 export function getUnlockedLevelsList(progress?: Partial<UserProgress> | null): DifficultyLevel[] {
   const currentRole = progress?.activeViewRole || progress?.role || 'Student';
-  const canBypassLock = ['admin', 'teacher', 'developer', 'creator'].includes(String(currentRole).toLowerCase());
+  const canBypassLock =
+    isUnrestrictedAdminOrDev(progress) ||
+    ['admin', 'teacher', 'developer', 'creator'].includes(String(currentRole).toLowerCase());
 
   if (canBypassLock) {
     return ['beginner', 'intermediate', 'advanced'];
@@ -322,5 +400,76 @@ export function isPlacementTestLocked(progress?: Partial<UserProgress> | null): 
 
 export function isPlacementCertificateEarned(_progress?: Partial<UserProgress> | null): boolean {
   return false;
+}
+
+export function isTenseStudied(tenseId: string, progress?: Partial<UserProgress> | null): boolean {
+  const studied = Array.isArray(progress?.completedTenseIds) ? progress.completedTenseIds : [];
+  return studied.includes(tenseId);
+}
+
+export function isTenseQuizPassed(tenseId: string, progress?: Partial<UserProgress> | null): boolean {
+  const history = Array.isArray(progress?.quizHistory) ? progress.quizHistory : [];
+  const passRatio = getLevelPassThreshold() / 100;
+  return history.some((q) => q && q.lessonId === tenseId && q.total > 0 && q.score / q.total >= passRatio);
+}
+
+export function isTenseCategoryStudied(category: TenseCategory, progress?: Partial<UserProgress> | null): boolean {
+  const studied = Array.isArray(progress?.completedTenseIds) ? progress.completedTenseIds : [];
+  if (studied.includes(`tense-cat-${category}`)) return true;
+  const catTenses = ENGLISH_TENSES.filter((t) => t.category === category);
+  return catTenses.length > 0 && catTenses.every((t) => studied.includes(t.id));
+}
+
+export function isTenseCategoryQuizPassed(category: TenseCategory, progress?: Partial<UserProgress> | null): boolean {
+  const history = Array.isArray(progress?.quizHistory) ? progress.quizHistory : [];
+  const passRatio = getLevelPassThreshold() / 100;
+  const catTenseIds = new Set(ENGLISH_TENSES.filter((t) => t.category === category).map((t) => t.id));
+  return history.some(
+    (q) =>
+      q &&
+      q.total > 0 &&
+      q.score / q.total >= passRatio &&
+      (q.tenseCategory === category ||
+        q.lessonId === `tense-cat-${category}` ||
+        (q.lessonId ? catTenseIds.has(q.lessonId) : false))
+  );
+}
+
+export function isTenseCategoryCompleted(category: TenseCategory, progress?: Partial<UserProgress> | null): boolean {
+  return isTenseCategoryStudied(category, progress) && isTenseCategoryQuizPassed(category, progress);
+}
+
+export function isTenseCategoryUnlocked(category: TenseCategory, progress?: Partial<UserProgress> | null): boolean {
+  if (isUnrestrictedAdminOrDev(progress)) {
+    return true;
+  }
+  if (category === 'present') return true;
+  if (category === 'past') return isTenseCategoryCompleted('present', progress);
+  if (category === 'future') {
+    return isTenseCategoryCompleted('present', progress) && isTenseCategoryCompleted('past', progress);
+  }
+  return false;
+}
+
+export function getTenseCategoryProgress(category: TenseCategory, progress?: Partial<UserProgress> | null) {
+  const catTenses = ENGLISH_TENSES.filter((t) => t.category === category);
+  const studiedIds = Array.isArray(progress?.completedTenseIds) ? progress.completedTenseIds : [];
+  const catMarkedDone = studiedIds.includes(`tense-cat-${category}`);
+  const studiedCount = catMarkedDone
+    ? catTenses.length
+    : catTenses.filter((t) => studiedIds.includes(t.id)).length;
+  const studyDone = isTenseCategoryStudied(category, progress);
+  const quizPassed = isTenseCategoryQuizPassed(category, progress);
+  const completed = studyDone && quizPassed;
+  const unlocked = isTenseCategoryUnlocked(category, progress);
+
+  return {
+    studiedCount,
+    totalTenses: catTenses.length,
+    studyDone,
+    quizPassed,
+    completed,
+    unlocked,
+  };
 }
 

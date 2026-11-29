@@ -40,6 +40,7 @@ export const DEFAULT_PROGRESS: UserProgress = {
   lastActiveDate: new Date().toISOString().split('T')[0],
   totalStudySeconds: 0,
   completedLessonIds: [],
+  completedTenseIds: [],
   masteredVocabIds: [],
   savedVocabIds: [],
   quizHistory: [],

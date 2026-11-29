@@ -234,7 +234,7 @@ export const GameHubView: React.FC<GameHubViewProps> = ({
               className={`group rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 ${game.borderHoverClass} transition-all duration-200 shadow-sm hover:shadow-xl flex flex-col justify-between overflow-hidden`}
             >
               {/* Clean 2D Game Vector Artwork Banner */}
-              <div className={`relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br ${game.fallbackGradient}`}>
+              <div className={`relative h-40 sm:h-44 w-full overflow-hidden bg-gradient-to-br ${game.fallbackGradient}`}>
                 <div className="w-full h-full group-hover:scale-[1.03] transition-transform duration-300">
                   <GameCard2DArtwork gameId={game.id} />
                 </div>

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Battambang:wght@400;700;900&family=Bayon&family=Hanuman:wght@400;700;900&family=Inter:wght@400;500;600;700;800&family=Koh+Santepheap:wght@400;700;900&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,400..900;1,400..900&family=Moul&family=Nokora:wght@400;700;900&family=Noto+Sans+Khmer:wght@400;500;600;700;800;900&family=Nunito:ital,wght@0,400..900;1,400..900&family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Quicksand:wght@400;500;600;700&family=Siemreap&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Battambang:wght@400;700;900&family=Bayon&family=Hanuman:wght@400;700;900&family=Inter:wght@400;500;600;700;800&family=Kantumruy+Pro:wght@400;500;600;700;800&family=Koh+Santepheap:wght@400;700;900&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,400..900;1,400..900&family=Moul&family=Nokora:wght@400;700;900&family=Noto+Sans+Khmer:wght@400;500;600;700;800;900&family=Nunito:ital,wght@0,400..900;1,400..900&family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Quicksand:wght@400;500;600;700&family=Siemreap&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -6,12 +6,13 @@
 
 @theme {
   --breakpoint-xs: 480px;
-  --font-khmer: 'Khmer OS Battambang', 'Battambang', system-ui, sans-serif;
+  --font-khmer: 'Khmer OS Siemreap', 'Siemreap', 'Kantumruy Pro', 'Khmer OS Battambang', 'Battambang', system-ui, sans-serif;
 }
 
 @layer base {
   html, body {
-    background-color: #ffffff;
+    background-color: #f8fafc;
+    color: #0f172a;
     width: 100%;
     max-width: 100%;
     overflow-x: hidden;
@@ -23,7 +24,7 @@
   }
 
   #root {
-    background-color: #ffffff !important;
+    background-color: transparent;
     min-height: 100vh;
     width: 100%;
   }
@@ -55,6 +56,52 @@
 }
 
 /* =========================================================
+   APP SHELL THEME TOKENS (Light / Warm / Dark)
+   ========================================================= */
+.app-shell[data-theme="light"] {
+  --bg-page: #f8fafc;
+  --bg-card: #ffffff;
+  --text-main: #0f172a;
+}
+
+.app-shell[data-theme="warm"] {
+  --bg-page: #fbf6ee;
+  --bg-card: #fffdf9;
+  --text-main: #1f1a14;
+}
+
+.app-shell[data-theme="dark"] {
+  --bg-page: #0b1020;
+  --bg-card: #131b2e;
+  --text-main: #f1f5f9;
+}
+
+.app-shell {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+}
+
+.app-shell[data-theme="warm"] .bg-white:not(.cert-diploma-paper):not(.cert-diploma-paper *):not(#printable-certificate):not(#printable-certificate *),
+.app-shell[data-theme="dark"] .bg-white:not(.cert-diploma-paper):not(.cert-diploma-paper *):not(#printable-certificate):not(#printable-certificate *) {
+  background-color: var(--bg-card);
+  color: var(--text-main);
+}
+
+.pattern-isometric {
+  background-image: radial-gradient(rgba(99, 102, 241, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.pattern-dots {
+  background-image: radial-gradient(rgba(100, 116, 139, 0.22) 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+.pattern-none {
+  background-image: none;
+}
+
+/* =========================================================
    DYNAMIC GLOBAL ACCENT OVERRIDES (Targeted to Admin/Settings only)
    Preserves each feature module's unique multi-color identity
    (Quiz, Lessons, Flashcards, Vocabulary, Analytics, etc.)
@@ -83,7 +130,10 @@
    ========================================================= */
 .btn-accent-next:not(:disabled),
 #btn-flashcard-next:not(:disabled),
+#btn-start-quiz:not(:disabled),
+#btn-start-lesson-checkpoint:not(:disabled),
 [data-theme-color] #btn-flashcard-next:not(:disabled),
+[data-theme-color] #btn-start-quiz:not(:disabled),
 [data-theme-custom="true"] #btn-start-quiz:not(:disabled),
 [data-theme-custom="true"] #btn-vocab-search:not(:disabled) {
   background: var(--theme-gradient) !important;
@@ -94,10 +144,39 @@
 
 .btn-accent-next:not(:disabled):hover,
 #btn-flashcard-next:not(:disabled):hover,
+#btn-start-quiz:not(:disabled):hover,
+#btn-start-lesson-checkpoint:not(:disabled):hover,
 [data-theme-color] #btn-flashcard-next:not(:disabled):hover,
+[data-theme-color] #btn-start-quiz:not(:disabled):hover,
 [data-theme-custom="true"] #btn-start-quiz:not(:disabled):hover,
 [data-theme-custom="true"] #btn-vocab-search:not(:disabled):hover {
   filter: brightness(1.08) !important;
+  color: #ffffff !important;
+}
+
+.btn-accent-back:not(:disabled) {
+  background: var(--primary-light) !important;
+  color: var(--primary-text) !important;
+  border: 1.5px solid var(--primary-border) !important;
+  box-shadow: 0 2px 8px var(--primary-ring) !important;
+}
+
+.btn-accent-back:not(:disabled):hover {
+  background: var(--theme-gradient) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+}
+
+.dark .btn-accent-back:not(:disabled) {
+  background: rgba(15, 23, 42, 0.9) !important;
+  color: #f8fafc !important;
+  border: 1.5px solid var(--primary) !important;
+  box-shadow: 0 2px 8px var(--primary-ring) !important;
+}
+
+.dark .btn-accent-back:not(:disabled):hover {
+  background: var(--theme-gradient) !important;
+  border-color: transparent !important;
   color: #ffffff !important;
 }
 
@@ -198,12 +277,12 @@
    DARK MODE COMPREHENSIVE STYLING
    ========================================================= */
 html.dark, body.dark {
-  background-color: #0b1120 !important;
+  background-color: #0b1020 !important;
   color: #f1f5f9 !important;
 }
 
 html.dark #root {
-  background-color: #0b1120 !important;
+  background-color: #0b1020 !important;
   color: #f1f5f9 !important;
 }
 
@@ -215,8 +294,8 @@ html.dark .bg-white\/80,
 html.dark .bg-white\/75,
 html.dark .bg-white\/70,
 html.dark .bg-white\/60 {
-  background-color: #151e31 !important;
-  color: #f8fafc !important;
+  background-color: var(--bg-card, #131b2e) !important;
+  color: var(--text-main, #f1f5f9) !important;
 }
 
 html.dark .bg-slate-50,
@@ -696,18 +775,18 @@ html.dark .nav-rainbow-active-inner .nav-item div > span:last-child:not(:first-c
    ========================================================= */
 html.warm, body.warm,
 html[data-theme="warm"], body[data-theme="warm"] {
-  background-color: #fbf8f1 !important;
-  color: #382c1e !important;
+  background-color: #fbf6ee !important;
+  color: #1f1a14 !important;
 }
 
 html[data-theme="warm"] #root {
-  background-color: #fbf8f1 !important;
-  color: #382c1e !important;
+  background-color: #fbf6ee !important;
+  color: #1f1a14 !important;
 }
 
-html[data-theme="warm"] .bg-white {
-  background-color: #fffdf8 !important;
-  color: #2e2417 !important;
+html[data-theme="warm"] .bg-white:not(.cert-diploma-paper):not(.cert-diploma-paper *):not(#printable-certificate):not(#printable-certificate *) {
+  background-color: var(--bg-card, #fffdf9) !important;
+  color: var(--text-main, #1f1a14) !important;
 }
 
 html[data-theme="warm"] .bg-slate-50,
@@ -725,7 +804,7 @@ html[data-theme="warm"] .border-purple-100\/90 {
 
 html[data-theme="warm"] .text-slate-900,
 html[data-theme="warm"] .text-slate-800 {
-  color: #2b1f14 !important;
+  color: #1f1a14 !important;
 }
 
 html[data-theme="warm"] .text-slate-700,
@@ -744,7 +823,7 @@ html[data-theme="warm"] footer {
 }
 
 html[data-theme="warm"] header#main-top-navbar {
-  background-color: rgba(251, 248, 241, var(--header-bg-opacity, 0.96));
+  background-color: rgba(251, 246, 238, var(--header-bg-opacity, 0.96));
   border-color: rgba(229, 216, 195, var(--header-bg-opacity, 0.9));
 }
 
@@ -765,6 +844,16 @@ html[data-theme="warm"] header#main-top-navbar {
   font-family: 'Khmer OS Battambang', 'Battambang', system-ui, sans-serif !important;
   line-height: 1.68;
   letter-spacing: 0.01em;
+  font-feature-settings: "kern" 1, "liga" 1;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-khmer-lesson {
+  font-family: 'Inter', 'Khmer OS Siemreap', 'Siemreap', 'Kantumruy Pro', 'Khmer OS Battambang', 'Battambang', system-ui, sans-serif !important;
+  line-height: 1.72;
+  letter-spacing: 0.008em;
   font-feature-settings: "kern" 1, "liga" 1;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -1381,21 +1470,22 @@ html[data-theme="warm"] header#main-top-navbar {
 
 @keyframes avatarRgbGlowAura {
   0%, 100% {
-    box-shadow: 0 0 3px rgba(255, 0, 0, 0.2), 0 0 5px rgba(0, 43, 251, 0.18);
+    box-shadow: 0 0 0 2px var(--primary-ring), 0 2px 8px var(--primary-ring);
   }
   50% {
-    box-shadow: 0 0 5px rgba(255, 115, 0, 0.25), 0 0 7px rgba(122, 0, 255, 0.2);
+    box-shadow: 0 0 0 3px var(--primary-ring), 0 4px 14px var(--primary-ring);
   }
 }
 
 .avatar-glowing-ring {
   position: relative;
   border-radius: 9999px;
-  padding: 2px;
+  padding: 2.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  background: var(--theme-gradient);
   animation: avatarRgbGlowAura 3.5s ease-in-out infinite;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   flex-shrink: 0;
@@ -1410,16 +1500,12 @@ html[data-theme="warm"] header#main-top-navbar {
   height: 280%;
   background: conic-gradient(
     from 0deg,
-    #ff0000,
-    #ff7300,
-    #fffb00,
-    #48ff00,
-    #00ffd5,
-    #002bfb,
-    #7a00ff,
-    #ff0000
+    var(--primary),
+    var(--accent-hover, var(--primary-hover)),
+    var(--primary-border),
+    var(--primary)
   );
-  animation: avatarRingRotate 4s linear infinite;
+  animation: avatarRingRotate 5s linear infinite;
   z-index: 0;
 }
 
@@ -1434,6 +1520,15 @@ html[data-theme="warm"] header#main-top-navbar {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.dark .avatar-glowing-ring-inner {
+  background-color: #0f172a;
+}
+
+.avatar-accent-ring {
+  border: 2px solid var(--primary) !important;
+  box-shadow: 0 0 0 3px var(--primary-ring) !important;
 }
 
 /* =========================================================

@@ -418,42 +418,70 @@ export function generateCertificateSvg(data: CertificateSvgData): string {
       ? Math.min(1, Math.max(0, data.headerCrestOpacity))
       : 1;
 
+  const rosetteSpokes = Array.from({ length: 16 })
+    .map(
+      (_, i) =>
+        `<polygon points="0,-50 7,-34 -7,-34" fill="url(#ngwRosetteGold)" stroke="#855b0b" stroke-width="0.8" transform="rotate(${i * 22.5})" />`
+    )
+    .join('');
+
+  const hasKhmer = (value?: string) => Boolean(value && /[\u1780-\u17FF]/.test(value));
+  const cls = (value: string | undefined, baseClass = 'sans') =>
+    hasKhmer(value) ? `${baseClass} kh` : baseClass;
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1123" height="794" viewBox="0 0 1123 794">
   <defs>
-    <linearGradient id="certBgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#fdfbf3" />
+    <linearGradient id="ngwNavyHeader" x1="0" y1="0" x2="1123" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#081833" />
+      <stop offset="50%" stop-color="#13346b" />
+      <stop offset="100%" stop-color="#0a1d3d" />
     </linearGradient>
 
-    <radialGradient id="goldFoilGrad" cx="38%" cy="32%" r="70%">
-      <stop offset="0%" stop-color="#fef08a" />
-      <stop offset="35%" stop-color="#f59e0b" />
-      <stop offset="75%" stop-color="#d97706" />
-      <stop offset="100%" stop-color="#92400e" />
+    <linearGradient id="ngwGoldWave" x1="0" y1="0" x2="1123" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9c6e12" />
+      <stop offset="25%" stop-color="#e5be53" />
+      <stop offset="52%" stop-color="#fae392" />
+      <stop offset="78%" stop-color="#d4af37" />
+      <stop offset="100%" stop-color="#8d610d" />
+    </linearGradient>
+
+    <linearGradient id="ngwRibbonNavy" x1="0" y1="0" x2="0" y2="794" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#081833" />
+      <stop offset="50%" stop-color="#123163" />
+      <stop offset="100%" stop-color="#07152e" />
+    </linearGradient>
+
+    <radialGradient id="ngwRosetteGold" cx="38%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#fef9c3" />
+      <stop offset="35%" stop-color="#f5d061" />
+      <stop offset="72%" stop-color="#d4af37" />
+      <stop offset="100%" stop-color="#855b0b" />
     </radialGradient>
 
-    <linearGradient id="goldRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fde68a" />
-      <stop offset="50%" stop-color="#b45309" />
-      <stop offset="100%" stop-color="#fcd34d" />
+    <linearGradient id="ngwTailNavy" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#123163" />
+      <stop offset="100%" stop-color="#081733" />
     </linearGradient>
 
-    <linearGradient id="goldRuleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <linearGradient id="ngwGoldRule" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="transparent" />
-      <stop offset="50%" stop-color="#d97706" />
+      <stop offset="50%" stop-color="#d4af37" />
       <stop offset="100%" stop-color="transparent" />
     </linearGradient>
 
     <style>
-      text {
-        font-family: 'Plus Jakarta Sans', 'Helvetica Neue', system-ui, -apple-system, sans-serif;
+      text, .sans {
+        font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
       }
       .serif {
         font-family: 'Playfair Display', Georgia, Garamond, 'Times New Roman', serif;
       }
       .script {
-        font-family: 'Georgia', 'Times New Roman', serif;
+        font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      }
+      .kh {
+        font-family: 'Kantumruy Pro', 'Khmer OS Siemreap', 'Siemreap', 'Battambang', 'Plus Jakarta Sans', sans-serif;
       }
       .mono {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -461,116 +489,138 @@ export function generateCertificateSvg(data: CertificateSvgData): string {
     </style>
   </defs>
 
-  <!-- Outer Parchment Canvas Base -->
-  <rect x="0" y="0" width="1123" height="794" fill="#ffffff" />
+  <!-- Ivory Paper Base -->
+  <rect x="0" y="0" width="1123" height="794" fill="#fcfbf7" />
 
-  <!-- Outer Ornamental Certificate Frame -->
-  <rect x="14" y="14" width="1095" height="766" rx="14" fill="url(#certBgGrad)" stroke="${escapeXml(borderColor)}" stroke-width="10" />
+  <!-- Subtle Wavy Guilloche Lines -->
+  <g fill="none" stroke="#1e3a8a" stroke-opacity="0.055" stroke-width="1.15">
+    <path d="M 140 238 Q 400 198 640 242 T 1123 228" />
+    <path d="M 140 272 Q 400 232 640 276 T 1123 262" />
+    <path d="M 140 306 Q 400 266 640 310 T 1123 296" />
+    <path d="M 140 486 Q 420 526 680 480 T 1123 502" />
+    <path d="M 140 520 Q 420 560 680 514 T 1123 536" />
+    <path d="M 140 554 Q 420 594 680 548 T 1123 570" />
+  </g>
 
-  <!-- Inner Double Guilloche Borders -->
-  <rect x="29" y="29" width="1065" height="736" rx="9" fill="none" stroke="${escapeXml(secondaryColor)}" stroke-width="2" stroke-opacity="0.7" />
-  <rect x="37" y="37" width="1049" height="720" rx="5" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="1.2" stroke-opacity="0.45" />
+  <!-- Outer Navy & Gold Hairline Frame -->
+  <rect x="12" y="12" width="1099" height="770" rx="10" fill="none" stroke="#0c2147" stroke-width="2.6" stroke-opacity="0.88" />
+  <rect x="20" y="20" width="1083" height="754" rx="6" fill="none" stroke="#d4af37" stroke-width="1.5" stroke-opacity="0.88" />
 
-  <!-- Corner Ornamental Accents -->
-  <path d="M 37 68 L 37 37 L 68 37" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="3.5" />
-  <path d="M 1055 37 L 1086 37 L 1086 68" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="3.5" />
-  <path d="M 37 726 L 37 757 L 68 757" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="3.5" />
-  <path d="M 1055 757 L 1086 757 L 1086 726" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="3.5" />
+  <!-- Left Vertical Navy & Gold Ribbon Strip -->
+  <rect x="44" y="12" width="84" height="770" fill="url(#ngwRibbonNavy)" />
+  <line x1="48" y1="12" x2="48" y2="782" stroke="url(#ngwGoldWave)" stroke-width="2.4" />
+  <line x1="124" y1="12" x2="124" y2="782" stroke="url(#ngwGoldWave)" stroke-width="2.4" />
+  <line x1="54" y1="12" x2="54" y2="782" stroke="#f5d56b" stroke-opacity="0.45" stroke-width="0.9" />
+  <line x1="118" y1="12" x2="118" y2="782" stroke="#f5d56b" stroke-opacity="0.45" stroke-width="0.9" />
 
-  <!-- Subtle Centered School Watermark / Crest -->
-  <g transform="translate(561, 397)">
-    <g opacity="0.045">
-      <circle cx="0" cy="0" r="175" fill="none" stroke="${escapeXml(borderColor)}" stroke-width="3" />
-      <circle cx="0" cy="0" r="154" fill="none" stroke="${escapeXml(secondaryColor)}" stroke-width="1.5" stroke-dasharray="7,5" />
-    </g>
+  <!-- Metallic Gold Accent Wave Under Header -->
+  <path d="M 12 158 C 280 226, 610 112, 1111 174 L 1111 192 C 610 132, 280 246, 12 176 Z" fill="url(#ngwGoldWave)" />
+
+  <!-- Deep Navy Curved Top Header -->
+  <path d="M 12 12 L 1111 12 L 1111 164 C 610 102, 280 216, 12 148 Z" fill="url(#ngwNavyHeader)" />
+  <path d="M 12 141 C 280 208, 610 94, 1111 156" fill="none" stroke="#fae392" stroke-opacity="0.58" stroke-width="1.25" />
+
+  <!-- Bottom-Right Corner Gold Accent -->
+  <path d="M 1055 758 L 1088 758 L 1088 725" fill="none" stroke="#d4af37" stroke-width="2.5" />
+
+  <!-- Centered School Watermark (Painted Strictly Behind All Certificate Text) -->
+  <g transform="translate(612, 435)">
     ${effectiveWatermark
-      ? `<image href="${escapeXml(effectiveWatermark)}" x="-175" y="-175" width="350" height="350" opacity="${safeWatermarkOpacity.toFixed(2)}" preserveAspectRatio="xMidYMid meet" />`
-      : `<text x="0" y="42" text-anchor="middle" font-size="120" opacity="${Math.min(1, safeWatermarkOpacity * 0.45).toFixed(3)}" fill="${escapeXml(borderColor)}" class="serif">⚜</text>`
+      ? `<image href="${escapeXml(effectiveWatermark)}" x="-150" y="-150" width="300" height="300" opacity="${safeWatermarkOpacity.toFixed(2)}" preserveAspectRatio="xMidYMid meet" />`
+      : `<text x="0" y="38" text-anchor="middle" font-size="110" opacity="${Math.min(1, safeWatermarkOpacity * 0.45).toFixed(3)}" fill="#d4af37" class="serif">⚜</text>`
     }
   </g>
 
-  <!-- 1. HEADER / ACADEMY CREST & SCHOOL LOGO -->
-  <g transform="translate(561, 84)" opacity="${safeHeaderCrestOpacity.toFixed(2)}">
+  <!-- 1. NAVY HEADER CONTENT: School Logo + School Name + Program Title + Cert ID -->
+  <g opacity="${safeHeaderCrestOpacity.toFixed(2)}">
     ${logoUrl
-      ? `<image href="${escapeXml(logoUrl)}" x="-32" y="-36" width="64" height="50" preserveAspectRatio="xMidYMid meet" />
-         <text x="0" y="30" text-anchor="middle" font-size="16" font-weight="900" fill="${escapeXml(secondaryColor)}" letter-spacing="0.24em">${escapeXml(safeAppNameEn.toUpperCase())}</text>`
-      : `<text x="0" y="18" text-anchor="middle" font-size="17" font-weight="900" fill="${escapeXml(secondaryColor)}" letter-spacing="0.24em">⚜   ${escapeXml(safeAppNameEn.toUpperCase())}   ⚜</text>`
+      ? `<rect x="152" y="28" width="58" height="58" rx="12" fill="#ffffff" fill-opacity="0.96" stroke="#fcd34d" stroke-width="1.5" />
+         <image href="${escapeXml(logoUrl)}" x="156" y="32" width="50" height="50" preserveAspectRatio="xMidYMid meet" />`
+      : `<rect x="152" y="30" width="54" height="54" rx="12" fill="#f5d061" fill-opacity="0.16" stroke="#fcd34d" stroke-width="1.4" />
+         <text x="179" y="66" text-anchor="middle" font-size="26" font-weight="900" fill="#fde68a" class="serif">π</text>`
     }
-    <text x="0" y="49" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b" letter-spacing="0.22em">${escapeXml(safeProgramEn.toUpperCase())}</text>
+    <text x="224" y="54" text-anchor="start" font-size="20" font-weight="800" fill="#ffffff" letter-spacing="0.14em" class="${cls(safeAppNameEn, 'serif')}">${escapeXml(safeAppNameEn.toUpperCase())}</text>
+    <text x="224" y="74" text-anchor="start" font-size="11" font-weight="600" fill="#f5d061" letter-spacing="0.16em" class="${cls(safeProgramEn, 'sans')}">${escapeXml(safeProgramEn.toUpperCase())}</text>
 
-    <!-- Gold Divider with Accreditation Subtitle -->
-    <rect x="-210" y="61" width="420" height="1.5" fill="url(#goldRuleGrad)" />
-    <text x="0" y="78" text-anchor="middle" font-size="10.5" font-weight="800" fill="${escapeXml(textColor)}" letter-spacing="0.22em">${escapeXml(safeBadgeSubEn.toUpperCase())}</text>
-    <rect x="-210" y="85" width="420" height="1.5" fill="url(#goldRuleGrad)" />
-
-    <!-- Formal Diploma Major Title -->
-    <text x="0" y="124" text-anchor="middle" font-size="30" font-weight="900" fill="#0f172a" letter-spacing="0.02em" class="serif">${escapeXml(safeTitleEn.toUpperCase())}</text>
+    <text x="1076" y="50" text-anchor="end" font-size="10" font-weight="800" fill="#fde68a" letter-spacing="0.16em">OFFICIAL CREDENTIAL</text>
+    <text x="1076" y="68" text-anchor="end" font-size="13" font-weight="700" fill="#e2e8f0" class="mono">${escapeXml(safeCertId)}</text>
   </g>
 
-  <!-- 2. RECIPIENT SECTION -->
-  <g transform="translate(561, 248)">
-    <text x="0" y="14" text-anchor="middle" font-size="15" font-style="italic" fill="#475569" class="serif">${escapeXml(safeAwardedTextEn)}</text>
+  <!-- 2. MAIN CERTIFICATE BODY (Centered at x=612, clear of left ribbon & above watermark) -->
+  <g transform="translate(612, 212)">
+    <rect x="-185" y="0" width="370" height="1.5" fill="url(#ngwGoldRule)" />
+    <text x="0" y="17" text-anchor="middle" font-size="10" font-weight="800" fill="#8d610d" letter-spacing="0.18em" class="${cls(safeBadgeSubEn, 'sans')}">${escapeXml(safeBadgeSubEn.toUpperCase())}</text>
 
-    <!-- Student Name with Signature-Grade Rule -->
-    <text x="0" y="70" text-anchor="middle" font-size="38" font-weight="900" fill="#0f172a" class="serif">${escapeXml(safeStudentName)}</text>
-    <line x1="-255" y1="84" x2="255" y2="84" stroke="#cbd5e1" stroke-width="2" />
-
-    <!-- Credential ID & Candidate Classification -->
-    <text x="0" y="106" text-anchor="middle" font-size="12" fill="#64748b" letter-spacing="0.04em">${escapeXml(safeHonorificText)}   •   Credential ID: <tspan class="mono" font-weight="bold" fill="#1e293b">${escapeXml(safeCertId)}</tspan></text>
-
-    <!-- Curriculum Mastery Statement -->
-    <text x="0" y="140" text-anchor="middle" font-size="15.5" font-weight="700" fill="${escapeXml(secondaryColor)}" class="serif">${escapeXml(safeCurriculumEn)}</text>
+    <text x="0" y="54" text-anchor="middle" font-size="33" font-weight="800" fill="#081833" letter-spacing="0.03em" class="serif">CERTIFICATE OF ACHIEVEMENT</text>
+    <text x="0" y="76" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9c6e12" letter-spacing="0.16em" class="${cls(safeTitleEn, 'sans')}">${escapeXml(safeTitleEn.toUpperCase())}</text>
   </g>
 
-  <!-- 3. PERFORMANCE DISTINCTION BOX (100% ENGLISH) -->
-  <g transform="translate(561, 424)">
-    <rect x="-360" y="0" width="720" height="86" rx="14" fill="#fefce8" stroke="#f59e0b" stroke-width="1.5" stroke-opacity="0.7" />
-    <text x="0" y="27" text-anchor="middle" font-size="13" font-weight="900" fill="${escapeXml(textColor)}" letter-spacing="0.1em">${escapeXml(safePerfTitle.toUpperCase())}</text>
-    <text x="0" y="48" text-anchor="middle" font-size="12.5" font-style="italic" fill="#334155" class="serif">${escapeXml(safeDistinctionEn)}</text>
-    <text x="0" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569"><tspan fill="#0f172a">${escapeXml(safePerfAccuracy)}</tspan>     •     <tspan fill="${escapeXml(secondaryColor)}">${escapeXml(safePerfXP)}</tspan>     •     <tspan fill="#0f172a">${escapeXml(safePerfCurriculum)}</tspan></text>
+  <!-- 3. RECIPIENT SECTION -->
+  <g transform="translate(612, 316)">
+    <text x="0" y="8" text-anchor="middle" font-size="15.5" font-style="italic" fill="#334155" class="${cls(safeAwardedTextEn, 'serif')}">${escapeXml(safeAwardedTextEn)}</text>
+
+    <text x="0" y="64" text-anchor="middle" font-size="38" font-weight="800" fill="#081833" class="${cls(safeStudentName, 'serif')}">${escapeXml(safeStudentName)}</text>
+    <line x1="-245" y1="76" x2="245" y2="76" stroke="#d4af37" stroke-width="2" />
+
+    <text x="0" y="98" text-anchor="middle" font-size="12" fill="#475569" letter-spacing="0.04em" class="${cls(safeHonorificText, 'sans')}">${escapeXml(safeHonorificText)}  •  Accredited Candidate</text>
+    <text x="0" y="130" text-anchor="middle" font-size="15" font-weight="700" fill="#123163" class="${cls(safeCurriculumEn, 'serif')}">${escapeXml(safeCurriculumEn)}</text>
   </g>
 
-  <!-- 4. TWO-COLUMN AUTO-SYNCED SIGNATURES & CENTER GOLD FOIL SEAL -->
-  <g transform="translate(0, 558)">
-    <line x1="72" y1="0" x2="1051" y2="0" stroke="#e2e8f0" stroke-width="1" />
+  <!-- 4. ACADEMIC DISTINCTION BOX -->
+  <g transform="translate(612, 474)">
+    <rect x="-370" y="0" width="740" height="84" rx="12" fill="#fcfbf7" fill-opacity="0.95" stroke="#d4af37" stroke-width="1.6" />
+    <text x="0" y="26" text-anchor="middle" font-size="12" font-weight="800" fill="#081833" letter-spacing="0.12em" class="${cls(safePerfTitle, 'sans')}">${escapeXml(safePerfTitle.toUpperCase())}</text>
+    <text x="0" y="47" text-anchor="middle" font-size="12" font-style="italic" fill="#475569" class="${cls(safeDistinctionEn, 'serif')}">${escapeXml(safeDistinctionEn)}</text>
+    <text x="0" y="69" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b"><tspan fill="#081833">${escapeXml(safePerfAccuracy)}</tspan>   <tspan fill="#d4af37">•</tspan>   <tspan fill="#8d610d">${escapeXml(safePerfXP)}</tspan>   <tspan fill="#d4af37">•</tspan>   <tspan fill="#081833">${escapeXml(safePerfCurriculum)}</tspan></text>
+  </g>
 
-    <!-- LEFT: STUDENT SIGNATURE (Auto-Synced from Student Profile) -->
-    <g transform="translate(215, 58)">
+  <!-- 5. BOTTOM SIGNATURES & ISSUE METADATA -->
+  <g transform="translate(0, 594)">
+    <line x1="156" y1="0" x2="1075" y2="0" stroke="#d4af37" stroke-opacity="0.45" stroke-width="1.2" />
+
+    <!-- Left: Student Signature -->
+    <g transform="translate(305, 68)">
       ${studentSignatureUrl
-        ? `<image href="${escapeXml(studentSignatureUrl)}" x="-85" y="-48" width="170" height="46" preserveAspectRatio="xMidYMid meet" />`
-        : `<text x="0" y="-12" text-anchor="middle" font-size="22" font-style="italic" fill="#1e293b" class="script">${escapeXml(safeStudentName)}</text>`
+        ? `<image href="${escapeXml(studentSignatureUrl)}" x="-100" y="-60" width="200" height="56" preserveAspectRatio="xMidYMid meet" />`
+        : `<text x="0" y="-12" text-anchor="middle" font-size="20" font-style="italic" fill="#0c2147" class="${cls(safeStudentName, 'script')}">${escapeXml(safeStudentName)}</text>`
       }
-      <line x1="-115" y1="4" x2="115" y2="4" stroke="#64748b" stroke-width="1.5" />
-      <text x="0" y="24" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a" letter-spacing="0.06em">STUDENT SIGNATURE</text>
-      <text x="0" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">${escapeXml(safeStudentName)}</text>
+      <line x1="-100" y1="4" x2="100" y2="4" stroke="#0c2147" stroke-width="1.4" />
+      <text x="0" y="23" text-anchor="middle" font-size="11.5" font-weight="800" fill="#081833" letter-spacing="0.06em">STUDENT SIGNATURE</text>
+      <text x="0" y="40" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569" class="${cls(safeStudentName, 'sans')}">${escapeXml(safeStudentName)}</text>
     </g>
 
-    <!-- CENTER: PRESTIGIOUS GOLD FOIL ACADEMIC SEAL -->
-    <g transform="translate(561, 64)">
-      ${sealStampUrl ? (
-        `<image href="${escapeXml(sealStampUrl)}" x="-44" y="-44" width="88" height="88" preserveAspectRatio="xMidYMid meet" />`
-      ) : (
-        `<circle cx="0" cy="0" r="44" fill="url(#goldRimGrad)" stroke="#92400e" stroke-width="1.5" />
-         <circle cx="0" cy="0" r="39" fill="url(#goldFoilGrad)" stroke="#fef9c3" stroke-width="1.5" />
-         <circle cx="0" cy="0" r="32" fill="none" stroke="#78350f" stroke-width="1" stroke-dasharray="3,2.5" stroke-opacity="0.7" />
-         <text x="0" y="-15" text-anchor="middle" font-size="7.5" font-weight="900" fill="#451a03" letter-spacing="0.16em">${escapeXml(safeSealTop.toUpperCase())}</text>
-         <text x="0" y="6" text-anchor="middle" font-size="13.5" font-weight="900" fill="#451a03" class="serif">${escapeXml(safeSealCenter.toUpperCase())}</text>
-         <text x="0" y="21" text-anchor="middle" font-size="7.5" font-weight="800" fill="#451a03" letter-spacing="0.12em">${escapeXml(safeSealBottom.toUpperCase())}</text>`
-      )}
-      <text x="0" y="62" text-anchor="middle" font-size="9.5" font-weight="800" fill="#92400e" letter-spacing="0.16em">OFFICIAL ACCREDITED DIPLOMA</text>
-      <text x="0" y="79" text-anchor="middle" font-size="11" class="mono" fill="#64748b">Issued: ${escapeXml(safeIssueDate)}</text>
+    <!-- Center: Issue Metadata -->
+    <g transform="translate(612, 92)">
+      <text x="0" y="0" text-anchor="middle" font-size="9.5" font-weight="800" fill="#8d610d" letter-spacing="0.16em">ACCREDITED HONORS DIPLOMA</text>
+      <text x="0" y="18" text-anchor="middle" font-size="11" class="mono" fill="#475569">Issued: ${escapeXml(safeIssueDate)}</text>
     </g>
 
-    <!-- RIGHT: ACADEMIC DIRECTOR SIGNATURE (Auto-Synced from Admin/Teacher Profile) -->
-    <g transform="translate(908, 58)">
+    <!-- Right: Director Signature -->
+    <g transform="translate(920, 68)">
       ${directorSignatureUrl
-        ? `<image href="${escapeXml(directorSignatureUrl)}" x="-85" y="-48" width="170" height="46" preserveAspectRatio="xMidYMid meet" />`
-        : `<text x="0" y="-12" text-anchor="middle" font-size="22" font-style="italic" fill="#1e293b" class="script">${escapeXml(safeDirectorName)}</text>`
+        ? `<image href="${escapeXml(directorSignatureUrl)}" x="-100" y="-60" width="200" height="56" preserveAspectRatio="xMidYMid meet" />`
+        : `<text x="0" y="-12" text-anchor="middle" font-size="20" font-style="italic" fill="#0c2147" class="${cls(safeDirectorName, 'script')}">${escapeXml(safeDirectorName)}</text>`
       }
-      <line x1="-115" y1="4" x2="115" y2="4" stroke="#64748b" stroke-width="1.5" />
-      <text x="0" y="24" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a" letter-spacing="0.06em">${escapeXml(safeDirectorTitleEn.toUpperCase())}</text>
-      <text x="0" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">${escapeXml(safeDirectorName)}</text>
+      <line x1="-100" y1="4" x2="100" y2="4" stroke="#0c2147" stroke-width="1.4" />
+      <text x="0" y="23" text-anchor="middle" font-size="11.5" font-weight="800" fill="#081833" letter-spacing="0.06em" class="${cls(safeDirectorTitleEn, 'sans')}">${escapeXml(safeDirectorTitleEn.toUpperCase())}</text>
+      <text x="0" y="40" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569" class="${cls(safeDirectorName, 'sans')}">${escapeXml(safeDirectorName)}</text>
     </g>
+  </g>
+
+  <!-- Top-Left Golden Award Rosette Seal with Twin Navy/Gold Tails (Topmost Layer) -->
+  <g transform="translate(80, 162)">
+    <path d="M -23 28 L -36 108 L -17 93 L -4 110 L -2 32 Z" fill="url(#ngwTailNavy)" stroke="#d4af37" stroke-width="1.6" />
+    <path d="M 23 28 L 36 108 L 17 93 L 4 110 L 2 32 Z" fill="url(#ngwTailNavy)" stroke="#d4af37" stroke-width="1.6" />
+    ${rosetteSpokes}
+    <circle cx="0" cy="0" r="37" fill="url(#ngwRosetteGold)" stroke="#fef9c3" stroke-width="1.6" />
+    <circle cx="0" cy="0" r="30" fill="#0c2147" stroke="#f5d061" stroke-width="1.4" />
+    <circle cx="0" cy="0" r="26" fill="none" stroke="#d4af37" stroke-dasharray="2.5 2" stroke-width="1" />
+    ${sealStampUrl
+      ? `<image href="${escapeXml(sealStampUrl)}" x="-25" y="-25" width="50" height="50" preserveAspectRatio="xMidYMid meet" />`
+      : `<text x="0" y="-11" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fde68a" letter-spacing="0.14em">${escapeXml(safeSealTop.toUpperCase())}</text>
+         <text x="0" y="4" text-anchor="middle" font-size="11.5" font-weight="900" fill="#ffffff" class="serif">${escapeXml(safeSealCenter.toUpperCase())}</text>
+         <text x="0" y="17" text-anchor="middle" font-size="7" font-weight="800" fill="#f5d061" letter-spacing="0.12em">${escapeXml(safeSealBottom.toUpperCase())}</text>`
+    }
   </g>
 </svg>`;
 }

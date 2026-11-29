@@ -24,8 +24,10 @@ import {
   isAdvancedLevelFullyCompleted,
   isPlacementTestLocked,
   getPlacementTestAttempts,
-  MAX_PLACEMENT_ATTEMPTS
+  MAX_PLACEMENT_ATTEMPTS,
+  isUnrestrictedAdminOrDev
 } from './utils/progression';
+import { isTenseQuizId, resolveTenseCategoryFromId } from './utils/tenseQuizGenerator';
 import { loadBrandConfig, saveBrandConfig, DEFAULT_BRAND_CONFIG, getLevelPassThreshold } from './utils/brandConfig';
 import {
   saveAndSyncAvatar,
@@ -61,6 +63,7 @@ import { DeveloperContentPortal } from './components/DeveloperContentPortal';
 import { UserProfilePage } from './components/UserProfilePage';
 import { LiveClockDateBadge } from './components/LiveClockDateBadge';
 import { BackgroundPatternOverlay } from './components/BackgroundPatternOverlay';
+import { useBackgroundPattern } from './utils/backgroundPattern';
 import { onCloudSyncEvent, broadcastSyncEvent } from './utils/cloudSync';
 import { getCleanDisplayName, isAuthorizedForRoleSwitching, isDeveloperRole, canAccessContentPortal } from './utils/memberStorage';
 import { initCentralDatabase, purgeStaleWordCache } from './utils/customContentStorage';
@@ -389,6 +392,15 @@ function AppContent() {
     }
   };
 
+  const { pattern: activeBackgroundPattern } = useBackgroundPattern();
+  const isStudyOrTestView = activeTab === 'lessons' || activeTab === 'tenses' || activeTab === 'quiz';
+  const effectiveTheme: 'light' | 'warm' | 'dark' =
+    progress.themeBrightness === 'warm'
+      ? 'warm'
+      : progress.themeBrightness === 'dark' || progress.backgroundTheme === 'dark'
+      ? 'dark'
+      : 'light';
+
   // Update specific settings (Font, Theme, Brightness, User Name, Avatar, Language)
   // Protected so updating UI/profile settings can NEVER strip auth state while signed in
   const handleUpdateSettings = (updates: Partial<UserProgress>) => {
@@ -421,8 +433,14 @@ function AppContent() {
     if (safeUpdates.avatarCrop !== undefined) {
       saveAndSyncAvatarCrop(safeUpdates.avatarCrop, nextSnapshot.userIdentifier, nextSnapshot.userName);
     }
-    if (safeUpdates.themeColor || safeUpdates.themeBrightness) {
-      applyThemeGlobally(nextSnapshot.themeColor, nextSnapshot.themeBrightness);
+    if (safeUpdates.themeColor || safeUpdates.themeBrightness || safeUpdates.backgroundTheme) {
+      const nextBrightness: 'light' | 'warm' | 'dark' =
+        nextSnapshot.themeBrightness === 'warm'
+          ? 'warm'
+          : nextSnapshot.themeBrightness === 'dark' || nextSnapshot.backgroundTheme === 'dark'
+          ? 'dark'
+          : 'light';
+      applyThemeGlobally(nextSnapshot.themeColor, nextBrightness);
     }
 
     setProgress((prev) => ({
@@ -434,11 +452,11 @@ function AppContent() {
   // Keep theme dynamically synced with DOM on state changes
   useEffect(() => {
     try {
-      applyThemeGlobally(progress.themeColor, progress.themeBrightness);
+      applyThemeGlobally(progress.themeColor, effectiveTheme);
     } catch {
       // ignore DOM theme errors
     }
-  }, [progress.themeColor, progress.themeBrightness]);
+  }, [progress.themeColor, effectiveTheme]);
 
   // Complete Onboarding or edit Profile
   const handleCompleteOnboarding = (updatedData: Partial<UserProgress>, isProfileEdit: boolean = false) => {
@@ -834,6 +852,20 @@ function AppContent() {
     });
   };
 
+  // Mark tense items as studied for sequential tense unlocking
+  const handleMarkTenseStudied = (tenseIds: string[]) => {
+    setProgress((prev) => {
+      const existing = Array.isArray(prev.completedTenseIds) ? prev.completedTenseIds : [];
+      const newlyStudied = tenseIds.filter((id) => !existing.includes(id));
+      if (newlyStudied.length === 0) return prev;
+      return {
+        ...prev,
+        completedTenseIds: [...existing, ...newlyStudied],
+        xp: prev.xp + newlyStudied.length * 10,
+      };
+    });
+  };
+
   // Record quiz completion and update unlocks sequentially
   const handleRecordQuizResult = (result: QuizResult, quizLevel: DifficultyLevel) => {
     setProgress((prev) => {
@@ -846,6 +878,7 @@ function AppContent() {
           total: result.total,
           date: result.timestamp,
           lessonId: result.lessonId,
+          tenseCategory: result.tenseCategory,
           title: result.title,
           mode: result.mode,
           correctCount: result.correctCount,
@@ -860,26 +893,46 @@ function AppContent() {
         },
       ];
 
-      // Exam failure tracking (< 50% fails, 3-attempt limit + 24H cooldown)
+      // Exam failure tracking (< 50% fails, 3-attempt limit + 24H cooldown) — bypassed for Admin/Developer
       const accuracy = result.total > 0 ? Math.round((result.score / result.total) * 100) : 0;
+      const isAdminOrDev = isUnrestrictedAdminOrDev(prev);
       let newFailedAttempts = prev.failedQuizAttempts || 0;
       let newQuizLockedUntil = prev.quizLockedUntil;
 
-      if (accuracy < 50) {
-        newFailedAttempts += 1;
-        if (newFailedAttempts >= 3) {
-          // Lock for 24 hours
-          newQuizLockedUntil = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      if (!isAdminOrDev) {
+        if (accuracy < 50) {
+          newFailedAttempts += 1;
+          if (newFailedAttempts >= 3) {
+            // Lock for 24 hours
+            newQuizLockedUntil = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+          }
+        } else {
+          // Successful pass (>= 50%) resets consecutive failure counter
+          newFailedAttempts = 0;
+          newQuizLockedUntil = undefined;
         }
       } else {
-        // Successful pass (>= 50%) resets consecutive failure counter
         newFailedAttempts = 0;
         newQuizLockedUntil = undefined;
+      }
+
+      // If learner passed a single tense quiz (>= configured pass threshold), mark that tense as studied too
+      const passThreshold = getLevelPassThreshold();
+      let updatedCompletedTenseIds = Array.isArray(prev.completedTenseIds) ? prev.completedTenseIds : [];
+      if (
+        result.lessonId &&
+        isTenseQuizId(result.lessonId) &&
+        !result.lessonId.startsWith('tense-cat-') &&
+        accuracy >= passThreshold &&
+        !updatedCompletedTenseIds.includes(result.lessonId)
+      ) {
+        updatedCompletedTenseIds = [...updatedCompletedTenseIds, result.lessonId];
       }
 
       const tempProgress = {
         ...prev,
         xp: prev.xp + result.xpEarned,
+        completedTenseIds: updatedCompletedTenseIds,
         quizHistory: updatedHistory,
         failedQuizAttempts: newFailedAttempts,
         quizLockedUntil: newQuizLockedUntil,
@@ -933,12 +986,13 @@ function AppContent() {
     setActiveTab('quiz');
   };
 
-  // Return back to lessons catalog from quiz
+  // Return back to lessons or tenses catalog from quiz
   const handleBackToLessons = (lessonId?: string) => {
     const effectiveId = lessonId || targetQuizLessonId;
     const wasAnimalQuiz = Boolean(effectiveId?.includes('beg-5') || effectiveId?.includes('animal'));
+    const wasTenseQuiz = isTenseQuizId(effectiveId);
     setTargetQuizLessonId(undefined);
-    setActiveTab('lessons');
+    setActiveTab(wasTenseQuiz ? 'tenses' : 'lessons');
     if (wasAnimalQuiz) {
       setOpenAnimalModalOnReturn(true);
     }
@@ -967,22 +1021,22 @@ function AppContent() {
   const activeFontObj = KHMER_FONTS.find(f => f.id === progress.khmerFont) || KHMER_FONTS[0];
   const activeColorObj = THEME_COLORS.find(c => c.id === progress.themeColor) || THEME_COLORS[0];
 
-  // Theme brightness and background atmosphere classes (Royal Blue & Deep Purple Theme)
-  const bgThemeClass = progress.backgroundTheme ? `theme-${progress.backgroundTheme}` : 'theme-light';
-  const brightnessClass = 
-    progress.themeBrightness === 'dark' 
-      ? 'bg-slate-950 text-slate-100' 
-      : progress.themeBrightness === 'warm'
-      ? 'bg-amber-50/50 text-stone-900'
-      : 'bg-white text-slate-900';
+  // Atmosphere accent classes (only for non-standard scenic themes; light/warm/dark use .app-shell[data-theme])
+  const bgThemeClass =
+    progress.backgroundTheme &&
+    progress.backgroundTheme !== 'light' &&
+    progress.backgroundTheme !== 'dark'
+      ? `theme-${progress.backgroundTheme}`
+      : '';
 
   const allCompleted = areAllLevelsCompleted(progress);
 
   // Unauthenticated / Logged Out View: Render clean full-screen Login & Registration Portal
   if (!isLoggedIn) {
     return (
-      <div 
-        className={`min-h-screen w-full ${bgThemeClass} ${brightnessClass} ${activeFontObj.fontClass} khmer-size-${progress.khmerFontSize || 'normal'} flex flex-col font-sans transition-colors duration-200`}
+      <div
+        data-theme={effectiveTheme}
+        className={`app-shell min-h-screen w-full ${bgThemeClass} ${activeFontObj.fontClass} khmer-size-${progress.khmerFontSize || 'normal'} flex flex-col font-sans transition-colors duration-200`}
       >
         <OnboardingModal
           key="auth-portal-screen"
@@ -1014,20 +1068,24 @@ function AppContent() {
     );
   }
 
-  const patternSurface =
-    progress.themeBrightness === 'dark' || progress.backgroundTheme === 'dark'
-      ? 'dark'
-      : progress.themeBrightness === 'warm'
-      ? 'warm'
-      : 'light';
+  const patternSurface = effectiveTheme;
+  const shellPatternClass =
+    isStudyOrTestView || activeBackgroundPattern === 'minimal' ? 'pattern-none' : '';
 
   // Authenticated Dashboard View
   return (
-    <div 
-      className={`min-h-screen w-full ${bgThemeClass} ${brightnessClass} ${activeFontObj.fontClass} khmer-size-${progress.khmerFontSize || 'normal'} flex flex-col font-sans transition-colors duration-200 overflow-visible relative`}
+    <div
+      data-theme={effectiveTheme}
+      className={`app-shell ${shellPatternClass} min-h-screen w-full ${bgThemeClass} ${activeFontObj.fontClass} khmer-size-${progress.khmerFontSize || 'normal'} flex flex-col font-sans transition-colors duration-200 overflow-visible relative`}
     >
-      {/* Seamless Switchable SVG Background Pattern Overlay */}
-      <BackgroundPatternOverlay surface={patternSurface} className="fixed inset-0 z-0" />
+      {/* Seamless Switchable SVG Background Pattern Overlay (omitted on Study & Test views for uncluttered reading & testing) */}
+      {!isStudyOrTestView && (
+        <BackgroundPatternOverlay
+          patternId={activeBackgroundPattern}
+          surface={patternSurface}
+          className="fixed inset-0 z-0"
+        />
+      )}
       
       {/* Primary Sticky Navigation Header */}
       <Navbar
@@ -1161,7 +1219,11 @@ function AppContent() {
                 initialOpenAnimalModal={openAnimalModalOnReturn}
                 onClearInitialOpenModals={() => setOpenAnimalModalOnReturn(false)}
                 onSelectTenseQuiz={(tenseId) => {
-                  setTargetQuizLevel(progress.currentLevel);
+                  const cat = resolveTenseCategoryFromId(tenseId);
+                  const mappedLevel: DifficultyLevel =
+                    cat === 'future' ? 'advanced' : cat === 'past' ? 'intermediate' : 'beginner';
+                  setTargetQuizLessonId(tenseId);
+                  setTargetQuizLevel(mappedLevel);
                   setActiveTab('quiz');
                 }}
                 onNavigateToTab={(tab) => setActiveTab(tab)}
@@ -1180,8 +1242,13 @@ function AppContent() {
             >
               <TensesExplorer
                 progress={progress}
+                onMarkTenseStudied={handleMarkTenseStudied}
                 onStartPracticeQuiz={(tenseId) => {
-                  setTargetQuizLevel(progress.currentLevel);
+                  const cat = resolveTenseCategoryFromId(tenseId);
+                  const mappedLevel: DifficultyLevel =
+                    cat === 'future' ? 'advanced' : cat === 'past' ? 'intermediate' : 'beginner';
+                  setTargetQuizLessonId(tenseId);
+                  setTargetQuizLevel(mappedLevel);
                   setActiveTab('quiz');
                 }}
               />

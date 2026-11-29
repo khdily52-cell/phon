@@ -191,6 +191,7 @@ export interface QuizResult {
   grade?: string;
   durationSeconds?: number;
   certificateEarned?: boolean;
+  tenseCategory?: 'present' | 'past' | 'future';
   reviewItems?: QuizReviewItem[];
 }
 
@@ -232,6 +233,7 @@ export interface QuizHistoryEntry {
   durationSeconds?: number;
   xpEarned?: number;
   certificateEarned?: boolean;
+  tenseCategory?: 'present' | 'past' | 'future';
   reviewItems?: QuizReviewItem[];
 }
 
@@ -431,6 +433,7 @@ export interface UserProgress {
   lastActiveDate: string;
   totalStudySeconds: number;
   completedLessonIds: string[];
+  completedTenseIds?: string[];
   masteredVocabIds: string[];
   savedVocabIds: string[];
   quizHistory: QuizHistoryEntry[];
@@ -455,6 +458,15 @@ export interface UserProgress {
   activeViewRole?: UserRole;
 }
 
+export interface TenseQAExample {
+  questionEn: string;
+  questionKh: string;
+  answerEn: string;
+  answerKh: string;
+  explanationEn: string;
+  explanationKh: string;
+}
+
 export interface EnglishTense {
   id: string;
   number: number;
@@ -472,6 +484,7 @@ export interface EnglishTense {
     kh: string;
     note?: string;
   }[];
+  qaExamples?: TenseQAExample[];
   commonMistake: {
     wrong: string;
     right: string;

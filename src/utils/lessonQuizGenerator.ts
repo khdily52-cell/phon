@@ -1,6 +1,7 @@
 import { QuizQuestion, Lesson, VocabItem, DifficultyLevel } from '../types';
 import { getAllLessons, getAllQuizQuestions, getStructuredLessonQuizzes } from './customContentStorage';
 import { assignUniqueQuizIllustrations } from './quizIllustrationResolver';
+import { getQuizQuestionsForTenseTarget, isTenseQuizId } from './tenseQuizGenerator';
 
 /**
  * Generates an aligned 20-question pool directly testing the vocabulary,
@@ -11,6 +12,13 @@ import { assignUniqueQuizIllustrations } from './quizIllustrationResolver';
  * - Q18 - Q20: Audio listening comprehension, dialogue response, and interactive speaking prompt
  */
 export function getComprehensiveQuizForLesson(lessonId: string, animalSubCategory?: 'land' | 'water' | 'reptiles'): QuizQuestion[] {
+  if (isTenseQuizId(lessonId)) {
+    const tenseQuestions = getQuizQuestionsForTenseTarget(lessonId);
+    if (tenseQuestions.length > 0) {
+      return assignUniqueQuizIllustrations(tenseQuestions);
+    }
+  }
+
   const structuredQuizzes = getStructuredLessonQuizzes();
   const allLessons = getAllLessons();
   const allQuizQuestions = getAllQuizQuestions();

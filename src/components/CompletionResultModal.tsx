@@ -44,6 +44,7 @@ export interface CompletionResultModalProps {
   onReviewAnswers?: () => void;
   onViewHistory?: () => void;
   exitLabel?: string;
+  autoSubmittedByTimeout?: boolean;
 }
 
 export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
@@ -68,6 +69,7 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
   onReviewAnswers,
   onViewHistory,
   exitLabel,
+  autoSubmittedByTimeout = false,
 }) => {
   const isEn = progress.appLanguage === 'en';
   const passThreshold = getLevelPassThreshold();
@@ -158,6 +160,18 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
         {/* Scrollable Container */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5">
           
+          {/* Auto-Submitted on Timer Expiration Banner */}
+          {autoSubmittedByTimeout && (
+            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 flex items-center gap-2.5 shadow-xs">
+              <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span className={`text-xs font-bold ${isEn ? 'font-sans' : 'font-khmer'}`}>
+                {isEn
+                  ? 'Time is up (00:00) — your test was automatically submitted and graded.'
+                  : 'អស់ម៉ោងប្រឡង (00:00) — ចម្លើយរបស់អ្នកត្រូវបានបញ្ជូន និងដាក់ពិន្ទុដោយស្វ័យប្រវត្តិ។'}
+              </span>
+            </div>
+          )}
+
           {/* Save Success Toast Banner */}
           {isSaved && (
             <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2 shadow-xs animate-in fade-in">
@@ -308,20 +322,26 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
 
           </div>
 
-          {/* Certificate Claim Banner: Enforces >= passThreshold% passing score on 20+ questions */}
+          {/* Certificate Claim Banner: Enforces >= passThreshold% (default 85%) passing score on 20+ questions */}
           {onOpenCertificate && (
             calculatedPercent >= passThreshold && totalQuestions >= 20 ? (
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100/70 border-2 border-amber-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100/70 dark:from-amber-950/60 dark:via-slate-900 dark:to-amber-950/40 border-2 border-amber-300 dark:border-amber-700/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-md shrink-0">
                     <Award className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <div className="text-xs sm:text-sm font-bold text-amber-950 font-khmer flex items-center gap-1.5">
-                      <span>🎓 អបអរសាទរ! ជាប់លក្ខខណ្ឌវិញ្ញាបនបត្រ ({calculatedPercent}%)</span>
+                    <div className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-200 font-khmer flex items-center gap-1.5">
+                      <span>
+                        {isEn
+                          ? `Passed Threshold (${calculatedPercent}% >= ${passThreshold}%)`
+                          : `🎓 អបអរសាទរ! ជាប់លក្ខខណ្ឌវិញ្ញាបនបត្រ (${calculatedPercent}% ≥ ${passThreshold}%)`}
+                      </span>
                     </div>
-                    <div className="text-[11px] text-amber-900 font-khmer mt-0.5">
-                      អ្នកបានប្រឡងជាប់ {totalQuestions} សំណួរពេញលេញ ដោយទទួលបានពិន្ទុលើស {passThreshold}%។
+                    <div className="text-[11px] text-amber-900 dark:text-amber-300 font-khmer mt-0.5">
+                      {isEn
+                        ? `You completed ${totalQuestions} questions above the ${passThreshold}% mastery threshold.`
+                        : `អ្នកបានប្រឡងជាប់ ${totalQuestions} សំណួរពេញលេញ ដោយទទួលបានពិន្ទុលើស ${passThreshold}%។`}
                     </div>
                   </div>
                 </div>
@@ -335,36 +355,44 @@ export const CompletionResultModal: React.FC<CompletionResultModalProps> = ({
                   className="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs font-bold transition-all cursor-pointer shrink-0 shadow-sm flex items-center justify-center gap-1.5"
                 >
                   <Award className="w-4 h-4" />
-                  <span>មើលវិញ្ញាបនបត្រផ្លូវការ</span>
+                  <span>{isEn ? 'View Certificates' : 'មើលវិញ្ញាបនបត្រផ្លូវការ'}</span>
                 </button>
               </div>
             ) : totalQuestions >= 20 && calculatedPercent < passThreshold ? (
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-xs text-slate-600 font-khmer">
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300 font-khmer">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center shrink-0">
                     <Award className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="font-bold text-slate-800">
-                      លក្ខខណ្ឌវិញ្ញាបនបត្រ៖ ត្រូវការយ៉ាងតិច {passThreshold}% (បច្ចុប្បន្ន {calculatedPercent}%)
+                    <div className="font-bold text-slate-800 dark:text-white">
+                      {isEn
+                        ? `Passing Requirement: ${passThreshold}% minimum (Your score: ${calculatedPercent}%)`
+                        : `លក្ខខណ្ឌវិញ្ញាបនបត្រ៖ ត្រូវការយ៉ាងតិច ${passThreshold}% (បច្ចុប្បន្ន ${calculatedPercent}%)`}
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      សូមព្យាយាមប្រឡងម្តងទៀត ដើម្បីទទួលបានវិញ្ញាបនបត្របញ្ជាក់ការសិក្សាផ្លូវការ។
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      {isEn
+                        ? 'Score at least 85% to unlock progression & official certificate eligibility.'
+                        : `សូមព្យាយាមប្រឡងម្តងទៀតឱ្យបានយ៉ាងតិច ${passThreshold}% ដើម្បីដោះសោ និងទទួលបានវិញ្ញាបនបត្រ។`}
                     </div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition shrink-0 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-indigo-600 dark:hover:bg-indigo-700 text-white text-xs font-semibold transition shrink-0 cursor-pointer"
                 >
-                  ប្រឡងឡើងវិញ
+                  {isEn ? 'Retry Exam' : 'ប្រឡងឡើងវិញ'}
                 </button>
               </div>
             ) : (
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 font-khmer flex items-center gap-2">
                 <Award className="w-4 h-4 text-slate-400 shrink-0" />
-                <span>ចំណាំ៖ វិញ្ញាបនបត្រផ្លូវការនឹងត្រូវចេញជូននៅពេលអ្នកប្រឡងជាប់កម្រងសំណួរ 20+ សំណួរ ទទួលបានពិន្ទុ ≥ {passThreshold}%។</span>
+                <span>
+                  {isEn
+                    ? `Note: Score at least ${passThreshold}% on a 20+ question mastery exam to unlock certificate eligibility.`
+                    : `ចំណាំ៖ វិញ្ញាបនបត្រផ្លូវការនឹងត្រូវចេញជូននៅពេលអ្នកប្រឡងជាប់កម្រងសំណួរ 20+ សំណួរ ទទួលបានពិន្ទុ ≥ ${passThreshold}%។`}
+                </span>
               </div>
             )
           )}

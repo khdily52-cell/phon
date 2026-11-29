@@ -15,7 +15,7 @@ const getToneColors = (surface: PatternSurfaceTone) => {
       return {
         primary: '#E2E8F0',
         secondary: '#CBD5E1',
-        opacity: 0.08,
+        opacity: 0.14,
         ambientClass:
           'bg-[radial-gradient(ellipse_at_top_right,rgba(56,189,248,0.06),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(99,102,241,0.06),transparent_55%)]',
       };
@@ -23,7 +23,7 @@ const getToneColors = (surface: PatternSurfaceTone) => {
       return {
         primary: '#E2E8F0',
         secondary: '#BAE6FD',
-        opacity: 0.09,
+        opacity: 0.11,
         ambientClass:
           'bg-[radial-gradient(ellipse_at_top_right,rgba(56,189,248,0.12),transparent_50%),radial-gradient(ellipse_at_bottom_left,rgba(129,140,248,0.12),transparent_55%)]',
       };
@@ -31,7 +31,7 @@ const getToneColors = (surface: PatternSurfaceTone) => {
       return {
         primary: '#6366F1',
         secondary: '#64748B',
-        opacity: 0.12,
+        opacity: 0.17,
         ambientClass:
           'bg-[radial-gradient(ellipse_at_top_right,rgba(245,158,11,0.06),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(217,119,6,0.05),transparent_55%)]',
       };
@@ -40,7 +40,7 @@ const getToneColors = (surface: PatternSurfaceTone) => {
       return {
         primary: '#6366F1',
         secondary: '#64748B',
-        opacity: 0.12,
+        opacity: 0.17,
         ambientClass:
           'bg-[radial-gradient(ellipse_at_top_right,rgba(99,102,241,0.045),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(100,116,139,0.04),transparent_55%)]',
       };
@@ -321,17 +321,29 @@ export const BackgroundPatternOverlay: React.FC<BackgroundPatternOverlayProps> =
   const svgPatternId = `bg-pattern-${effectivePattern}-${rawUid}`;
   const tone = getToneColors(surface);
 
+  const cssPatternClass =
+    effectivePattern === 'minimal'
+      ? 'pattern-none'
+      : effectivePattern === 'dot-matrix'
+      ? 'pattern-dots'
+      : effectivePattern === 'isometric-cubes'
+      ? 'pattern-isometric'
+      : '';
+
+  const shouldRenderSvgPattern =
+    effectivePattern !== 'minimal' && effectivePattern !== 'dot-matrix';
+
   return (
     <div
       aria-hidden="true"
       data-bg-pattern={effectivePattern}
-      className={`pointer-events-none select-none overflow-hidden ${className}`}
+      className={`pointer-events-none select-none overflow-hidden ${cssPatternClass} ${className}`}
     >
       {/* Subtle ambient gradient wash */}
       <div className={`absolute inset-0 ${tone.ambientClass}`} />
 
-      {/* Seamless repeating SVG texture when non-minimal pattern is active */}
-      {effectivePattern !== 'minimal' && (
+      {/* Seamless repeating SVG texture when SVG heritage/geometric pattern is active */}
+      {shouldRenderSvgPattern && (
         <svg
           className="absolute inset-0 w-full h-full"
           style={{ opacity: tone.opacity }}

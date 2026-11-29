@@ -1250,8 +1250,8 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                 disabled={currentIndex === 0}
                 className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold font-khmer flex items-center gap-1.5 transition-all whitespace-nowrap ${
                   currentIndex === 0
-                    ? 'opacity-40 cursor-not-allowed text-slate-400 bg-slate-100 dark:bg-slate-800 dark:text-slate-500'
-                    : 'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer'
+                    ? 'opacity-40 cursor-not-allowed text-slate-400 bg-slate-100 dark:bg-slate-800 dark:text-slate-500 border border-slate-200 dark:border-slate-700'
+                    : 'btn-accent-back cursor-pointer active:scale-95'
                 }`}
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -1354,7 +1354,7 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                     <button
                       type="button"
                       onClick={handleSubmitTest}
-                      className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold font-khmer shadow-sm cursor-pointer"
+                      className="btn-accent-next flex-1 py-2.5 rounded-xl text-white text-xs font-bold font-khmer cursor-pointer active:scale-95"
                     >
                       {showKhmer ? 'បញ្ជូនឥឡូវនេះ' : 'Submit Now'}
                     </button>

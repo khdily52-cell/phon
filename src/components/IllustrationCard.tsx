@@ -432,6 +432,198 @@ export const IllustrationCard: React.FC<IllustrationCardProps> = ({
   const scene = getVisualScene();
   const displayImage = imageUrl || scene.url;
 
+  const isFoundationDomainVisual =
+    !imageUrl &&
+    (topicId === 'numbers-0-100' ||
+      topicId === 'days-months' ||
+      topicId === 'seasons-sequence' ||
+      topicId === 'ordinal-numbers' ||
+      topicId === 'higher-numbers');
+
+  const renderFoundationDomainVisual = () => {
+    const parenMatch = safeEn.match(/\(([^)]+)\)/);
+    const extractedToken = parenMatch ? parenMatch[1].replace(/Year\s+/i, '').trim() : '';
+
+    if (topicId === 'numbers-0-100' || topicId === 'higher-numbers') {
+      const isHigher = topicId === 'higher-numbers';
+      const numericText = extractedToken || safeEn.split(' ')[0];
+      const cleanWord = safeEn.replace(/\s*\([^)]*\)/g, '').trim();
+      return (
+        <div
+          className={`w-full h-full flex flex-col items-center justify-between p-4 select-none ${
+            isHigher
+              ? 'bg-gradient-to-br from-indigo-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-indigo-950/70'
+              : 'bg-gradient-to-br from-emerald-50 via-white to-sky-50 dark:from-slate-900 dark:via-slate-800 dark:to-emerald-950/60'
+          }`}
+        >
+          <div className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
+            <span
+              className={`px-2 py-0.5 rounded-md border ${
+                isHigher
+                  ? 'bg-indigo-100/80 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                  : 'bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+              }`}
+            >
+              {isHigher ? '100+ Scale' : '0–100 Foundation'}
+            </span>
+            <span className="font-mono text-slate-400 dark:text-slate-500">NUM</span>
+          </div>
+
+          <div className="flex flex-col items-center justify-center text-center my-auto px-1">
+            <div
+              className={`font-black tabular-nums tracking-tight leading-none ${
+                numericText.length >= 7
+                  ? 'text-2xl sm:text-3xl'
+                  : numericText.length >= 4
+                  ? 'text-3xl sm:text-4xl'
+                  : 'text-5xl sm:text-6xl'
+              } ${
+                isHigher
+                  ? 'text-indigo-700 dark:text-indigo-300'
+                  : 'text-emerald-700 dark:text-emerald-300'
+              }`}
+            >
+              {numericText}
+            </div>
+            <div className="mt-2 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-tight">
+              {cleanWord}
+            </div>
+          </div>
+
+          <div className="w-full text-center pt-2 border-t border-slate-200/80 dark:border-slate-700/70">
+            <span className="font-khmer-lesson text-xs font-bold text-slate-600 dark:text-slate-300">
+              {khmerWord}
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    if (topicId === 'ordinal-numbers') {
+      const ordinalCode = extractedToken || safeEn.split(' ')[0];
+      const cleanWord = safeEn.replace(/\s*\([^)]*\)/g, '').trim();
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-between p-4 select-none bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:from-slate-900 dark:via-slate-800 dark:to-amber-950/50">
+          <div className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded-md bg-amber-100/90 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800">
+              Ordinal Rank
+            </span>
+            <span className="font-mono text-amber-600 dark:text-amber-400">1st·2nd·3rd</span>
+          </div>
+
+          <div className="flex flex-col items-center justify-center my-auto">
+            <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md flex items-center justify-center border-2 border-amber-200/80 dark:border-amber-600">
+              <span className="text-3xl sm:text-4xl font-black tabular-nums tracking-tight">
+                {ordinalCode}
+              </span>
+            </div>
+            <div className="mt-2.5 text-sm font-bold text-slate-800 dark:text-slate-100">
+              {cleanWord}
+            </div>
+          </div>
+
+          <div className="w-full text-center pt-2 border-t border-amber-200/70 dark:border-slate-700/70">
+            <span className="font-khmer-lesson text-xs font-bold text-amber-800 dark:text-amber-300">
+              {khmerWord}
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    if (topicId === 'days-months') {
+      const isDay =
+        cleanEn.includes('monday') ||
+        cleanEn.includes('tuesday') ||
+        cleanEn.includes('wednesday') ||
+        cleanEn.includes('thursday') ||
+        cleanEn.includes('friday') ||
+        cleanEn.includes('saturday') ||
+        cleanEn.includes('sunday') ||
+        cleanEn.includes('weekend');
+      const shortTag = isDay ? 'WEEKDAY' : 'MONTH';
+      const displayTitle = safeEn.replace(/\s*\([^)]*\)/g, '').trim();
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-between p-4 select-none bg-gradient-to-br from-sky-50 via-white to-indigo-50 dark:from-slate-900 dark:via-slate-800 dark:to-sky-950/60">
+          <div className="w-full rounded-2xl overflow-hidden border border-sky-200 dark:border-sky-800 bg-white dark:bg-slate-900 shadow-xs my-auto">
+            <div className="bg-gradient-to-r from-sky-600 to-indigo-600 text-white px-3 py-1.5 flex items-center justify-between text-[10px] font-bold tracking-wider uppercase">
+              <span>{shortTag}</span>
+              <span className="font-mono">CALENDAR</span>
+            </div>
+            <div className="p-4 text-center space-y-1.5">
+              <div className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white leading-snug">
+                {displayTitle}
+              </div>
+              <div className="font-khmer-lesson text-xs sm:text-sm font-bold text-sky-700 dark:text-sky-300">
+                {khmerWord}
+              </div>
+            </div>
+          </div>
+          <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+            {isDay ? 'Use "on" + Day' : 'Use "in" + Month'}
+          </div>
+        </div>
+      );
+    }
+
+    // seasons-sequence
+    const isSequenceWord =
+      cleanEn === 'first' ||
+      cleanEn === 'next' ||
+      cleanEn === 'then' ||
+      cleanEn === 'finally';
+    const stepBadge =
+      cleanEn === 'first'
+        ? 'STEP 01'
+        : cleanEn === 'next'
+        ? 'STEP 02'
+        : cleanEn === 'then'
+        ? 'STEP 03'
+        : cleanEn === 'finally'
+        ? 'FINAL'
+        : cleanEn.includes('spring')
+        ? 'SPRING'
+        : cleanEn.includes('summer') || cleanEn.includes('dry')
+        ? 'SUNNY'
+        : cleanEn.includes('autumn') || cleanEn.includes('fall')
+        ? 'AUTUMN'
+        : cleanEn.includes('rainy')
+        ? 'RAINY'
+        : 'WINTER';
+
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-between p-4 select-none bg-gradient-to-br from-teal-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-teal-950/50">
+        <div className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
+          <span className="px-2 py-0.5 rounded-md bg-teal-100/90 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+            {isSequenceWord ? 'Sequence Order' : 'Season'}
+          </span>
+          <span className="font-mono text-teal-700 dark:text-teal-300">{stepBadge}</span>
+        </div>
+
+        <div className="flex flex-col items-center justify-center text-center my-auto">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-sm mb-2.5">
+            {isSequenceWord ? (
+              <span className="text-lg font-black tabular-nums">
+                {cleanEn === 'first' ? '1→' : cleanEn === 'next' ? '2→' : cleanEn === 'then' ? '3→' : '✓'}
+              </span>
+            ) : (
+              <Sparkles className="w-7 h-7" />
+            )}
+          </div>
+          <div className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+            {safeEn}
+          </div>
+        </div>
+
+        <div className="w-full text-center pt-2 border-t border-teal-200/70 dark:border-slate-700/70">
+          <span className="font-khmer-lesson text-xs font-bold text-teal-800 dark:text-teal-300">
+            {khmerWord}
+          </span>
+        </div>
+      </div>
+    );
+  };
+
   // Determine if this is an isolated object/fruit render
   const isIsolatedObject =
     cleanEn.includes('coconut') ||
@@ -459,11 +651,13 @@ export const IllustrationCard: React.FC<IllustrationCardProps> = ({
           "w-full aspect-square max-w-[280px] mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 my-3 relative group transition-all duration-300 flex items-center justify-center"
         }
       >
-        {/* Render authentic 2D Studio Ghibli Elephant, River Dolphin SVG or cover image */}
+        {/* Render authentic 2D Studio Ghibli Elephant, River Dolphin SVG, foundation card, or cover image */}
         {(cleanEn.includes('elephant') || khmerWord?.includes('ដំរី')) && !imageUrl ? (
           <GhibliElephantSvg className="w-full h-full aspect-square" />
         ) : (cleanEn.includes('dolphin') || khmerWord?.includes('ផ្សោត')) && !imageUrl ? (
           <GhibliRiverDolphinSvg className="w-full h-full aspect-square" />
+        ) : isFoundationDomainVisual ? (
+          renderFoundationDomainVisual()
         ) : (
           <img
             src={displayImage}

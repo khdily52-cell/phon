@@ -13,6 +13,7 @@ import { loadMembers } from '../utils/memberStorage';
 import { getRegisteredAccounts } from '../utils/storage';
 import { sanitizeUserAvatarUrl } from '../utils/avatarUtils';
 import { DefaultSilhouetteAvatar } from './DefaultSilhouetteAvatar';
+import { RankShieldCrestSvg, CrownLaurelMedalSvg } from './LeaderboardRankBadges';
 
 interface LeaderboardUser {
   id: string;
@@ -59,6 +60,19 @@ export function formatLeaderboardIdentifier(rawIdentifier?: string): string {
     return `${clean.slice(0, 4)}***`;
   }
   return `${clean}***`;
+}
+
+export function formatLeaderboardName(rawName: string, isEn: boolean): string {
+  const clean = (rawName || '').trim();
+  if (!clean) return isEn ? 'Learner' : 'អ្នកសិក្សា';
+  if (!isEn) return clean;
+  // Strip parenthetical Khmer script or trailing Khmer blocks when in pure English mode
+  const stripped = clean
+    .replace(/\s*\([^)]*[\u1780-\u17FF][^)]*\)/g, '')
+    .replace(/[\u1780-\u17FF\u19E0-\u19FF]+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return stripped || 'Learner';
 }
 
 export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }) => {
@@ -235,33 +249,41 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
 
       {/* Top 3 Podium: Row 1 Centered #1 Champion, Row 2 Side-by-Side #2 (Left) & #3 (Right) on Mobile + Desktop */}
       {topOne && !searchQuery && levelFilter === 'all' && (
-        <div id="leaderboard-top-three-podium" className="space-y-3.5 sm:space-y-4">
-          {/* Row 1: Centered Rank #1 Champion (Gold Frame) */}
+        <div id="leaderboard-top-three-podium" className="space-y-4">
+          {/* Row 1: Centered Rank #1 Champion (Crimson-Gold Shield + Gold Crown Laurel Frame) */}
           <div className="flex justify-center">
             <div
               id="leaderboard-rank-1-card"
-              className="w-full max-w-md rounded-2xl p-[1.5px] bg-gradient-to-br from-amber-200 via-amber-400 to-yellow-700 shadow-xl shadow-amber-950/30"
+              className="w-full max-w-md rounded-2xl p-[2px] bg-gradient-to-br from-amber-200 via-red-600 to-amber-500 shadow-xl shadow-red-950/35"
             >
-              <div className="relative overflow-hidden rounded-[14.5px] bg-gradient-to-b from-slate-900 via-[#14192e] to-slate-950 p-4 sm:p-5 text-white">
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-200/80 to-transparent" />
-                <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-24 rounded-full bg-amber-400/15 blur-2xl" />
+              <div className="relative overflow-hidden rounded-[14px] bg-gradient-to-b from-slate-900 via-[#221018] to-slate-950 p-4 sm:p-5 text-white">
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-200/85 to-transparent" />
+                <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-52 h-24 rounded-full bg-amber-400/15 blur-2xl" />
 
                 <div className="relative flex flex-col items-center text-center gap-3">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-slate-950 text-[11px] sm:text-xs font-black tracking-wide uppercase shadow-sm ring-1 ring-amber-200/60">
-                    <Crown className="w-3.5 h-3.5 shrink-0 stroke-[2.4]" />
-                    <span>{isEn ? 'Rank #1 · Champion' : 'ចំណាត់ថ្នាក់ទី ១ · ជើងឯក'}</span>
+                  {/* Shield Crest + Rank Header Lockup */}
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-gradient-to-r from-red-950/95 via-red-900/90 to-amber-950/90 border border-amber-400/60 shadow-sm">
+                    <RankShieldCrestSvg rank={1} className="w-7 h-8 shrink-0 drop-shadow-xs" />
+                    <span className="text-[11px] sm:text-xs font-black tracking-wider uppercase text-amber-200">
+                      {isEn ? 'Rank #1 · Champion' : 'ចំណាត់ថ្នាក់ទី ១ · ជើងឯក'}
+                    </span>
                   </div>
 
-                  <div className="relative">
-                    <div className="rounded-full p-1 bg-amber-400/15 ring-1 ring-amber-300/40">
-                      {renderPodiumAvatar(topOne, 'from-amber-200 via-yellow-400 to-amber-600', 'w-16 h-16 sm:w-20 sm:h-20')}
+                  {/* Avatar with Crown & Laurel Medal #1 */}
+                  <div className="relative pb-2">
+                    <div className="rounded-full p-1 bg-amber-400/20 ring-2 ring-amber-300/60 shadow-md">
+                      {renderPodiumAvatar(topOne, 'from-amber-200 via-yellow-400 to-red-600', 'w-18 h-18 sm:w-20 sm:h-20')}
                     </div>
+                    <CrownLaurelMedalSvg
+                      rank={1}
+                      className="w-10 h-11 sm:w-11 sm:h-12 absolute -bottom-1.5 -right-2.5 z-10 drop-shadow-md pointer-events-none"
+                    />
                   </div>
 
                   <div className="min-w-0 w-full">
                     <div className="flex items-center justify-center gap-1.5 flex-wrap">
                       <h3 className="font-black text-white text-base sm:text-lg tracking-tight truncate max-w-[240px]">
-                        {topOne.fullName}
+                        {formatLeaderboardName(topOne.fullName, isEn)}
                       </h3>
                       {topOne.isCurrentUser && (
                         <span className="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0">
@@ -274,22 +296,22 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-mono text-indigo-200/90 truncate mt-0.5">
+                    <p className="text-xs font-mono text-amber-200/80 truncate mt-0.5">
                       {topOne.displayIdentifier}
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5 w-full pt-2.5 border-t border-amber-400/20">
-                    <div className="bg-slate-950/90 border border-amber-400/25 rounded-xl px-3 py-2 text-center">
-                      <div className="text-[10px] font-semibold text-amber-200/75 uppercase tracking-wider">
+                  <div className="grid grid-cols-2 gap-2.5 w-full pt-2.5 border-t border-amber-400/25">
+                    <div className="bg-slate-950/90 border border-amber-400/30 rounded-xl px-3 py-2 text-center">
+                      <div className="text-[10px] font-semibold text-amber-200/80 uppercase tracking-wider">
                         {isEn ? 'Earned XP' : 'ពិន្ទុ XP'}
                       </div>
                       <div className="text-sm sm:text-base font-black font-mono tabular-nums text-amber-300 mt-0.5">
                         {topOne.xp.toLocaleString()} XP
                       </div>
                     </div>
-                    <div className="bg-slate-950/90 border border-amber-400/25 rounded-xl px-3 py-2 text-center">
-                      <div className="text-[10px] font-semibold text-amber-200/75 uppercase tracking-wider">
+                    <div className="bg-slate-950/90 border border-amber-400/30 rounded-xl px-3 py-2 text-center">
+                      <div className="text-[10px] font-semibold text-amber-200/80 uppercase tracking-wider">
                         {isEn ? 'Streak' : 'ថ្ងៃជាប់គ្នា'}
                       </div>
                       <div className="text-sm sm:text-base font-black font-mono tabular-nums text-amber-300 mt-0.5 flex items-center justify-center gap-1">
@@ -303,32 +325,40 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
             </div>
           </div>
 
-          {/* Row 2: Side-by-Side 2-Column Grid (#2 Silver Left & #3 Bronze Right on BOTH Mobile and Desktop) */}
+          {/* Row 2: Side-by-Side 2-Column Grid (#2 Amber-Silver Left & #3 Sapphire-Bronze Right on BOTH Mobile and Desktop) */}
           {(topTwo || topThreeUser) && (
             <div className="grid grid-cols-2 gap-2.5 sm:gap-4 max-w-3xl mx-auto items-stretch">
-              {/* Rank #2 Card (Silver Frame - Left) */}
+              {/* Rank #2 Card (Warm Amber-Silver Frame - Left) */}
               {topTwo && (
                 <div
                   id="leaderboard-rank-2-card"
-                  className="h-full rounded-2xl p-[1.5px] bg-gradient-to-br from-slate-200 via-slate-400 to-slate-600 shadow-lg shadow-slate-950/40 min-w-0"
+                  className="h-full rounded-2xl p-[1.5px] bg-gradient-to-br from-slate-100 via-amber-300 to-slate-500 shadow-lg shadow-slate-950/40 min-w-0"
                 >
-                  <div className="relative overflow-hidden h-full rounded-[14.5px] bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 p-3 sm:p-5 text-white flex flex-col items-center text-center justify-between gap-2.5 min-w-0">
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-200/70 to-transparent" />
-                    <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-32 h-20 rounded-full bg-slate-300/10 blur-xl" />
+                  <div className="relative overflow-hidden h-full rounded-[14.5px] bg-gradient-to-b from-slate-900 via-[#1d202b] to-slate-950 p-3 sm:p-5 text-white flex flex-col items-center text-center justify-between gap-2.5 min-w-0">
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-200/75 to-transparent" />
+                    <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-32 h-20 rounded-full bg-amber-300/10 blur-xl" />
 
-                    <div className="relative inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-300 text-slate-950 text-[10px] sm:text-xs font-black tracking-wide uppercase shadow-xs">
-                      <Medal className="w-3.5 h-3.5 shrink-0 stroke-[2.3] text-slate-700" />
-                      <span>{isEn ? 'Rank #2 · Silver' : 'លេខ ២ · ប្រាក់'}</span>
+                    <div className="relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/90 border border-slate-300/45 shadow-xs">
+                      <RankShieldCrestSvg rank={2} className="w-6 h-7 shrink-0" />
+                      <span className="text-[10px] sm:text-xs font-black tracking-wide uppercase text-slate-100">
+                        {isEn ? 'Rank #2 · Silver' : 'លេខ ២ · ប្រាក់'}
+                      </span>
                     </div>
 
-                    <div className="relative rounded-full p-0.5 bg-slate-300/15 ring-1 ring-slate-300/35">
-                      {renderPodiumAvatar(topTwo, 'from-slate-100 via-slate-300 to-slate-500', 'w-12 h-12 sm:w-15 sm:h-15')}
+                    <div className="relative pb-1.5">
+                      <div className="rounded-full p-0.5 bg-slate-200/15 ring-2 ring-slate-300/45">
+                        {renderPodiumAvatar(topTwo, 'from-slate-100 via-amber-200 to-slate-500', 'w-13 h-13 sm:w-16 sm:h-16')}
+                      </div>
+                      <CrownLaurelMedalSvg
+                        rank={2}
+                        className="w-8 h-9 sm:w-9 sm:h-10 absolute -bottom-1 -right-2 z-10 drop-shadow-md pointer-events-none"
+                      />
                     </div>
 
                     <div className="relative min-w-0 w-full">
                       <div className="flex items-center justify-center gap-1 flex-wrap">
                         <h3 className="font-bold text-white text-xs sm:text-base truncate max-w-full">
-                          {topTwo.fullName}
+                          {formatLeaderboardName(topTwo.fullName, isEn)}
                         </h3>
                         {topTwo.isCurrentUser && (
                           <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase tracking-wider shrink-0">
@@ -342,16 +372,16 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
                     </div>
 
                     <div className="relative w-full pt-2 border-t border-slate-700/70 grid grid-cols-2 gap-1.5 text-[11px] sm:text-xs">
-                      <div className="bg-slate-950/90 border border-slate-700/70 rounded-lg px-1.5 py-1.5">
-                        <div className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">
+                      <div className="bg-slate-950/90 border border-slate-600/60 rounded-lg px-1.5 py-1.5">
+                        <div className="text-[9px] font-semibold text-slate-300 uppercase tracking-wider">
                           {isEn ? 'XP' : 'ពិន្ទុ'}
                         </div>
                         <div className="font-black font-mono tabular-nums text-slate-100 mt-0.5 truncate">
                           {topTwo.xp.toLocaleString()}
                         </div>
                       </div>
-                      <div className="bg-slate-950/90 border border-slate-700/70 rounded-lg px-1.5 py-1.5">
-                        <div className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">
+                      <div className="bg-slate-950/90 border border-slate-600/60 rounded-lg px-1.5 py-1.5">
+                        <div className="text-[9px] font-semibold text-slate-300 uppercase tracking-wider">
                           {isEn ? 'Streak' : 'ថ្ងៃ'}
                         </div>
                         <div className="font-bold font-mono tabular-nums text-amber-300 mt-0.5 inline-flex items-center justify-center gap-0.5">
@@ -364,29 +394,37 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
                 </div>
               )}
 
-              {/* Rank #3 Card (Bronze Frame - Right) */}
+              {/* Rank #3 Card (Royal Blue-Bronze Frame - Right) */}
               {topThreeUser && (
                 <div
                   id="leaderboard-rank-3-card"
-                  className="h-full rounded-2xl p-[1.5px] bg-gradient-to-br from-orange-300 via-amber-600 to-orange-900 shadow-lg shadow-orange-950/30 min-w-0"
+                  className="h-full rounded-2xl p-[1.5px] bg-gradient-to-br from-sky-300 via-amber-600 to-blue-900 shadow-lg shadow-blue-950/35 min-w-0"
                 >
-                  <div className="relative overflow-hidden h-full rounded-[14.5px] bg-gradient-to-b from-slate-900 via-[#1a1518] to-slate-950 p-3 sm:p-5 text-white flex flex-col items-center text-center justify-between gap-2.5 min-w-0">
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-orange-300/70 to-transparent" />
-                    <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-32 h-20 rounded-full bg-orange-500/10 blur-xl" />
+                  <div className="relative overflow-hidden h-full rounded-[14.5px] bg-gradient-to-b from-slate-900 via-[#0e1730] to-slate-950 p-3 sm:p-5 text-white flex flex-col items-center text-center justify-between gap-2.5 min-w-0">
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/70 to-transparent" />
+                    <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-32 h-20 rounded-full bg-blue-500/15 blur-xl" />
 
-                    <div className="relative inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-orange-300 via-amber-400 to-orange-500 text-slate-950 text-[10px] sm:text-xs font-black tracking-wide uppercase shadow-xs">
-                      <Award className="w-3.5 h-3.5 shrink-0 stroke-[2.3] text-orange-950" />
-                      <span>{isEn ? 'Rank #3 · Bronze' : 'លេខ ៣ · សំរឹទ្ធ'}</span>
+                    <div className="relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/90 border border-amber-500/45 shadow-xs">
+                      <RankShieldCrestSvg rank={3} className="w-6 h-7 shrink-0" />
+                      <span className="text-[10px] sm:text-xs font-black tracking-wide uppercase text-orange-200">
+                        {isEn ? 'Rank #3 · Bronze' : 'លេខ ៣ · សំរឹទ្ធ'}
+                      </span>
                     </div>
 
-                    <div className="relative rounded-full p-0.5 bg-orange-400/15 ring-1 ring-orange-400/35">
-                      {renderPodiumAvatar(topThreeUser, 'from-orange-300 via-amber-500 to-orange-700', 'w-12 h-12 sm:w-15 sm:h-15')}
+                    <div className="relative pb-1.5">
+                      <div className="rounded-full p-0.5 bg-blue-500/20 ring-2 ring-amber-500/45">
+                        {renderPodiumAvatar(topThreeUser, 'from-orange-300 via-amber-500 to-blue-700', 'w-13 h-13 sm:w-16 sm:h-16')}
+                      </div>
+                      <CrownLaurelMedalSvg
+                        rank={3}
+                        className="w-8 h-9 sm:w-9 sm:h-10 absolute -bottom-1 -right-2 z-10 drop-shadow-md pointer-events-none"
+                      />
                     </div>
 
                     <div className="relative min-w-0 w-full">
                       <div className="flex items-center justify-center gap-1 flex-wrap">
                         <h3 className="font-bold text-white text-xs sm:text-base truncate max-w-full">
-                          {topThreeUser.fullName}
+                          {formatLeaderboardName(topThreeUser.fullName, isEn)}
                         </h3>
                         {topThreeUser.isCurrentUser && (
                           <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase tracking-wider shrink-0">
@@ -399,17 +437,17 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
                       </p>
                     </div>
 
-                    <div className="relative w-full pt-2 border-t border-orange-500/25 grid grid-cols-2 gap-1.5 text-[11px] sm:text-xs">
-                      <div className="bg-slate-950/90 border border-orange-500/25 rounded-lg px-1.5 py-1.5">
-                        <div className="text-[9px] font-semibold text-orange-200/75 uppercase tracking-wider">
+                    <div className="relative w-full pt-2 border-t border-blue-800/60 grid grid-cols-2 gap-1.5 text-[11px] sm:text-xs">
+                      <div className="bg-slate-950/90 border border-amber-500/30 rounded-lg px-1.5 py-1.5">
+                        <div className="text-[9px] font-semibold text-orange-200/80 uppercase tracking-wider">
                           {isEn ? 'XP' : 'ពិន្ទុ'}
                         </div>
                         <div className="font-black font-mono tabular-nums text-orange-200 mt-0.5 truncate">
                           {topThreeUser.xp.toLocaleString()}
                         </div>
                       </div>
-                      <div className="bg-slate-950/90 border border-orange-500/25 rounded-lg px-1.5 py-1.5">
-                        <div className="text-[9px] font-semibold text-orange-200/75 uppercase tracking-wider">
+                      <div className="bg-slate-950/90 border border-amber-500/30 rounded-lg px-1.5 py-1.5">
+                        <div className="text-[9px] font-semibold text-orange-200/80 uppercase tracking-wider">
                           {isEn ? 'Streak' : 'ថ្ងៃ'}
                         </div>
                         <div className="font-bold font-mono tabular-nums text-amber-300 mt-0.5 inline-flex items-center justify-center gap-0.5">
@@ -532,17 +570,11 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
                   >
                     <td className="py-3 px-3 sm:px-4 text-center font-bold">
                       {isTop1 ? (
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 font-black shadow-xs ring-1 ring-amber-200/70">
-                          <Crown className="w-3.5 h-3.5 stroke-[2.4]" />
-                        </span>
+                        <RankShieldCrestSvg rank={1} className="w-7 h-8 mx-auto drop-shadow-xs" />
                       ) : isTop2 ? (
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-br from-slate-200 to-slate-400 text-slate-950 font-black shadow-xs ring-1 ring-slate-100/70">
-                          <Medal className="w-3.5 h-3.5 stroke-[2.3]" />
-                        </span>
+                        <RankShieldCrestSvg rank={2} className="w-7 h-8 mx-auto drop-shadow-xs" />
                       ) : isTop3 ? (
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-br from-orange-300 to-amber-600 text-slate-950 font-black shadow-xs ring-1 ring-orange-200/60">
-                          <Award className="w-3.5 h-3.5 stroke-[2.3]" />
-                        </span>
+                        <RankShieldCrestSvg rank={3} className="w-7 h-8 mx-auto drop-shadow-xs" />
                       ) : (
                         <span className="font-mono tabular-nums text-slate-300 text-xs font-bold">
                           #{rankNumber}
@@ -570,7 +602,7 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ progress }
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-bold truncate max-w-[140px] sm:max-w-[200px] text-white">
-                              {user.fullName}
+                              {formatLeaderboardName(user.fullName, isEn)}
                             </span>
                             {user.isCurrentUser && (
                               <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase tracking-wider">
